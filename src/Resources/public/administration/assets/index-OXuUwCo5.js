@@ -1,4 +1,4 @@
-import{S as s,a}from"./ld-vectura-Bij8GCAX.js";const n={template:`
+import{S as s,a}from"./ld-vectura-DKfa6PFB.js";const n={template:`
 <span
     class="lv-status"
     :class="'lv-status--' + state"
