@@ -3,17 +3,19 @@
   "entryPoints": {
     "ld-vectura": {
       "css": [
-        "/bundles/ldvectura/administration/assets/ld-vectura-B4QTg8LQ.css"
+        "/bundles/ldvectura/administration/assets/ld-vectura-CRc5kOa7.css"
       ],
       "dynamic": [
-        "/bundles/ldvectura/administration/assets/index-4QVz7yGp.js",
-        "/bundles/ldvectura/administration/assets/index-efCTyP8-.js",
-        "/bundles/ldvectura/administration/assets/index-B-TAXH5_.js",
-        "/bundles/ldvectura/administration/assets/index-C0vPIQ-_.js",
-        "/bundles/ldvectura/administration/assets/index-BCmmhgtT.js"
+        "/bundles/ldvectura/administration/assets/index-CDJWIDIt.js",
+        "/bundles/ldvectura/administration/assets/index-BRZffY9m.js",
+        "/bundles/ldvectura/administration/assets/index-C5rK3gw8.js",
+        "/bundles/ldvectura/administration/assets/index-BYzHJpsj.js",
+        "/bundles/ldvectura/administration/assets/index-1lG6qQjs.js",
+        "/bundles/ldvectura/administration/assets/index-WlbL9UEn.js",
+        "/bundles/ldvectura/administration/assets/index-Bzy6MQSy.js"
       ],
       "js": [
-        "/bundles/ldvectura/administration/assets/ld-vectura-CHdpAWBk.js"
+        "/bundles/ldvectura/administration/assets/ld-vectura-Bij8GCAX.js"
       ],
       "legacy": false,
       "preload": []

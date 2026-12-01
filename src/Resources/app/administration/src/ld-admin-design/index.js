@@ -1,4 +1,4 @@
-/* GENERIERT aus ld-admin-design 1.1.1 (2333c77) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
+/* GENERIERT aus ld-admin-design 1.2.0 (b714abf) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
 /**
  * Lohndruckerei Admin-Design (A · Hafen, B · Druckbogen, C · Kompass) für LdVectura.
  *
@@ -7,7 +7,8 @@
  *
  * Komponenten nutzen das Mixin `lv-design` (`lvDesign`, `lvDesignClass`) und setzen
  * `lvDesignClass` an ihr Wurzelelement. Bausteine: lv-design-switch, lv-status,
- * lv-chip, lv-transport-chip, lv-tabs; Klassen siehe design.scss und DESIGN.md.
+ * lv-chip, lv-transport-chip, lv-tabs, lv-info-card, lv-workspace-frame (mit workspace.js);
+ * Klassen siehe design.scss und DESIGN.md.
  */
 import './design.scss';
 import deDE from './snippet/de-DE.json';
@@ -142,3 +143,6 @@ Shopware.Component.register('lv-status', () => import('./component/status'));
 Shopware.Component.register('lv-chip', () => import('./component/chip'));
 Shopware.Component.register('lv-transport-chip', () => import('./component/transport-chip'));
 Shopware.Component.register('lv-tabs', () => import('./component/tabs'));
+Shopware.Component.register('lv-info-card', () => import('./component/info-card'));
+// Vollbild-Arbeitsplatz (DESIGN.md 7.12); Routen und Guard: import { registerWorkspace, workspaceRoutes } from './ld-admin-design/workspace'
+Shopware.Component.register('lv-workspace-frame', () => import('./component/workspace-frame'));
