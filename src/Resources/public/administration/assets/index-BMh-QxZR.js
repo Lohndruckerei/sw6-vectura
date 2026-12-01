@@ -1,4 +1,4 @@
-import{D as s}from"./ld-vectura-DKfa6PFB.js";const r={template:`
+import{D as s}from"./ld-vectura-BrJC_XcQ.js";const r={template:`
 <div class="lv-design-switch" role="group" :aria-label="$tc('lv-design.switchLabel')">
     <span class="lv-design-switch__label">{{ $tc('lv-design.switchLabel') }}</span>
     <button

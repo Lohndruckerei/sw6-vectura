@@ -1,0 +1,192 @@
+// Vectura-eigene Seitenstile (Seitenrahmen, Übersicht, Listen, Detailseiten).
+// Gemeinsame Bausteine und Farben kommen aus ../../ld-admin-design (generiert, dort nicht ändern).
+
+$lv-text: var(--color-text-primary-default, #1c1c1c);
+$lv-text2: var(--color-text-secondary-default, #52667a);
+$lv-border: var(--color-border-primary-default, #d1d9e0);
+$lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
+
+// ---------- Seitenrahmen ----------
+.lv-page__content > .lv-tabs,
+.lv-page__content > .lv-split {
+    margin-left: 24px;
+    margin-right: 24px;
+}
+
+.lv-page__content > .lv-split {
+    margin-top: 24px;
+}
+
+.lv-page__main {
+    min-width: 0;
+}
+
+// Liste und Übersicht: Erklärkarte und Karten mit Seitenrand, Liste selbst randlos
+.lv-content > .lv-info-card,
+.lv-content > .mt-card,
+.lv-content > .sw-empty-state {
+    margin-left: 24px;
+    margin-right: 24px;
+}
+
+.lv-content > .lv-info-card {
+    margin-top: 16px;
+}
+
+.lv-design--c .lv-page__main .lv-content > * {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.lv-list__empty-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+// ---------- Einrichtungsschritte ----------
+.lv-setup-steps__step {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: $lv-text2;
+    text-decoration: none;
+
+    b {
+        font-variant-numeric: tabular-nums;
+    }
+
+    small {
+        color: var(--color-text-tertiary-default, #8a97a6);
+    }
+
+    &.is--done {
+        border-style: solid;
+        border-color: var(--lv-ok);
+        color: var(--lv-ok);
+    }
+
+    &.is--next {
+        border-color: var(--lv-brand);
+        color: var(--lv-brand-ink);
+        font-weight: 600;
+    }
+}
+
+// ---------- Übersicht ----------
+.lv-overview__lead {
+    margin: 0 0 4px;
+    color: $lv-text2;
+}
+
+.lv-overview .lv-setup-steps {
+    justify-content: flex-start;
+}
+
+.lv-overview__tiles {
+    margin-bottom: 24px;
+}
+
+.lv-overview__warn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--lv-warn);
+}
+
+.lv-overview__next {
+    margin: 0;
+    padding-left: 18px;
+    color: $lv-text2;
+    line-height: 1.8;
+}
+
+// ---------- Listen ----------
+.lv-carrier-list__url {
+    color: $lv-text2;
+    font-size: 12.5px;
+    word-break: break-all;
+}
+
+.lv-source-list__default {
+    margin-left: 6px;
+}
+
+// ---------- Detailseiten ----------
+.lv-detail__panels {
+    min-width: 0;
+}
+
+.lv-carrier-detail__test {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding-top: 22px;
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+}
+
+.lv-transit__clear {
+    display: inline-grid;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid $lv-border;
+    border-radius: 6px;
+    background: transparent;
+    color: $lv-text2;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        border-color: var(--lv-err);
+        color: var(--lv-err);
+    }
+}
+
+// Laufzeiten je Zone (Versandquelle)
+.lv-transit {
+    width: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+        padding: 6px 8px;
+        border-bottom: 1px solid $lv-border;
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    th {
+        color: $lv-text2;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .is--number {
+        width: 140px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // Zahlenfelder in der Tabelle ohne eigenen Abstand unten
+    .mt-field,
+    .sw-field {
+        margin-bottom: 0;
+    }
+
+    .is--action {
+        width: 60px;
+        text-align: center;
+    }
+
+    tr.is--inactive td {
+        background: $lv-sunken;
+    }
+}

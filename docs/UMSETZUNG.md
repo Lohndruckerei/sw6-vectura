@@ -131,6 +131,30 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
 - **Flow Builder:** Auslöser „Vectura → Sendung erfasst“ mit `order`, `shipment`, Tracking-Links; eigener
   Mail-Template-Typ `lv_shipment_notice` (de/en) für die Versandmitteilung. Das Workflow-Plugin kann denselben
   Auslöser später übernehmen oder ersetzen.
+- **Neutraler Versand** (KONZEPT 7.1):
+  - Standardabsender als Plugin-Konfiguration `LdVectura.config.senderCompany`, `senderDepartment`, `senderName`, `senderStreet`,
+    `senderAdditionalAddressLine1`, `senderZipcode`, `senderCity`, `senderCountryIso`, `senderPhoneNumber`,
+    `senderEmail` (je Verkaufskanal überschreibbar; `senderCountryIso` als Alpha-2, z. B. `DE`). Andere Plugins lesen
+    sie über `SystemConfigService`, ohne Vectura-Klassen. Feldnamen = `ld_shipping_sender` ohne Präfix `sender`.
+  - `SenderSnapshotSubscriber` auf `CheckoutOrderPlacedEvent` (niedrige Priorität, nach dem Portal): fehlt
+    `order.customFields.ld_shipping_sender`, wird der Standardabsender mit `source: default` eingetragen, sonst
+    `source: customer` ergänzt. Bestellungen aus der Administration genauso (Order-Written mit Prüfung, ob das Feld fehlt).
+  - Neutraler Lieferschein: Vorlage `delivery_note` überschreiben (`views/documents/delivery_note.html.twig`): kein
+    Logo, Absenderzeile und Fußzeile aus `ld_shipping_sender` statt Firmendaten aus der Belegkonfiguration, Kommission
+    und Referenz im Kopf. Daten über `DocumentTemplateRendererParameterEvent`. Gilt nur für `delivery_note`; Rechnung,
+    Gutschrift und Storno bleiben unverändert. Weil die Vorlage selbst neutral ist, ist **jeder** `delivery_note`-Beleg
+    neutral – LieferLotse (ab 0.17.0) nimmt beim Senden an den Lieferanten den neuesten `delivery_note` der Bestellung
+    und liest dazu `ld_shipping_sender`, `ld_partnerportal_reference`, `ld_partnerportal_commission` (Bestellung und
+    Position) und `ld_customer_delivery_note`. Einen nicht neutralen Lieferschein gibt es nicht.
+  - Schalter `LdVectura.config.neutralDeliveryNote` (bool, je Verkaufskanal, Vorgabe **an**) kommt mit 4N, zusammen mit
+    der neutralen Vorlage. Bedeutet: „der `delivery_note` dieses Verkaufskanals ist neutral“. LieferLotse (ab 0.17.2)
+    legt den Lieferschein nur bei gesetztem Schalter bei und erzeugt ihn beim Senden, falls er fehlt; ohne Vectura oder
+    Schalter gehen nur Kundenlieferschein, Absender und der Hinweis „neutral versenden“ mit (Entscheidung des Benutzers,
+    01.12.2026). Vor 4N gibt es den Schalter nicht – absichtlich, solange der Standard-Lieferschein nicht neutral ist.
+  - Kundenlieferschein (`ld_customer_delivery_note`, privates Media): beim Erzeugen der Versandunterlagen als zweites
+    PDF mitgeben; Lieferanten bekommen es über LieferLotse (Anhang der Bestellung).
+  - Paketscheine (Schritt 5N): `LabelService` je Carrier (GLS ShipIT, UPS, DPD) mit Absender aus dem Schnappschuss,
+    Sendungsnummer direkt als `ld_vectura_shipment` + `order_delivery.trackingCodes`.
 - **Postfach (Phase 6):** Bibliothek `webklex/php-imap` (die PHP-Erweiterung `imap` ist ab PHP 8.4 nicht mehr dabei),
   geplante Aufgabe `vectura.mailbox_fetch`, Zugangsdaten verschlüsselt (Verfahren wie LieferLotse `SecretVault`, eigene
   Kopie). Erkennung je Carrier über Absender + Nummernmuster; Zuordnung über Bestellnummer im Betreff/Text, dann
@@ -170,19 +194,23 @@ Gestaltung über das Storefront-Theme (Bootstrap), nicht über das Admin-Designs
 
 | Schritt | Inhalt | Bereich | Größe |
 |---|---|---|---|
-| 1 | Entities Zone, Carrier, Quelle + Admin-Grundgerüst, Rollen, Einrichtungsschritte | Backend | M |
+| 1 ✅ | Entities Zone, Carrier, Quelle + Admin-Grundgerüst, Rollen, Einrichtungsschritte (v0.2.0, 01.12.2026) | Backend | M |
 | 2 | Tarif, Format-Staffel, `VecturaCartProcessor` (Modell A), Steuer, Rückfall, Beispielfälle | Backend + Vertrag | M |
 | 2F | Warenkorb-Aufschlüsselung, Schätzung auf der Produktseite | Frontend | S |
 | 3 | Quellen-Gruppierung (Mensura/LieferLotse), Zustelltermin, Hinweise; Kalender, Produktionsprofile, Store-API `schedule` (TERMINE.md) | Backend + Vertrag | L |
 | 3F | Countdown und Zeitleiste in Konfigurator und Warenkorb | Frontend + Mensura | M |
 | 4 | EK-Regeln (Vorlage Comdatek), Schnappschuss, Übersicht/Deckung, Simulator, Comdatek-Import | Backend | L |
+| 4N | Neutraler Versand 1: Standardabsender, Schnappschuss `ld_shipping_sender`, neutraler Lieferschein, Kundenlieferschein (4) | Backend + Vertrag Partnerportal | M |
 | 5 | Sendungen, Comdatek-XML, Tracking in `order_delivery`, Flow-Event + Mailvorlage; Terminverlauf `confirm/hold/resume/reschedule` | Backend | L |
 | 5F | Sendungen im Kundenkonto | Frontend | S |
+| 5N | Neutraler Versand 2: Paketscheine GLS/UPS/DPD mit Absender (Carrier-APIs) | Backend | L |
 | 6 | Postfach-Auswertung mit Prüfliste | Backend | L |
 | 7 | Logistikpauschale: Vorschlag, Bestätigung, Mensura-Event | Backend + Mensura | M |
 
 **Abhängigkeiten außerhalb von Vectura:** Mensura `MensuraPriceCalculatedEvent` (für 7) und Material-Gruppen-Schlüssel;
-LieferLotse unverändert nutzbar (Inbox-Event, `ld_delivery_date`, `SupplierResolver`).
+LieferLotse unverändert nutzbar (Inbox-Event, `ld_delivery_date`, `SupplierResolver`); für 4N/5N liest LieferLotse den
+Absender und den Kundenlieferschein aus `order.customFields` (kleine Ergänzung dort), das Partnerportal schreibt die
+Kundenangaben (KONZEPT 7.1).
 
 **Übergang bis Schritt 2 (ohne Plugin):** Shopware-Versandart „Standard DE“ 11,90 € / „Standard AT“ 17,90 € über
 Länder-Regeln; Verpackung vorerst nicht automatisch.

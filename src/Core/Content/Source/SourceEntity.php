@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Lohndruckerei\Vectura\Core\Content\Source;
+
+use Lohndruckerei\Vectura\Core\Content\Carrier\CarrierCollection;
+use Shopware\Core\Framework\DataAbstractionLayer\Entity;
+use Shopware\Core\Framework\DataAbstractionLayer\EntityIdTrait;
+
+class SourceEntity extends Entity
+{
+    use EntityIdTrait;
+
+    protected string $name;
+
+    protected string $type = SourceDefinition::TYPE_INTERNAL;
+
+    protected ?string $supplierId = null;
+
+    protected bool $isDefault = false;
+
+    protected ?string $cutoff = null;
+
+    /**
+     * @var array<string, array{min?: int, max?: int}>|null
+     */
+    protected ?array $transitDays = null;
+
+    protected bool $active = true;
+
+    protected ?string $notes = null;
+
+    protected ?CarrierCollection $carriers = null;
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function setName(string $name): void
+    {
+        $this->name = $name;
+    }
+
+    public function getType(): string
+    {
+        return $this->type;
+    }
+
+    public function setType(string $type): void
+    {
+        $this->type = $type;
+    }
+
+    public function getSupplierId(): ?string
+    {
+        return $this->supplierId;
+    }
+
+    public function setSupplierId(?string $supplierId): void
+    {
+        $this->supplierId = $supplierId;
+    }
+
+    public function isDefault(): bool
+    {
+        return $this->isDefault;
+    }
+
+    public function getIsDefault(): bool
+    {
+        return $this->isDefault;
+    }
+
+    public function setIsDefault(bool $isDefault): void
+    {
+        $this->isDefault = $isDefault;
+    }
+
+    public function getCutoff(): ?string
+    {
+        return $this->cutoff;
+    }
+
+    public function setCutoff(?string $cutoff): void
+    {
+        $this->cutoff = $cutoff;
+    }
+
+    /**
+     * @return array<string, array{min?: int, max?: int}>
+     */
+    public function getTransitDays(): array
+    {
+        return $this->transitDays ?? [];
+    }
+
+    /**
+     * @param array<string, array{min?: int, max?: int}>|null $transitDays
+     */
+    public function setTransitDays(?array $transitDays): void
+    {
+        $this->transitDays = $transitDays;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->active;
+    }
+
+    public function setActive(bool $active): void
+    {
+        $this->active = $active;
+    }
+
+    public function getNotes(): ?string
+    {
+        return $this->notes;
+    }
+
+    public function setNotes(?string $notes): void
+    {
+        $this->notes = $notes;
+    }
+
+    public function getCarriers(): ?CarrierCollection
+    {
+        return $this->carriers;
+    }
+
+    public function setCarriers(CarrierCollection $carriers): void
+    {
+        $this->carriers = $carriers;
+    }
+}

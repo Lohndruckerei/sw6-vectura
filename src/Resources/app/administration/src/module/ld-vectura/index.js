@@ -1,0 +1,85 @@
+import './acl';
+import './vectura.scss';
+import { NAV_ITEMS } from './constants';
+
+// Bausteine
+Shopware.Component.register('lv-page', () => import('./component/lv-page'));
+Shopware.Component.register('lv-entity-list', () => import('./component/lv-entity-list'));
+Shopware.Component.register('lv-detail-page', () => import('./component/lv-detail-page'));
+Shopware.Component.register('lv-setup-steps', () => import('./component/lv-setup-steps'));
+
+// Seiten
+Shopware.Component.register('lv-overview', () => import('./page/lv-overview'));
+Shopware.Component.register('lv-zone-list', () => import('./page/lv-zone-list'));
+Shopware.Component.register('lv-zone-detail', () => import('./page/lv-zone-detail'));
+Shopware.Component.register('lv-carrier-list', () => import('./page/lv-carrier-list'));
+Shopware.Component.register('lv-carrier-detail', () => import('./page/lv-carrier-detail'));
+Shopware.Component.register('lv-source-list', () => import('./page/lv-source-list'));
+Shopware.Component.register('lv-source-detail', () => import('./page/lv-source-detail'));
+
+const COLOR = '#0B6E79';
+
+const viewer = { parentPath: 'ld.vectura.overview', privilege: 'ld_vectura.viewer' };
+
+/**
+ * Routen eines Bereichs: Liste, Neuanlage, Detail (ID als Prop, optionaler Reiter in der Adresse, DESIGN 7.4).
+ */
+function areaRoutes(name, list, detail, propName) {
+    return {
+        [name]: { component: list, path: name, meta: viewer },
+        [`${name}Create`]: {
+            component: detail,
+            path: `${name}/create`,
+            meta: { parentPath: `ld.vectura.${name}`, privilege: 'ld_vectura.creator' },
+        },
+        [`${name}Detail`]: {
+            component: detail,
+            path: `${name}/detail/:id/:tab?`,
+            props: { default: (route) => ({ [propName]: route.params.id.toLowerCase(), tab: route.params.tab ?? null }) },
+            meta: { parentPath: `ld.vectura.${name}`, privilege: 'ld_vectura.viewer' },
+        },
+    };
+}
+
+/**
+ * Eigener Hauptmenüpunkt „Versand“ mit Untermenüs (DESIGN 7.4, wie Mensura). Shopware lässt Plugin-Module
+ * (type: 'plugin') nicht auf die erste Menüebene, deshalb type 'core'.
+ */
+Shopware.Module.register('ld-vectura', {
+    type: 'core',
+    name: 'ld-vectura',
+    title: 'ld-vectura.general.mainMenuItem',
+    description: 'ld-vectura.general.description',
+    color: COLOR,
+    icon: 'regular-truck',
+
+    routes: {
+        overview: {
+            component: 'lv-overview',
+            path: 'overview',
+            meta: { privilege: 'ld_vectura.viewer' },
+        },
+        ...areaRoutes('zone', 'lv-zone-list', 'lv-zone-detail', 'zoneId'),
+        ...areaRoutes('source', 'lv-source-list', 'lv-source-detail', 'sourceId'),
+        ...areaRoutes('carrier', 'lv-carrier-list', 'lv-carrier-detail', 'carrierId'),
+    },
+
+    navigation: [
+        {
+            id: 'ld-vectura',
+            label: 'ld-vectura.general.mainMenuItem',
+            color: COLOR,
+            icon: 'regular-truck',
+            position: 46,
+        },
+        ...NAV_ITEMS.map((item, index) => ({
+            id: `ld-vectura-${item.name}`,
+            parent: 'ld-vectura',
+            path: item.route,
+            label: `ld-vectura.areas.${item.name}.title`,
+            color: COLOR,
+            privilege: 'ld_vectura.viewer',
+            position: (index + 1) * 10,
+        })),
+    ],
+});

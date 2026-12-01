@@ -1,0 +1,253 @@
+{
+    "ld-vectura": {
+        "general": {
+            "mainMenuItem": "Versand",
+            "description": "Versand-, Verpackungs- und Servicekosten, Zustelltermine und Sendungen (Vectura)",
+            "viewTiles": "Kacheln",
+            "viewList": "Liste",
+            "view": "Ansehen",
+            "noResultsTitle": "Keine Treffer",
+            "noResultsSubline": "Für „{term}“ wurde nichts gefunden. Suchbegriff ändern oder Suche leeren.",
+            "emptyFilterTitle": "Keine Einträge für diesen Filter",
+            "emptyFilterSubline": "Filter „Alle“ wählen, um alle Einträge zu sehen.",
+            "deleted": "Eintrag gelöscht.",
+            "columnActive": "Aktiv",
+            "columnStatus": "Status",
+            "cardBase": "Stammdaten",
+            "cardNotes": "Notizen",
+            "labelNotes": "Interne Notiz",
+            "yes": "Ja",
+            "no": "Nein",
+            "errorCheckFields": "Bitte die markierten Felder prüfen.",
+            "errorDuplicate": "Dieser Kurzname ist schon vergeben. Bitte einen anderen wählen.",
+            "errorForbidden": "Keine Berechtigung zum Speichern. Rolle „Vectura (Versand) – Bearbeiten“ nötig."
+        },
+        "groups": {
+            "start": "Start",
+            "setup": "Einrichtung"
+        },
+        "areas": {
+            "overview": {
+                "title": "Übersicht",
+                "description": "Einrichtung und Stand"
+            },
+            "zone": {
+                "title": "Zonen",
+                "description": "Länder und PLZ-Bereiche"
+            },
+            "source": {
+                "title": "Versandquellen",
+                "description": "Woher eine Sendung kommt"
+            },
+            "carrier": {
+                "title": "Carrier",
+                "description": "Paketdienste und Tracking"
+            }
+        },
+        "filter": {
+            "all": "Alle",
+            "active": "Aktiv",
+            "attention": "Unvollständig",
+            "inactive": "Inaktiv"
+        },
+        "setup": {
+            "title": "Einrichtung",
+            "text": "In dieser Reihenfolge einrichten, dann kann Vectura Versandkosten und Termine rechnen.",
+            "zone": "Zonen",
+            "source": "Versandquellen",
+            "tariff": "Kundentarif",
+            "soon": "(folgt)"
+        },
+        "overview": {
+            "info": {
+                "title": "Was macht Vectura?",
+                "text": "Vectura rechnet Versand, Verpackung und Zusatzservices je Bestellung aus und zeigt den Zustelltermin. Versandarten, Länder und Regeln bleiben Shopware-Standard. Zuerst die Stammdaten: Zonen (wohin), Versandquellen (woher) und Carrier (womit)."
+            },
+            "entries": "1 Eintrag | {count} Einträge",
+            "attention": "{count} unvollständig",
+            "nextTitle": "Nächste Ausbaustufen",
+            "next": {
+                "tariff": "Kundentarife und Format-Staffel: Warenkorb rechnet wie lohndruckerei.eu (11,90 € + Verpackung nach längster Seite)",
+                "grouping": "Gruppierung nach Versandquelle, Zustelltermin und Mehrquellen-Zuschlag",
+                "cost": "Einkaufsregeln, Bestell-Schnappschuss, Deckung und Simulator",
+                "shipments": "Sendungen aus Comdatek-XML, Tracking in der Shopware-Lieferung, Versandmitteilung per Flow",
+                "mailbox": "Versandmails von GLS, UPS, DHL und DPD mit Prüfliste",
+                "logistics": "Logistikpauschale je Materialgruppe"
+            }
+        },
+        "zone": {
+            "newTitle": "Neue Zone",
+            "placeholderSearch": "Zonen durchsuchen …",
+            "buttonAdd": "Zone hinzufügen",
+            "emptyTitle": "Noch keine Zone",
+            "emptySubline": "Eine Zone fasst Länder und PLZ-Bereiche der Lieferanschrift zusammen, z. B. „Deutschland“ oder „DE-Inseln“.",
+            "confirmDelete": "Zone „{name}“ wirklich löschen? Laufzeiten der Versandquellen für diese Zone werden beim nächsten Speichern der Quelle entfernt.",
+            "deleteError": "Die Zone konnte nicht gelöscht werden. Fehlt das Recht „Löschen“?",
+            "info": {
+                "title": "Zonen: wohin geliefert wird",
+                "text": "Maßgeblich ist immer die Lieferanschrift. Überschneiden sich Zonen, gewinnt die höhere Priorität, z. B. „DE-Inseln“ (20) vor „Deutschland“ (10).",
+                "detail": "Länder wählen und nur bei Bedarf PLZ-Bereiche eintragen. Ohne PLZ gilt die Zone für das ganze Land. Beispiel DE-Inseln: Deutschland + 18565, 25846-25849, 26465-26486."
+            },
+            "state": {
+                "noCountry": "Ohne Land"
+            },
+            "filterNoCountry": "Ohne Land",
+            "zipCount": "1 PLZ-Angabe | {count} PLZ-Angaben",
+            "wholeCountry": "ganzes Land",
+            "labelName": "Name",
+            "placeholderName": "z. B. Deutschland",
+            "helpName": "Bezeichnung im Admin und im Rechenweg, z. B. „Deutschland“, „DE-Inseln“ oder „Österreich“.",
+            "labelPriority": "Priorität",
+            "helpPriority": "Bei Überschneidung gewinnt die höhere Zahl. Beispiel: DE-Inseln 20, Deutschland 10 – eine Lieferung nach Sylt fällt dann in „DE-Inseln“.",
+            "labelActive": "Aktiv",
+            "helpActive": "Inaktive Zonen werden bei der Berechnung übersprungen, bleiben aber erhalten. Beispiel: eine Zone für eine Messe vorübergehend ausschalten.",
+            "cardArea": "Länder und PLZ-Bereiche",
+            "labelCountries": "Länder",
+            "placeholderCountries": "Länder wählen …",
+            "helpCountries": "Länder der Lieferanschrift, für die diese Zone gilt. Beispiel: „Österreich“ für die Zone AT.",
+            "labelZipPatterns": "PLZ-Bereiche",
+            "placeholderZipPatterns": "18565\n25846-25849\n26*",
+            "helpZipPatterns": "Nur nötig, wenn die Zone nicht das ganze Land umfasst. Eine Angabe je Zeile: einzelne PLZ (18565), Bereich (25846-25849) oder Anfang mit Stern (26*).",
+            "hintZipPatterns": "Leer = ganzes Land. Gilt für alle gewählten Länder.",
+            "errorZip": "Ungültige PLZ-Angabe: {entries}. Erlaubt: 18565, 25846-25849 oder 26*.",
+            "helpNotes": "Nur intern sichtbar, z. B. Quelle der PLZ-Liste oder Datum der letzten Prüfung."
+        },
+        "carrier": {
+            "newTitle": "Neuer Carrier",
+            "placeholderSearch": "Carrier durchsuchen …",
+            "buttonAdd": "Carrier hinzufügen",
+            "emptyTitle": "Noch kein Carrier",
+            "emptySubline": "Carrier sind die Paketdienste, z. B. GLS oder UPS, mit Tracking-Link und Nummernmuster.",
+            "confirmDelete": "Carrier „{name}“ wirklich löschen? Er wird auch aus allen Versandquellen entfernt.",
+            "deleteError": "Der Carrier konnte nicht gelöscht werden. Fehlt das Recht „Löschen“?",
+            "info": {
+                "title": "Carrier: womit versendet wird",
+                "text": "Mit Tracking-Link und Nummernmuster erkennt Vectura später Sendungsnummern in Lieferanten-Dateien und Versandmails und baut den Link für den Kunden.",
+                "detail": "Tracking-Link mit Platzhalter {'{'}code{'}'} eintragen und mit einer echten Sendungsnummer testen. Das Nummernmuster ist optional und hilft beim Erkennen in Versandmails."
+            },
+            "state": {
+                "noTrackingUrl": "Ohne Tracking-Link"
+            },
+            "filterNoTracking": "Ohne Tracking-Link",
+            "labelName": "Name",
+            "placeholderName": "z. B. GLS",
+            "helpName": "Bezeichnung im Admin und in Versandmitteilungen, z. B. „GLS“ oder „DHL Paket“.",
+            "labelCode": "Kurzname",
+            "placeholderCode": "z. B. gls",
+            "helpCode": "Eindeutiger technischer Schlüssel in Kleinbuchstaben, z. B. „gls“. Wird in Importen und Regeln verwendet.",
+            "labelColor": "Farbe",
+            "helpColor": "Feste Kategorie-Farbe des Carrier-Chips laut Designsystem. Beispiel: GLS Cyan, DPD Magenta, DHL Gelb, UPS Key.",
+            "colors": {
+                "c1": "c1 · Cyan",
+                "c2": "c2 · Magenta",
+                "c3": "c3 · Gelb",
+                "c4": "c4 · Key"
+            },
+            "labelActive": "Aktiv",
+            "helpActive": "Inaktive Carrier stehen bei Versandquellen nicht mehr zur Wahl, bestehende Sendungen bleiben erhalten. Beispiel: einen gekündigten Dienst ausschalten.",
+            "cardTracking": "Sendungsverfolgung",
+            "labelTrackingUrl": "Tracking-Link",
+            "placeholderTrackingUrl": "https://… {'{'}code{'}'}",
+            "helpTrackingUrl": "Adresse der Sendungsverfolgung, {'{'}code{'}'} wird durch die Sendungsnummer ersetzt. Beispiel: https://www.ups.com/track?tracknum={'{'}code{'}'}",
+            "labelTrackingPattern": "Nummernmuster",
+            "placeholderTrackingPattern": "z. B. ^1Z[0-9A-Z]{'{'}16{'}'}$",
+            "helpTrackingPattern": "Regulärer Ausdruck für die Sendungsnummer, optional. Beispiel UPS: ^1Z[0-9A-Z]{'{'}16{'}'}$ (1Z und 16 Zeichen).",
+            "labelTestCode": "Sendungsnummer testen",
+            "placeholderTestCode": "z. B. 1Z999AA10123456784",
+            "helpTestCode": "Wird nicht gespeichert. Prüft das Nummernmuster und öffnet den Tracking-Link mit dieser Nummer.",
+            "openTracking": "Tracking öffnen",
+            "patternInvalid": "Muster ungültig",
+            "patternMatch": "passt",
+            "patternNoMatch": "passt nicht",
+            "errorTrackingUrl": "Der Tracking-Link muss mit http:// oder https:// beginnen und {'{'}code{'}'} enthalten.",
+            "cardMail": "Versandmails",
+            "labelMailSenders": "Absender der Versandmails",
+            "placeholderMailSenders": "noreply{'@'}gls-group.eu\n{'@'}ups.com",
+            "helpMailSenders": "Absender, an denen Vectura später Versandmails dieses Carriers erkennt. Eine Angabe je Zeile, ganze Adresse oder Domain mit {'@'}, z. B. {'@'}ups.com.",
+            "hintMailSenders": "Wird ab der Postfach-Auswertung verwendet.",
+            "helpNotes": "Nur intern sichtbar, z. B. Kundennummer beim Carrier oder Ansprechpartner."
+        },
+        "source": {
+            "newTitle": "Neue Versandquelle",
+            "placeholderSearch": "Versandquellen durchsuchen …",
+            "buttonAdd": "Versandquelle hinzufügen",
+            "emptyTitle": "Noch keine Versandquelle",
+            "emptySubline": "Eine Versandquelle ist der Ort, von dem eine Sendung abgeht, z. B. „Interne Produktion“ oder ein Lieferant wie Comdatek.",
+            "confirmDelete": "Versandquelle „{name}“ wirklich löschen? Ihre Carrier-Zuordnung und Laufzeiten werden mitgelöscht.",
+            "deleteError": "Die Versandquelle konnte nicht gelöscht werden. Fehlt das Recht „Löschen“?",
+            "info": {
+                "title": "Versandquellen: woher geliefert wird",
+                "text": "Jede Position einer Bestellung kommt aus einer Quelle: Mensura-Vorschlag, sonst LieferLotse-Zuordnung, sonst die Standardquelle. Zwei Quellen bedeuten zwei Sendungen.",
+                "detail": "Typ, Carrier und Annahmeschluss festlegen; die Laufzeit je Zone steht im Reiter „Laufzeiten“. Genau eine aktive Quelle sollte Standard sein."
+            },
+            "state": {
+                "noSupplier": "Ohne Lieferant",
+                "noCarrier": "Ohne Carrier"
+            },
+            "types": {
+                "internal": "Interne Produktion",
+                "supplier": "Lieferant"
+            },
+            "tabs": {
+                "base": "Stammdaten",
+                "transit": "Laufzeiten"
+            },
+            "statTransit": "Zonen mit Laufzeit",
+            "labelName": "Name",
+            "placeholderName": "z. B. Comdatek",
+            "helpName": "Bezeichnung im Admin und im Rechenweg, z. B. „Interne Produktion“ oder „Comdatek“.",
+            "labelType": "Typ",
+            "helpType": "„Interne Produktion“ für eigene Fertigung, „Lieferant“ für Ware, die ein Lieferant direkt verschickt (z. B. Comdatek).",
+            "labelCutoff": "Annahmeschluss",
+            "placeholderCutoff": "z. B. 11:30",
+            "helpCutoff": "Bis zu dieser Uhrzeit (HH:MM) zählt eine Bestellung noch für den laufenden Arbeitstag. Beispiel: 11:30 – Bestellung um 12:00 zählt ab dem nächsten Arbeitstag.",
+            "errorCutoff": "Annahmeschluss bitte als HH:MM angeben, z. B. 11:30.",
+            "labelIsDefault": "Standardquelle",
+            "helpIsDefault": "Gilt für Positionen ohne Mensura-Vorschlag und ohne LieferLotse-Zuordnung. Es gibt immer nur eine; beim Speichern verliert die bisherige das Kennzeichen.",
+            "labelActive": "Aktiv",
+            "helpActive": "Inaktive Quellen werden nicht mehr zugeordnet, bestehende Bestellungen bleiben unverändert. Beispiel: einen Lieferanten vorübergehend pausieren.",
+            "cardSupplier": "Lieferant",
+            "labelSupplier": "Lieferant aus dem LieferLotse",
+            "placeholderSupplier": "Lieferant wählen …",
+            "helpSupplier": "Positionen dieses Lieferanten werden dieser Quelle zugeordnet. Beispiel: „Comdatek“ – dann kommen alle Comdatek-Positionen als eigene Sendung.",
+            "noLieferLotseTitle": "LieferLotse ist nicht installiert",
+            "noLieferLotseText": "Ohne LieferLotse lässt sich kein Lieferant zuordnen. Die Quelle kann trotzdem angelegt und als Standard genutzt werden.",
+            "labelCarriers": "Carrier",
+            "placeholderCarriers": "Carrier wählen …",
+            "helpCarriers": "Paketdienste, mit denen diese Quelle versendet. Beispiel: Interne Produktion mit GLS und DPD.",
+            "helpNotes": "Nur intern sichtbar, z. B. Abholzeiten oder Ansprechpartner im Versand.",
+            "transit": {
+                "infoTitle": "Laufzeit je Zone",
+                "infoText": "Arbeitstage von der Fertigstellung bis zur Zustellung. Beispiel: Interne Produktion nach Deutschland 1 Arbeitstag – fertig am Montag, Zustellung am Dienstag. 0 = Zustellung am Tag der Fertigstellung; mit × entfernen, wenn die Quelle die Zone nicht beliefert.",
+                "title": "Laufzeiten in Arbeitstagen",
+                "noZonesTitle": "Noch keine Zone",
+                "noZonesText": "Laufzeiten gelten je Zone. Zuerst eine Zone anlegen, z. B. „Deutschland“.",
+                "columnZone": "Zone",
+                "columnMin": "frühestens",
+                "columnMax": "spätestens",
+                "columnPreview": "Anzeige",
+                "columnAction": "Aktion",
+                "clear": "Laufzeit entfernen",
+                "notSet": "keine Laufzeit – Zone wird von dieser Quelle nicht beliefert",
+                "previewExact": "{days} Arbeitstag | {days} Arbeitstage",
+                "previewRange": "{min}–{max} Arbeitstage",
+                "warnEmpty": "Keine Laufzeit hinterlegt – Zustelltermine lassen sich nicht berechnen.",
+                "errorRange": "„spätestens“ muss mindestens so groß sein wie „frühestens“."
+            }
+        }
+    },
+    "sw-privileges": {
+        "permissions": {
+            "ld_vectura": {
+                "label": "Vectura (Versand)"
+            }
+        },
+        "additional_permissions": {
+            "ld_vectura": {
+                "label": "Vectura (Versand)",
+                "cost": "Einkaufskosten und Deckung (EK)",
+                "admin": "Postfach und Einstellungen"
+            }
+        }
+    }
+}

@@ -1,7 +1,7 @@
 # Vectura – Versand, Verpackung und Sendungen für Shopware 6
 
-Shopware-6.7-Plugin der Lohndruckerei (Arbeitsname). **In Entwicklung:** Bisher gibt es nur Konzept und
-Plugin-Gerüst; die folgenden Funktionen sind geplant und noch nicht nutzbar (im Admin noch kein Menüeintrag).
+Shopware-6.7-Plugin der Lohndruckerei (Arbeitsname). **In Entwicklung:** Nutzbar sind bisher die Stammdaten
+(Admin-Menü **Versand**: Zonen, Versandquellen, Carrier, Rollen „Vectura (Versand)“). Gerechnet wird noch nichts.
 Vectura soll den Shopware-Versand erweitern um:
 
 - **Kundenpreise:** Pauschale je Zone (DE, Inseln, AT …), Format-/Verpackungszuschlag nach der
@@ -23,4 +23,6 @@ Mensura (Positionspreis, Maße, Produktionszeit) ─► Vectura (Bestellung: Ver
 LieferLotse (Lieferanten, Eingang) ─► Vectura-Sendungen ─► Flow Builder / Workflow-Plugin
 ```
 
-Status: Konzept + Plugin-Gerüst (v0.1.0), im Container eingebunden (`custom/plugins/LdVectura`), installiert und aktiv.
+Status: v0.2.0 – Fahrplan-Schritt 1 (Stammdaten: Zonen, Carrier, Versandquellen mit Laufzeit je Zone, Rollen,
+Admin nach Designsystem, Startwerte GLS/DPD/DHL/UPS, Deutschland/Österreich, „Interne Produktion“). Im Container
+eingebunden (`custom/plugins/LdVectura`), installiert und aktiv.

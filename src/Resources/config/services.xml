@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+
+    <services>
+        <defaults autowire="true" autoconfigure="true"/>
+
+        <!-- Stammdaten (Fahrplan Schritt 1) -->
+        <service id="Lohndruckerei\Vectura\Core\Content\Zone\ZoneDefinition">
+            <tag name="shopware.entity.definition" entity="ld_vectura_zone"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Core\Content\Zone\Aggregate\ZoneCountry\ZoneCountryDefinition">
+            <tag name="shopware.entity.definition" entity="ld_vectura_zone_country"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Core\Content\Carrier\CarrierDefinition">
+            <tag name="shopware.entity.definition" entity="ld_vectura_carrier"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Core\Content\Source\SourceDefinition">
+            <tag name="shopware.entity.definition" entity="ld_vectura_source"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Core\Content\Source\Aggregate\SourceCarrier\SourceCarrierDefinition">
+            <tag name="shopware.entity.definition" entity="ld_vectura_source_carrier"/>
+        </service>
+
+        <service id="Lohndruckerei\Vectura\Service\Source\DefaultSourceSubscriber"/>
+    </services>
+</container>

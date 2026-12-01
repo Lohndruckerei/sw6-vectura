@@ -1,0 +1,253 @@
+{
+    "ld-vectura": {
+        "general": {
+            "mainMenuItem": "Shipping",
+            "description": "Shipping, packaging and service costs, delivery dates and shipments (Vectura)",
+            "viewTiles": "Tiles",
+            "viewList": "List",
+            "view": "View",
+            "noResultsTitle": "No results",
+            "noResultsSubline": "Nothing found for “{term}”. Change the search term or clear the search.",
+            "emptyFilterTitle": "No entries for this filter",
+            "emptyFilterSubline": "Choose “All” to see every entry.",
+            "deleted": "Entry deleted.",
+            "columnActive": "Active",
+            "columnStatus": "Status",
+            "cardBase": "General",
+            "cardNotes": "Notes",
+            "labelNotes": "Internal note",
+            "yes": "Yes",
+            "no": "No",
+            "errorCheckFields": "Please check the highlighted fields.",
+            "errorDuplicate": "This short name is already in use. Please choose another one.",
+            "errorForbidden": "No permission to save. The role “Vectura (Shipping) – Edit” is required."
+        },
+        "groups": {
+            "start": "Start",
+            "setup": "Setup"
+        },
+        "areas": {
+            "overview": {
+                "title": "Overview",
+                "description": "Setup and status"
+            },
+            "zone": {
+                "title": "Zones",
+                "description": "Countries and postcode ranges"
+            },
+            "source": {
+                "title": "Shipping sources",
+                "description": "Where a shipment comes from"
+            },
+            "carrier": {
+                "title": "Carriers",
+                "description": "Parcel services and tracking"
+            }
+        },
+        "filter": {
+            "all": "All",
+            "active": "Active",
+            "attention": "Incomplete",
+            "inactive": "Inactive"
+        },
+        "setup": {
+            "title": "Setup",
+            "text": "Set up in this order, then Vectura can calculate shipping costs and dates.",
+            "zone": "Zones",
+            "source": "Shipping sources",
+            "tariff": "Customer tariff",
+            "soon": "(coming)"
+        },
+        "overview": {
+            "info": {
+                "title": "What does Vectura do?",
+                "text": "Vectura calculates shipping, packaging and additional services per order and shows the delivery date. Shipping methods, countries and rules stay Shopware standard. Start with the master data: zones (where to), shipping sources (where from) and carriers (with whom)."
+            },
+            "entries": "1 entry | {count} entries",
+            "attention": "{count} incomplete",
+            "nextTitle": "Next stages",
+            "next": {
+                "tariff": "Customer tariffs and format tiers: the cart calculates like lohndruckerei.eu (€11.90 + packaging by longest side)",
+                "grouping": "Grouping by shipping source, delivery date and multi-source surcharge",
+                "cost": "Purchase rules, order snapshot, coverage and simulator",
+                "shipments": "Shipments from Comdatek XML, tracking in the Shopware delivery, shipping notice via Flow",
+                "mailbox": "Shipping emails from GLS, UPS, DHL and DPD with review list",
+                "logistics": "Logistics allowance per material group"
+            }
+        },
+        "zone": {
+            "newTitle": "New zone",
+            "placeholderSearch": "Search zones …",
+            "buttonAdd": "Add zone",
+            "emptyTitle": "No zone yet",
+            "emptySubline": "A zone groups countries and postcode ranges of the delivery address, e.g. “Germany” or “DE islands”.",
+            "confirmDelete": "Really delete zone “{name}”? Transit times of shipping sources for this zone are removed the next time the source is saved.",
+            "deleteError": "The zone could not be deleted. Is the “Delete” permission missing?",
+            "info": {
+                "title": "Zones: where goods are delivered",
+                "text": "The delivery address always decides. If zones overlap, the higher priority wins, e.g. “DE islands” (20) before “Germany” (10).",
+                "detail": "Choose countries and add postcode ranges only if needed. Without postcodes the zone covers the whole country. Example DE islands: Germany + 18565, 25846-25849, 26465-26486."
+            },
+            "state": {
+                "noCountry": "No country"
+            },
+            "filterNoCountry": "No country",
+            "zipCount": "1 postcode entry | {count} postcode entries",
+            "wholeCountry": "whole country",
+            "labelName": "Name",
+            "placeholderName": "e.g. Germany",
+            "helpName": "Name in the administration and in the calculation, e.g. “Germany”, “DE islands” or “Austria”.",
+            "labelPriority": "Priority",
+            "helpPriority": "If zones overlap, the higher number wins. Example: DE islands 20, Germany 10 – a delivery to Sylt then falls into “DE islands”.",
+            "labelActive": "Active",
+            "helpActive": "Inactive zones are skipped in the calculation but kept. Example: temporarily switch off a zone for a trade fair.",
+            "cardArea": "Countries and postcode ranges",
+            "labelCountries": "Countries",
+            "placeholderCountries": "Choose countries …",
+            "helpCountries": "Countries of the delivery address this zone applies to. Example: “Austria” for the zone AT.",
+            "labelZipPatterns": "Postcode ranges",
+            "placeholderZipPatterns": "18565\n25846-25849\n26*",
+            "helpZipPatterns": "Only needed if the zone does not cover the whole country. One entry per line: single postcode (18565), range (25846-25849) or prefix with asterisk (26*).",
+            "hintZipPatterns": "Empty = whole country. Applies to all chosen countries.",
+            "errorZip": "Invalid postcode entry: {entries}. Allowed: 18565, 25846-25849 or 26*.",
+            "helpNotes": "Internal only, e.g. source of the postcode list or date of the last check."
+        },
+        "carrier": {
+            "newTitle": "New carrier",
+            "placeholderSearch": "Search carriers …",
+            "buttonAdd": "Add carrier",
+            "emptyTitle": "No carrier yet",
+            "emptySubline": "Carriers are the parcel services, e.g. GLS or UPS, with tracking link and number pattern.",
+            "confirmDelete": "Really delete carrier “{name}”? It is also removed from all shipping sources.",
+            "deleteError": "The carrier could not be deleted. Is the “Delete” permission missing?",
+            "info": {
+                "title": "Carriers: who ships the goods",
+                "text": "With tracking link and number pattern Vectura will later recognise tracking numbers in supplier files and shipping emails and build the link for the customer.",
+                "detail": "Enter the tracking link with the placeholder {'{'}code{'}'} and test it with a real tracking number. The number pattern is optional and helps to recognise numbers in shipping emails."
+            },
+            "state": {
+                "noTrackingUrl": "No tracking link"
+            },
+            "filterNoTracking": "No tracking link",
+            "labelName": "Name",
+            "placeholderName": "e.g. GLS",
+            "helpName": "Name in the administration and in shipping notices, e.g. “GLS” or “DHL Parcel”.",
+            "labelCode": "Short name",
+            "placeholderCode": "e.g. gls",
+            "helpCode": "Unique technical key in lower case, e.g. “gls”. Used in imports and rules.",
+            "labelColor": "Colour",
+            "helpColor": "Fixed category colour of the carrier chip according to the design system. Example: GLS cyan, DPD magenta, DHL yellow, UPS key.",
+            "colors": {
+                "c1": "c1 · Cyan",
+                "c2": "c2 · Magenta",
+                "c3": "c3 · Yellow",
+                "c4": "c4 · Key"
+            },
+            "labelActive": "Active",
+            "helpActive": "Inactive carriers can no longer be chosen for shipping sources; existing shipments are kept. Example: switch off a cancelled service.",
+            "cardTracking": "Tracking",
+            "labelTrackingUrl": "Tracking link",
+            "placeholderTrackingUrl": "https://… {'{'}code{'}'}",
+            "helpTrackingUrl": "Address of the tracking page, {'{'}code{'}'} is replaced by the tracking number. Example: https://www.ups.com/track?tracknum={'{'}code{'}'}",
+            "labelTrackingPattern": "Number pattern",
+            "placeholderTrackingPattern": "e.g. ^1Z[0-9A-Z]{'{'}16{'}'}$",
+            "helpTrackingPattern": "Regular expression for the tracking number, optional. Example UPS: ^1Z[0-9A-Z]{'{'}16{'}'}$ (1Z and 16 characters).",
+            "labelTestCode": "Test tracking number",
+            "placeholderTestCode": "e.g. 1Z999AA10123456784",
+            "helpTestCode": "Not saved. Checks the number pattern and opens the tracking link with this number.",
+            "openTracking": "Open tracking",
+            "patternInvalid": "Pattern invalid",
+            "patternMatch": "matches",
+            "patternNoMatch": "does not match",
+            "errorTrackingUrl": "The tracking link must start with http:// or https:// and contain {'{'}code{'}'}.",
+            "cardMail": "Shipping emails",
+            "labelMailSenders": "Senders of shipping emails",
+            "placeholderMailSenders": "noreply{'@'}gls-group.eu\n{'@'}ups.com",
+            "helpMailSenders": "Senders by which Vectura will later recognise shipping emails of this carrier. One entry per line, full address or domain with {'@'}, e.g. {'@'}ups.com.",
+            "hintMailSenders": "Used once the mailbox evaluation is available.",
+            "helpNotes": "Internal only, e.g. customer number at the carrier or contact person."
+        },
+        "source": {
+            "newTitle": "New shipping source",
+            "placeholderSearch": "Search shipping sources …",
+            "buttonAdd": "Add shipping source",
+            "emptyTitle": "No shipping source yet",
+            "emptySubline": "A shipping source is the place a shipment leaves from, e.g. “In-house production” or a supplier such as Comdatek.",
+            "confirmDelete": "Really delete shipping source “{name}”? Its carrier assignment and transit times are deleted as well.",
+            "deleteError": "The shipping source could not be deleted. Is the “Delete” permission missing?",
+            "info": {
+                "title": "Shipping sources: where goods come from",
+                "text": "Every order position comes from one source: Mensura suggestion, otherwise LieferLotse assignment, otherwise the default source. Two sources mean two shipments.",
+                "detail": "Set type, carriers and cut-off time; the transit time per zone is in the tab “Transit times”. Exactly one active source should be the default."
+            },
+            "state": {
+                "noSupplier": "No supplier",
+                "noCarrier": "No carrier"
+            },
+            "types": {
+                "internal": "In-house production",
+                "supplier": "Supplier"
+            },
+            "tabs": {
+                "base": "General",
+                "transit": "Transit times"
+            },
+            "statTransit": "Zones with transit time",
+            "labelName": "Name",
+            "placeholderName": "e.g. Comdatek",
+            "helpName": "Name in the administration and in the calculation, e.g. “In-house production” or “Comdatek”.",
+            "labelType": "Type",
+            "helpType": "“In-house production” for own manufacturing, “Supplier” for goods a supplier ships directly (e.g. Comdatek).",
+            "labelCutoff": "Cut-off time",
+            "placeholderCutoff": "e.g. 11:30",
+            "helpCutoff": "Orders up to this time (HH:MM) still count for the current working day. Example: 11:30 – an order at 12:00 counts from the next working day.",
+            "errorCutoff": "Please enter the cut-off time as HH:MM, e.g. 11:30.",
+            "labelIsDefault": "Default source",
+            "helpIsDefault": "Applies to positions without Mensura suggestion and without LieferLotse assignment. There is only ever one; saving removes the flag from the previous one.",
+            "labelActive": "Active",
+            "helpActive": "Inactive sources are no longer assigned; existing orders stay unchanged. Example: pause a supplier for a while.",
+            "cardSupplier": "Supplier",
+            "labelSupplier": "Supplier from LieferLotse",
+            "placeholderSupplier": "Choose supplier …",
+            "helpSupplier": "Positions of this supplier are assigned to this source. Example: “Comdatek” – all Comdatek positions then form their own shipment.",
+            "noLieferLotseTitle": "LieferLotse is not installed",
+            "noLieferLotseText": "Without LieferLotse no supplier can be assigned. The source can still be created and used as default.",
+            "labelCarriers": "Carriers",
+            "placeholderCarriers": "Choose carriers …",
+            "helpCarriers": "Parcel services this source ships with. Example: in-house production with GLS and DPD.",
+            "helpNotes": "Internal only, e.g. pick-up times or contact person in shipping.",
+            "transit": {
+                "infoTitle": "Transit time per zone",
+                "infoText": "Working days from completion to delivery. Example: in-house production to Germany 1 working day – finished on Monday, delivered on Tuesday. 0 = delivery on the day of completion; remove with × if the source does not deliver to the zone.",
+                "title": "Transit times in working days",
+                "noZonesTitle": "No zone yet",
+                "noZonesText": "Transit times apply per zone. Create a zone first, e.g. “Germany”.",
+                "columnZone": "Zone",
+                "columnMin": "earliest",
+                "columnMax": "latest",
+                "columnPreview": "Display",
+                "columnAction": "Action",
+                "clear": "Remove transit time",
+                "notSet": "no transit time – this source does not deliver to the zone",
+                "previewExact": "{days} working day | {days} working days",
+                "previewRange": "{min}–{max} working days",
+                "warnEmpty": "No transit time set – delivery dates cannot be calculated.",
+                "errorRange": "“latest” must be at least as large as “earliest”."
+            }
+        }
+    },
+    "sw-privileges": {
+        "permissions": {
+            "ld_vectura": {
+                "label": "Vectura (Shipping)"
+            }
+        },
+        "additional_permissions": {
+            "ld_vectura": {
+                "label": "Vectura (Shipping)",
+                "cost": "Purchase costs and coverage",
+                "admin": "Mailbox and settings"
+            }
+        }
+    }
+}

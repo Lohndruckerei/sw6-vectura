@@ -1,0 +1,70 @@
+/**
+ * Rechte für Vectura, freigegeben je Rolle unter Einstellungen → Benutzer & Rechte → Rollen.
+ *
+ * Bereich „Vectura (Versand)“ (Ansehen/Bearbeiten/Anlegen/Löschen, Schlüssel `ld_vectura`): Zonen, Carrier,
+ * Versandquellen – nur Stammdaten und Kundenpreise. Zusätzliche Rechte (`ld_vectura.<recht>`):
+ * - cost   Einkaufskosten (EK-Regeln, Schnappschuss, Deckung) – Entities folgen mit Fahrplan-Schritt 4, serverseitig
+ *          geschützt, nie in der Store-API
+ * - admin  Postfach-Zugang und Plugin-Einstellungen (Fahrplan-Schritt 6)
+ */
+const MASTER_DATA = [
+    'ld_vectura_zone',
+    'ld_vectura_carrier',
+    'ld_vectura_source',
+];
+
+/** Zuordnungen, die beim Bearbeiten einer Detailseite entstehen oder entfernt werden (Länder, Carrier). */
+const MAPPINGS = [
+    'ld_vectura_zone_country',
+    'ld_vectura_source_carrier',
+];
+
+const privileges = (entities, ...actions) => entities.flatMap((entity) => actions.map((action) => `${entity}:${action}`));
+
+Shopware.Service('privileges').addPrivilegeMappingEntry({
+    category: 'permissions',
+    parent: null,
+    key: 'ld_vectura',
+    roles: {
+        viewer: {
+            privileges: [
+                ...privileges([...MASTER_DATA, ...MAPPINGS], 'read'),
+                'country:read',
+                // Lieferantenauswahl der Versandquellen (nur wirksam, wenn LieferLotse installiert ist)
+                'ld_supplier:read',
+                'user_config:read',
+                'user_config:create',
+                'user_config:update',
+            ],
+            dependencies: [],
+        },
+        editor: {
+            privileges: [...privileges(MASTER_DATA, 'update'), ...privileges(MAPPINGS, 'create', 'update', 'delete')],
+            dependencies: ['ld_vectura.viewer'],
+        },
+        creator: {
+            privileges: privileges(MASTER_DATA, 'create'),
+            dependencies: ['ld_vectura.viewer', 'ld_vectura.editor'],
+        },
+        deleter: {
+            privileges: [...privileges(MASTER_DATA, 'delete'), ...privileges(MAPPINGS, 'delete')],
+            dependencies: ['ld_vectura.viewer'],
+        },
+    },
+});
+
+Shopware.Service('privileges').addPrivilegeMappingEntry({
+    category: 'additional_permissions',
+    parent: null,
+    key: 'ld_vectura',
+    roles: {
+        cost: {
+            privileges: [],
+            dependencies: ['ld_vectura.viewer'],
+        },
+        admin: {
+            privileges: ['system_config:read', 'system_config:create', 'system_config:update'],
+            dependencies: ['ld_vectura.viewer', 'ld_vectura.editor'],
+        },
+    },
+});

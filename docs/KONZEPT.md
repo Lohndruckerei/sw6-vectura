@@ -381,6 +381,35 @@ Vectura gebaut. Details, Varianten und Rechenregel: [TERMINE.md](TERMINE.md).
 - Ist-Kosten: Wo der Lieferant Kosten liefert (Comdatek-Portal „Zusatzkosten“, später Rechnung),
   werden sie an die Sendung geschrieben. Daraus wird die Deckung je Bestellung berechnet.
 
+### 7.1 Neutraler Versand (Vorgabe des Benutzers, 01.12.2026)
+
+Abgestimmt mit der Partnerportal-Entwicklung (`sw6-partnerportal/docs/stufe-2-plan.md` Abschnitt 4). Gilt für **jede**
+Bestellung, auch ohne Partnerportal.
+
+- **Jede Lieferung ist neutral**: kein Hinweis auf die Lohndruckerei auf Paket, Paketschein und Lieferschein, auch
+  wenn der Kunde nichts angibt. Rechnung und Auftragsbestätigung bleiben Lohndruckerei-Belege.
+- **Standardabsender**: eine neutrale Absenderadresse, die die Lohndruckerei in der Administration vorgibt.
+- **Eigener Absender** und/oder **eigener Lieferschein** des Kunden: wählt bzw. lädt der Kunde im Partnerportal hoch;
+  das Portal schreibt beides lose an die Bestellung (Vertrag unten). Ohne Portal gilt der Standardabsender.
+- **Neutraler Lieferschein** mit Kommission und Referenz, ohne Logo und ohne Lohndruckerei-Anschrift. Liegt ein
+  Kundenlieferschein vor, wird er beigelegt (Opus druckt ihn mit, Lieferanten bekommen ihn mit der Bestellung).
+- **Paketscheine** für Sendungen aus der internen Produktion erzeugt Shopware (GLS, UPS, DPD) mit diesem Absender.
+- **Lieferanten** versenden mit dem gewünschten Absender an die Lieferadresse, stets neutral. Die Bestellung an den
+  Lieferanten (LieferLotse) nimmt den Absender aus dem Schnappschuss.
+
+**Vertrag an der Bestellung** (`order.customFields`, ohne Plugin-Präfix = plugin-übergreifend):
+
+| Schlüssel | Inhalt | schreibt | liest |
+|---|---|---|---|
+| `ld_partnerportal_reference` | Referenz des Kunden | Portal | Vectura (Lieferschein) |
+| `ld_partnerportal_commission` | `{ id, name, reference }`; abweichende Kommission je Position zusätzlich in `order_line_item.customFields.ld_partnerportal_commission`. Das Portal pflegt beides bei Zuordnen, Umbenennen und Archivieren mit | Portal | Vectura (Lieferschein) |
+| `ld_shipping_sender` | `{ company, department?, name, street, additionalAddressLine1, zipcode, city, countryIso, phoneNumber, email, source }`, nur einfache Texte ohne IDs, `countryIso` als Alpha-2 (`DE`) | Portal beim `CartConvertedEvent` (Kundenabsender, `source: customer`); **Vectura** beim Bestellabschluss den Standardabsender, wenn das Feld fehlt (`source: default`) – das Feld ist danach immer gefüllt | Vectura, LieferLotse (Übermittlung an Lieferanten), Opus |
+| `ld_customer_delivery_note` | Shopware-Media-ID (PDF, privater Ordner) | Portal | Vectura, LieferLotse, Opus |
+
+Damit steht der Absender jeder Bestellung als **Schnappschuss** fest; eine spätere Änderung des Standardabsenders ändert
+alte Bestellungen nicht. Den Standardabsender liest das Portal zur Anzeige aus der Plugin-Konfiguration
+(`LdVectura.config.sender*`, gleiche Feldnamen wie oben), damit es ohne Vectura-Code auskommt.
+
 ---
 
 ## 8. Administration (Lohndruckerei-Designsystem, Präfix `lv-`)
@@ -420,6 +449,12 @@ DPD c2, DHL c3, UPS c4).
    **Versandmails** je Carrier (GLS, UPS, DHL, DPD), Zugang zum Versandpostfach (IMAP), Erklärung der
    Comdatek-Kondition (5,90 € je Paket bzw. Aluverbund frei, gilt das vertraglich?).
 9. **Name** des Plugins (Abschnitt 10).
+10. **Neutraler Versand (7.1):** Wer erzeugt die Paketscheine – Vectura (hat Carrier und Absender) oder Opus/Ordo
+    (Arbeitsplatz der internen Produktion)? Vorschlag: Vectura stellt Label-Dienst und Carrier-Anbindung, Opus löst
+    ihn am Arbeitsplatz aus. Dafür nötig: API-Zugänge GLS (ShipIT), UPS, DPD.
+11. ~~Kommission je Position~~ → geklärt mit dem Partnerportal (01.12.2026): steht zusätzlich in
+    `order_line_item.customFields.ld_partnerportal_commission`, Lieferschein je Sendung nimmt sie von dort.
+12. **Neutrale Anschrift:** Text des Standardabsenders festlegen (z. B. „Versandservice, Postfach …“).
 
 ---
 
@@ -449,7 +484,9 @@ DPD c2, DHL c3, UPS c4).
 | 2 | Kundentarif + Format-Staffel + CartProcessor (Modell A), AT und Inseln | Warenkorb rechnet wie lohndruckerei.eu |
 | 3 | Quellen-Gruppierung (Mensura/LieferLotse), Zustelltermin, Mehrquellen-Zuschlag | Termin und Sendungen im Warenkorb |
 | 4 | EK-Regeln (Vorlage Comdatek), Bestell-Schnappschuss, Übersicht/Deckung, Simulator | Deckung je Bestellung sichtbar |
+| 4N | Neutraler Versand, Teil 1: Standardabsender (Konfiguration), Absender-Schnappschuss `ld_shipping_sender` beim Bestellabschluss, neutraler Lieferschein mit Kommission und Referenz, Kundenlieferschein beilegen (7.1) | jede Lieferung neutral |
 | 5 | Sendungen: Comdatek-XML über LieferLotse-Eingang, Tracking in `order_delivery`, Flow-Event | Versandmitteilung per Flow |
+| 5N | Neutraler Versand, Teil 2: Paketscheine GLS/UPS/DPD aus Shopware mit dem Absender (Carrier-APIs, offene Frage 9.10) | Paketschein ohne Abtippen |
 | 6 | Postfach-Auswertung GLS/UPS/DHL/DPD mit Prüfliste | Sendungsnummern ohne Abtippen |
 | 7 | Modell D: Logistikpauschale je Materialgruppe – Vorschlag (Zeitraum, Zielmarge), Bestätigung, Übernahme in Mensura-Rechenweg, Simulation über Altbestellungen | Lieferantenversand über den Zeitraum gedeckt + Marge |
 | – | Übergabe an das Workflow-Plugin (Mitteilungen, manuelle Eingabe, GLS-Labels) | |
