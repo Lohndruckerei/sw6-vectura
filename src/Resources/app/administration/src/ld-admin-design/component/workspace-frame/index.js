@@ -1,4 +1,4 @@
-/* GENERIERT aus ld-admin-design 1.2.1 (5cf9b3e) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
+/* GENERIERT aus ld-admin-design 1.2.3 (d59a91d) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
 import { isWorkspaceWindow, openWorkspaceWindow, workspaces } from '../../workspace';
 
 /**
@@ -74,6 +74,7 @@ export default {
         <mt-button
             v-if="!inWindow"
             v-tooltip="$tc('lv-design.workspace.openWindowHelp')"
+            class="lv-workspace-frame__window"
             variant="secondary"
             size="small"
             @click="openWindow"
