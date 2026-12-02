@@ -8,3 +8,6 @@ src/Resources/app/storefront/node_modules/
 .DS_Store
 /.cache/
 /build/
+
+# Worktrees der Bereiche (Schema LD-DEV)
+.claude/worktrees/
