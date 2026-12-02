@@ -8,10 +8,10 @@ Backend/Frontend, Branches und Vertrag: docs/ENTWICKLUNG.md (bei Änderungen mit
 ## Umgebung
 - Shopware 6.7 läuft lokal im gemeinsamen Docker-Container "shopware" (Compose, siehe ../CLAUDE.md)
 - Dieser Ordner ist im Container eingebunden unter: /var/www/html/custom/plugins/LdVectura
-- Shopware-Befehle nur über `docker/sw` mit gemeinsamer Sperre (in WSL, läuft in /var/www/html; Regeln in ../CLAUDE.md), z. B.:
+- Shopware-Befehle nur über `docker/sw` mit gemeinsamer Sperre (auf LD-DEV, läuft in /var/www/html; Regeln in ../CLAUDE.md), z. B.:
   ~/projekte/sw6-entwicklung-lohndruckerei/docker/sw "bin/console plugin:refresh && bin/console cache:clear"
 - Nach einem Build nur die Build-Dateien von LdVectura committen, fremde nie (siehe ../CLAUDE.md)
-- Shop: http://localhost, Administration: http://localhost/admin
+- Shop: http://ld-dev.lan, Administration: http://ld-dev.lan/admin
 
 ## Plugin
 - Technischer Name: LdVectura
