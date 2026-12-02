@@ -3,11 +3,11 @@
  * nächsten Fahrplan-Schritten.
  */
 export const NAV_ITEMS = [
-    { name: 'overview', route: 'ld.vectura.overview', icon: 'regular-dashboard', group: 'start' },
-    { name: 'tariff', route: 'ld.vectura.tariff', icon: 'regular-euro', group: 'prices' },
-    { name: 'zone', route: 'ld.vectura.zone', icon: 'regular-map-marker', group: 'setup' },
-    { name: 'source', route: 'ld.vectura.source', icon: 'regular-warehouse', group: 'setup' },
-    { name: 'carrier', route: 'ld.vectura.carrier', icon: 'regular-truck', group: 'setup' },
+    { name: 'overview', route: 'ld.vectura.overview', icon: 'regular-dashboard' },
+    { name: 'tariff', route: 'ld.vectura.tariff', icon: 'regular-euro' },
+    { name: 'zone', route: 'ld.vectura.zone', icon: 'regular-map-marker' },
+    { name: 'source', route: 'ld.vectura.source', icon: 'regular-warehouse' },
+    { name: 'carrier', route: 'ld.vectura.carrier', icon: 'regular-truck' },
 ];
 
 export const CARRIER_COLORS = ['c1', 'c2', 'c3', 'c4'];

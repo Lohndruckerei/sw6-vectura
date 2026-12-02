@@ -2,8 +2,7 @@ import { NAV_ITEMS } from '../../constants';
 
 /**
  * Gemeinsamer Seitenrahmen der Vectura-Bereiche (Muster Mensura lm-page):
- * Smart-Bar mit Titel, Design-Schalter und Aktionen; Bereichsnavigation je Design
- * (A: keine – Shopware-Menü genügt, B: Reiter oben, C: Seitennavigation links).
+ * Smart-Bar mit Titel, Design-Schalter („Markieren“) und Aktionen; Bereichsnavigation als Reiter oben (Design B).
  *
  * Slots: default (Inhalt), actions (weitere Smart-Bar-Buttons), search-bar (Suchleiste der Listen)
  */
@@ -29,28 +28,13 @@ export default {
     <template #content>
         <div class="lv-page__content" :class="lvDesignClass">
             <lv-tabs
-                v-if="lvDesign === 'b'"
                 :items="navItems"
                 :active="active"
                 :aria-label="$tc('ld-vectura.general.mainMenuItem')"
                 @select="go"
             />
 
-            <div v-if="lvDesign === 'c'" class="lv-split">
-                <lv-tabs
-                    vertical
-                    :items="navItems"
-                    :groups="navGroups"
-                    :active="active"
-                    :aria-label="$tc('ld-vectura.general.mainMenuItem')"
-                    @select="go"
-                />
-                <div class="lv-page__main">
-                    <slot />
-                </div>
-            </div>
-
-            <slot v-else />
+            <slot />
         </div>
     </template>
 </sw-page>`,
@@ -69,16 +53,7 @@ export default {
                 name: item.name,
                 label: this.$tc(`ld-vectura.areas.${item.name}.title`),
                 icon: item.icon,
-                group: item.group,
             }));
-        },
-
-        navGroups() {
-            return {
-                start: this.$tc('ld-vectura.groups.start'),
-                prices: this.$tc('ld-vectura.groups.prices'),
-                setup: this.$tc('ld-vectura.groups.setup'),
-            };
         },
     },
 

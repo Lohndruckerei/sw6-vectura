@@ -30,27 +30,16 @@ export default {
         <span v-if="item.cutoff">{{ item.cutoff }}</span>
         <span v-else class="lv-muted">–</span>
     </template>
-    <template #tile="{ item }">
-        <div>
-            <lv-chip v-for="carrier in carriersOf(item)" :key="carrier.id" :color="carrier.color" icon="regular-truck" :label="carrier.name" />
-        </div>
-        <div class="lv-tile__meta">
-            <span v-if="item.cutoff">{{ $tc('ld-vectura.source.labelCutoff') }}: {{ item.cutoff }}</span>
-            <span v-if="item.isDefault">{{ $tc('ld-vectura.source.labelIsDefault') }}</span>
-        </div>
-    </template>
 </lv-entity-list>`,
 
     computed: {
         filters() {
             return [
-                { name: 'all', label: this.$tc('ld-vectura.filter.all'), icon: 'regular-warehouse', variant: 'all' },
-                { name: 'active', label: this.$tc('ld-vectura.filter.active'), icon: 'regular-checkmark-s', variant: 'ok', filters: () => [Criteria.equals('active', true)] },
+                { name: 'all', label: this.$tc('ld-vectura.filter.all') },
+                { name: 'active', label: this.$tc('ld-vectura.filter.active'), filters: () => [Criteria.equals('active', true)] },
                 {
                     name: 'attention',
                     label: this.$tc('ld-vectura.filter.attention'),
-                    icon: 'regular-exclamation-triangle',
-                    variant: 'warn',
                     filters: () => [
                         Criteria.equals('active', true),
                         Criteria.multi('OR', [
@@ -59,16 +48,16 @@ export default {
                         ]),
                     ],
                 },
-                { name: 'inactive', label: this.$tc('ld-vectura.filter.inactive'), icon: 'regular-ban', variant: 'off', filters: () => [Criteria.equals('active', false)] },
+                { name: 'inactive', label: this.$tc('ld-vectura.filter.inactive'), filters: () => [Criteria.equals('active', false)] },
             ];
         },
     },
 
     methods: {
-        columns(design) {
+        columns() {
             return [
                 { property: 'name', label: 'ld-vectura.source.labelName', routerLink: 'ld.vectura.sourceDetail', primary: true, allowResize: true },
-                { property: 'active', label: design === 'a' ? 'ld-vectura.general.columnActive' : 'ld-vectura.general.columnStatus', allowResize: true, align: design === 'a' ? 'center' : 'left' },
+                { property: 'active', label: 'ld-vectura.general.columnStatus', allowResize: true },
                 { property: 'type', label: 'ld-vectura.source.labelType', allowResize: true },
                 { property: 'carriers', label: 'ld-vectura.source.labelCarriers', sortable: false, allowResize: true },
                 { property: 'cutoff', label: 'ld-vectura.source.labelCutoff', allowResize: true },

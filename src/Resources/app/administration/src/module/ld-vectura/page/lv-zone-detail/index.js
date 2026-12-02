@@ -25,11 +25,6 @@ export default {
     <template #header-chips>
         <lv-chip v-for="country in countries" :key="country.id" color="c1" icon="regular-globe" :label="country.translated?.name || country.name" />
     </template>
-    <template #header-stats>
-        <span class="lv-header__stat" :class="{ 'is--warn': !countries.length }"><b>{{ countries.length }}</b>{{ $tc('ld-vectura.zone.labelCountries') }}</span>
-        <span class="lv-header__stat"><b>{{ zipList.length }}</b>{{ $tc('ld-vectura.zone.labelZipPatterns') }}</span>
-        <span class="lv-header__stat"><b>{{ entity.priority }}</b>{{ $tc('ld-vectura.zone.labelPriority') }}</span>
-    </template>
 
     <lv-info-card name="zone-detail" :title="$tc('ld-vectura.zone.info.title')">
         {{ $tc('ld-vectura.zone.info.detail') }}

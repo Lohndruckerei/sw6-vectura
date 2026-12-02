@@ -1,8 +1,8 @@
 /**
  * Gemeinsamer Rahmen der Detailseiten (Muster Mensura lm-detail-page / LieferLotse ld-supplier-detail): Smart-Bar mit
- * Design-Schalter, Abbrechen/Speichern, Kopfkarte (B/C), Reiter je Design (A mt-tabs, B lv-tabs, C Seitennavigation).
+ * Design-Schalter („Markieren“), Abbrechen/Speichern, Kopfkarte und Reiter (lv-tabs, Design B).
  *
- * Slots: default (Inhalt des aktiven Reiters, Prop `active`), header-chips (B), header-stats (C), header-meta.
+ * Slots: default (Inhalt des aktiven Reiters, Prop `active`), header-chips, header-meta.
  */
 export default {
     template: `
@@ -36,7 +36,7 @@ export default {
                 <sw-skeleton />
             </template>
             <template v-else>
-                <div v-if="lvDesign !== 'a'" class="lv-header" :class="'lv-header--' + lvDesign">
+                <div class="lv-header">
                     <span class="lv-header__icon"><mt-icon :name="icon" size="24px" /></span>
                     <div class="lv-header__main">
                         <h3 class="lv-header__title">
@@ -45,24 +45,13 @@ export default {
                         </h3>
                         <div class="lv-header__meta"><slot name="header-meta" /></div>
                     </div>
-                    <div v-if="lvDesign === 'b'" class="lv-header__chips"><slot name="header-chips" /></div>
-                    <div v-else class="lv-header__stats"><slot name="header-stats" /></div>
+                    <div class="lv-header__chips"><slot name="header-chips" /></div>
                 </div>
 
-                <mt-tabs
-                    v-if="lvDesign === 'a' && tabs.length > 1"
-                    :position-identifier="'lv-detail-tabs-' + icon"
-                    :items="tabs"
-                    :default-item="active"
-                    @new-item-active="select"
-                />
-                <lv-tabs v-else-if="lvDesign === 'b' && tabs.length > 1" :items="tabs" :active="active" :aria-label="title" @select="select" />
+                <lv-tabs v-if="tabs.length > 1" :items="tabs" :active="active" :aria-label="title" @select="select" />
 
-                <div :class="{ 'lv-split': lvDesign === 'c' && tabs.length > 1 }">
-                    <lv-tabs v-if="lvDesign === 'c' && tabs.length > 1" vertical :items="tabs" :groups="groups" :active="active" :aria-label="title" @select="select" />
-                    <div class="lv-detail__panels">
-                        <slot :active="active" />
-                    </div>
+                <div class="lv-detail__panels">
+                    <slot :active="active" />
                 </div>
             </template>
         </sw-card-view>
@@ -78,7 +67,6 @@ export default {
         icon: { type: String, required: true },
         status: { type: Object, required: false, default: null },
         tabs: { type: Array, required: false, default: () => [] },
-        groups: { type: Object, required: false, default: () => ({}) },
         active: { type: String, required: false, default: 'base' },
         ready: { type: Boolean, required: true },
         isLoading: { type: Boolean, required: false, default: false },

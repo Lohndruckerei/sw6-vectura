@@ -416,7 +416,7 @@ alte Bestellungen nicht. Den Standardabsender liest das Portal zur Anzeige aus d
 
 Eigener Bereich unter **Einstellungen → Versand** oder eigener Hauptmenüpunkt „Versand“ (wie Mensura),
 Modulfarbe `#0B6E79`, Icon `regular-truck`. Alle Felder mit Hilfetext und Praxisbeispiel,
-Erklärkarten je Bereich, Design A/B/C umschaltbar (bis zur Designentscheidung).
+Erklärkarten je Bereich, Design B (Entscheidung Dezember 2026; A/C mit ld-admin-design 1.3.0 entfernt).
 
 | Bereich | Inhalt | Recht |
 |---|---|---|

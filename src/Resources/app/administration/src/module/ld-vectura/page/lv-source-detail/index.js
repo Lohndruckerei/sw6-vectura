@@ -17,7 +17,6 @@ export default {
     :is-loading="isLoading"
     :can-edit="canEdit"
     :tabs="tabItems"
-    :groups="{ source: $tc('ld-vectura.areas.source.title') }"
     v-model:active="activeTab"
     v-model:save-success="isSaveSuccessful"
     @save="onSave"
@@ -30,11 +29,6 @@ export default {
     </template>
     <template #header-chips>
         <lv-chip v-for="carrier in carriers" :key="carrier.id" :color="carrier.color" icon="regular-truck" :label="carrier.name" />
-    </template>
-    <template #header-stats>
-        <span class="lv-header__stat" :class="{ 'is--warn': !carriers.length }"><b>{{ carriers.length }}</b>{{ $tc('ld-vectura.source.labelCarriers') }}</span>
-        <span class="lv-header__stat" :class="{ 'is--warn': !transitCount }"><b>{{ transitCount }} / {{ transitRows.length }}</b>{{ $tc('ld-vectura.source.statTransit') }}</span>
-        <span class="lv-header__stat"><b>{{ entity.cutoff || '–' }}</b>{{ $tc('ld-vectura.source.labelCutoff') }}</span>
     </template>
 
     <template #default="{ active }">
@@ -253,12 +247,11 @@ export default {
             const label = (name) => this.$tc(`ld-vectura.source.tabs.${name}`);
 
             return [
-                { name: 'base', label: label('base'), icon: 'regular-file-text', group: 'source' },
+                { name: 'base', label: label('base'), icon: 'regular-file-text' },
                 {
                     name: 'transit',
                     label: label('transit'),
                     icon: 'regular-history',
-                    group: 'source',
                     count: this.transitCount,
                     warn: this.transitCount === 0,
                     warnText: this.$tc('ld-vectura.source.transit.warnEmpty'),

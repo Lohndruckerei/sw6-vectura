@@ -24,12 +24,6 @@ export default {
     <template #header-chips>
         <lv-chip :color="entity.color || 'c1'" icon="regular-truck" :label="entity.name || entity.code || '–'" />
     </template>
-    <template #header-stats>
-        <span class="lv-header__stat" :class="{ 'is--warn': !entity.trackingUrl }">
-            <b>{{ entity.trackingUrl ? $tc('ld-vectura.general.yes') : $tc('ld-vectura.general.no') }}</b>{{ $tc('ld-vectura.carrier.labelTrackingUrl') }}
-        </span>
-        <span class="lv-header__stat"><b>{{ senderList.length }}</b>{{ $tc('ld-vectura.carrier.labelMailSenders') }}</span>
-    </template>
 
     <lv-info-card name="carrier-detail" :title="$tc('ld-vectura.carrier.info.title')">
         {{ $tc('ld-vectura.carrier.info.detail') }}

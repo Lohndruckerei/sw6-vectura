@@ -1,4 +1,4 @@
-import{i as a,l as i,b as n,z as l}from"./ld-vectura-BOU8ZjOt.js";import{d as r}from"./detail-page-BUw2iGZ0.js";const s={template:`
+import{i,l as a,b as n,z as l}from"./ld-vectura-CoKyCw9a.js";import{d as r}from"./detail-page-BUw2iGZ0.js";const c={template:`
 <lv-detail-page
     icon="regular-map-marker"
     :title="pageTitle"
@@ -17,11 +17,6 @@ import{i as a,l as i,b as n,z as l}from"./ld-vectura-BOU8ZjOt.js";import{d as r}
     </template>
     <template #header-chips>
         <lv-chip v-for="country in countries" :key="country.id" color="c1" icon="regular-globe" :label="country.translated?.name || country.name" />
-    </template>
-    <template #header-stats>
-        <span class="lv-header__stat" :class="{ 'is--warn': !countries.length }"><b>{{ countries.length }}</b>{{ $tc('ld-vectura.zone.labelCountries') }}</span>
-        <span class="lv-header__stat"><b>{{ zipList.length }}</b>{{ $tc('ld-vectura.zone.labelZipPatterns') }}</span>
-        <span class="lv-header__stat"><b>{{ entity.priority }}</b>{{ $tc('ld-vectura.zone.labelPriority') }}</span>
     </template>
 
     <lv-info-card name="zone-detail" :title="$tc('ld-vectura.zone.info.title')">
@@ -93,4 +88,4 @@ import{i as a,l as i,b as n,z as l}from"./ld-vectura-BOU8ZjOt.js";import{d as r}
             :disabled="!canEdit || undefined"
         />
     </mt-card>
-</lv-detail-page>`,mixins:[r({entity:"ld_vectura_zone",idProp:"zoneId",indexRoute:"ld.vectura.zone",detailRoute:"ld.vectura.zoneDetail",headline:"ld-vectura.zone.newTitle",associations:["countries"],defaults:{active:!0,priority:10,zipPatterns:[]}})],props:{zoneId:{type:String,required:!1,default:null}},data(){return{zipText:"",zipError:null}},computed:{status(){if(!this.entity)return null;const{state:e,key:t}=l(this.entity);return{state:e,label:this.$tc(t)}},countries(){var e;return[...((e=this.entity)==null?void 0:e.countries)??[]]},zipList(){return n(this.zipText)}},methods:{afterLoad(){this.zipText=i(this.entity.zipPatterns),this.zipError=null},beforeSave(){const e=a(this.zipList);return e.length?(this.zipError={detail:this.$tc("ld-vectura.zone.errorZip",{entries:e.join(", ")},0)},!1):(this.zipError=null,this.entity.zipPatterns=this.zipList,!0)}}};export{s as default};
+</lv-detail-page>`,mixins:[r({entity:"ld_vectura_zone",idProp:"zoneId",indexRoute:"ld.vectura.zone",detailRoute:"ld.vectura.zoneDetail",headline:"ld-vectura.zone.newTitle",associations:["countries"],defaults:{active:!0,priority:10,zipPatterns:[]}})],props:{zoneId:{type:String,required:!1,default:null}},data(){return{zipText:"",zipError:null}},computed:{status(){if(!this.entity)return null;const{state:e,key:t}=l(this.entity);return{state:e,label:this.$tc(t)}},countries(){var e;return[...((e=this.entity)==null?void 0:e.countries)??[]]},zipList(){return n(this.zipText)}},methods:{afterLoad(){this.zipText=a(this.entity.zipPatterns),this.zipError=null},beforeSave(){const e=i(this.zipList);return e.length?(this.zipError={detail:this.$tc("ld-vectura.zone.errorZip",{entries:e.join(", ")},0)},!1):(this.zipError=null,this.entity.zipPatterns=this.zipList,!0)}}};export{c as default};

@@ -7,18 +7,9 @@ $lv-border: var(--color-border-primary-default, #d1d9e0);
 $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
 // ---------- Seitenrahmen ----------
-.lv-page__content > .lv-tabs,
-.lv-page__content > .lv-split {
+.lv-page__content > .lv-tabs {
     margin-left: 24px;
     margin-right: 24px;
-}
-
-.lv-page__content > .lv-split {
-    margin-top: 24px;
-}
-
-.lv-page__main {
-    min-width: 0;
 }
 
 // Liste und Übersicht: Erklärkarte und Karten mit Seitenrand, Liste selbst randlos
@@ -31,11 +22,6 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
 .lv-content > .lv-info-card {
     margin-top: 16px;
-}
-
-.lv-design--c .lv-page__main .lv-content > * {
-    margin-left: 0;
-    margin-right: 0;
 }
 
 .lv-list__empty-actions {

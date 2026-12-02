@@ -3,10 +3,9 @@ const { Criteria } = Shopware.Data;
 
 /**
  * Gemeinsame Listenseite der Vectura-Bereiche (DESIGN.md 7.7, Muster Mensura lm-entity-list):
- * A = nur Liste, B = Filterchips, C = Kennzahlen als Filter + Kacheln/Liste; Erklärkarte, Löschen, leere Zustände
- * mit Einrichtungsschritten.
+ * Filterchips, Erklärkarte, Löschen, leere Zustände mit Einrichtungsschritten (Design B).
  *
- * Spalten-Inhalte über Slots `column-<property>` (an sw-entity-listing durchgereicht), Kachel-Inhalt über `tile`.
+ * Spalten-Inhalte über Slots `column-<property>` (an sw-entity-listing durchgereicht).
  * Texte unter `<snippet>`: placeholderSearch, buttonAdd, emptyTitle, emptySubline, confirmDelete, deleteError,
  * info.title, info.text.
  */
@@ -34,22 +33,7 @@ export default {
             {{ $tc(snippet + '.info.text') }}
         </lv-info-card>
 
-        <div v-if="lvDesign === 'c'" class="lv-kpis">
-            <button
-                v-for="kpi in kpiItems"
-                :key="kpi.name"
-                type="button"
-                class="lv-kpi"
-                :class="['lv-kpi--' + kpi.variant, { 'is--active': filter === kpi.name && kpi.name !== 'all' }]"
-                :aria-pressed="filter === kpi.name ? 'true' : 'false'"
-                @click="setFilter(kpi.name)"
-            >
-                <mt-icon :name="kpi.icon" size="20px" />
-                <span><b>{{ kpi.count }}</b><small>{{ kpi.label }}</small></span>
-            </button>
-        </div>
-
-        <div v-if="lvDesign === 'b'" class="lv-filters" role="group">
+        <div class="lv-filters" role="group">
             <button
                 v-for="item in filterItems"
                 :key="item.name"
@@ -64,41 +48,7 @@ export default {
             </button>
         </div>
 
-        <div v-if="lvDesign === 'c'" class="lv-toolbar">
-            <span class="lv-muted">{{ currentFilterLabel }}</span>
-            <div class="lv-seg">
-                <button v-tooltip="$tc('ld-vectura.general.viewTiles')" type="button" :class="{ 'is--active': tileView }" :aria-label="$tc('ld-vectura.general.viewTiles')" :aria-pressed="tileView ? 'true' : 'false'" @click="tileView = true">
-                    <mt-icon name="regular-view-grid" size="15px" />
-                </button>
-                <button v-tooltip="$tc('ld-vectura.general.viewList')" type="button" :class="{ 'is--active': !tileView }" :aria-label="$tc('ld-vectura.general.viewList')" :aria-pressed="!tileView ? 'true' : 'false'" @click="tileView = false">
-                    <mt-icon name="regular-list" size="15px" />
-                </button>
-            </div>
-        </div>
-
-        <template v-if="showTiles && total > 0">
-            <sw-skeleton v-if="isLoading" />
-            <div v-else class="lv-tiles">
-                <router-link
-                    v-for="item in items"
-                    :key="item.id"
-                    class="lv-tile"
-                    :class="{ 'is--inactive': item.active === false }"
-                    :to="{ name: detailRoute, params: { id: item.id } }"
-                >
-                    <div class="lv-tile__top">
-                        <span class="lv-sicon" :class="{ 'is--off': item.active === false }"><mt-icon :name="icon" size="18px" /></span>
-                        <span><b>{{ item.name }}</b><small>{{ sublineOf(item) }}</small></span>
-                        <lv-status v-if="statusOf" class="lv-tile__status" v-bind="statusOf(item)" />
-                    </div>
-                    <slot name="tile" :item="item" />
-                </router-link>
-            </div>
-            <sw-pagination :page="page" :limit="limit" :total="total" :total-visible="7" @page-change="onPageChange" />
-        </template>
-
         <sw-entity-listing
-            v-if="!showTiles"
             :detail-route="detailRoute"
             :identifier="'lv-' + area + '-list'"
             :is-loading="isLoading"
@@ -117,7 +67,7 @@ export default {
             @page-change="onPageChange"
             @column-sort="onSortColumn"
         >
-            <template v-if="lvDesign !== 'a'" #column-name="{ item }">
+            <template #column-name="{ item }">
                 <div class="lv-namecell">
                     <span class="lv-sicon" :class="{ 'is--off': item.active === false }"><mt-icon :name="icon" size="16px" /></span>
                     <span>
@@ -127,9 +77,7 @@ export default {
                 </div>
             </template>
             <template v-if="statusOf" #column-active="{ item }">
-                <lv-status v-if="lvDesign !== 'a'" v-bind="statusOf(item)" />
-                <mt-icon v-else-if="item.active" name="regular-checkmark-xs" size="16px" class="is--active" />
-                <mt-icon v-else name="regular-times-s" size="16px" class="is--inactive" />
+                <lv-status v-bind="statusOf(item)" />
             </template>
             <template v-for="name in columnSlots" :key="name" #[name]="scope">
                 <slot :name="name" v-bind="scope" />
@@ -171,7 +119,7 @@ export default {
 
     inject: ['repositoryFactory', 'acl'],
 
-    mixins: [Mixin.getByName('listing'), Mixin.getByName('notification'), Mixin.getByName('lv-design')],
+    mixins: [Mixin.getByName('listing'), Mixin.getByName('notification')],
 
     props: {
         entity: { type: String, required: true },
@@ -181,9 +129,9 @@ export default {
         snippet: { type: String, required: true },
         detailRoute: { type: String, required: true },
         createRoute: { type: String, required: true },
-        /** (design) => Spaltenliste für sw-entity-listing; erste Spalte name, Status in Spalte active */
+        /** () => Spaltenliste für sw-entity-listing; erste Spalte name, Status in Spalte active */
         columns: { type: Function, required: true },
-        /** [{ name, label, icon, variant, filters: () => [Criteria…] }] – erster Eintrag „all“ */
+        /** [{ name, label, filters: () => [Criteria…] }] – erster Eintrag „all“ */
         filters: { type: Array, required: true },
         associations: { type: Array, required: false, default: () => [] },
         defaultSort: { type: String, required: false, default: 'name' },
@@ -200,7 +148,6 @@ export default {
             total: 0,
             filter: 'all',
             counts: {},
-            tileView: true,
             deleteItem: null,
         };
     },
@@ -211,7 +158,7 @@ export default {
         },
 
         columnList() {
-            return this.columns(this.lvDesign);
+            return this.columns();
         },
 
         columnSlots() {
@@ -223,32 +170,13 @@ export default {
             criteria.setTerm(this.term);
             criteria.addSorting(Criteria.sort(this.sortBy, this.sortDirection, this.naturalSorting));
             this.associations.forEach((association) => criteria.addAssociation(association));
-            this.filtersFor(this.lvDesign === 'a' ? 'all' : this.filter).forEach((filter) => criteria.addFilter(filter));
+            this.filtersFor(this.filter).forEach((filter) => criteria.addFilter(filter));
 
             return criteria;
         },
 
         filterItems() {
             return this.filters.map((item) => ({ name: item.name, label: item.label, count: this.counts[item.name] ?? null }));
-        },
-
-        kpiItems() {
-            return this.filters.map((item) => ({ ...item, count: this.counts[item.name] ?? '–' }));
-        },
-
-        currentFilterLabel() {
-            return this.filters.find((item) => item.name === this.filter)?.label ?? '';
-        },
-
-        showTiles() {
-            return this.lvDesign === 'c' && this.tileView;
-        },
-    },
-
-    watch: {
-        lvDesign() {
-            this.filter = 'all';
-            this.getList();
         },
     },
 
@@ -262,9 +190,7 @@ export default {
             } finally {
                 this.isLoading = false;
             }
-            if (this.lvDesign !== 'a') {
-                this.loadCounts();
-            }
+            this.loadCounts();
         },
 
         filtersFor(name) {

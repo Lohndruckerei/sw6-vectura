@@ -29,36 +29,28 @@ export default {
         <span v-if="item.formatTiers && item.formatTiers.length">{{ $tc('ld-vectura.tariff.tierCount', { count: item.formatTiers.length }, item.formatTiers.length) }}</span>
         <span v-else class="lv-muted">{{ $tc('ld-vectura.tariff.noTiers') }}</span>
     </template>
-    <template #tile="{ item }">
-        <div class="lv-tile__meta">
-            <span>{{ $tc('ld-vectura.tariff.labelBasePrice') }}: {{ money(item.basePrice) }}</span>
-            <span>{{ $tc('ld-vectura.tariff.tierCount', { count: (item.formatTiers || []).length }, (item.formatTiers || []).length) }}</span>
-        </div>
-    </template>
 </lv-entity-list>`,
 
     computed: {
         filters() {
             return [
-                { name: 'all', label: this.$tc('ld-vectura.filter.all'), icon: 'regular-euro', variant: 'all' },
-                { name: 'active', label: this.$tc('ld-vectura.filter.active'), icon: 'regular-checkmark-s', variant: 'ok', filters: () => [Criteria.equals('active', true)] },
+                { name: 'all', label: this.$tc('ld-vectura.filter.all') },
+                { name: 'active', label: this.$tc('ld-vectura.filter.active'), filters: () => [Criteria.equals('active', true)] },
                 {
                     name: 'attention',
                     label: this.$tc('ld-vectura.tariff.filterNoTiers'),
-                    icon: 'regular-exclamation-triangle',
-                    variant: 'warn',
                     filters: () => [Criteria.equals('active', true), Criteria.equals('formatTiers.id', null)],
                 },
-                { name: 'inactive', label: this.$tc('ld-vectura.filter.inactive'), icon: 'regular-ban', variant: 'off', filters: () => [Criteria.equals('active', false)] },
+                { name: 'inactive', label: this.$tc('ld-vectura.filter.inactive'), filters: () => [Criteria.equals('active', false)] },
             ];
         },
     },
 
     methods: {
-        columns(design) {
+        columns() {
             return [
                 { property: 'name', label: 'ld-vectura.tariff.labelName', routerLink: 'ld.vectura.tariffDetail', primary: true, allowResize: true },
-                { property: 'active', label: design === 'a' ? 'ld-vectura.general.columnActive' : 'ld-vectura.general.columnStatus', allowResize: true, align: design === 'a' ? 'center' : 'left' },
+                { property: 'active', label: 'ld-vectura.general.columnStatus', allowResize: true },
                 { property: 'basePrice', label: 'ld-vectura.tariff.labelBasePrice', align: 'right', allowResize: true },
                 { property: 'freeFrom', label: 'ld-vectura.tariff.labelFreeFrom', align: 'right', allowResize: true },
                 { property: 'formatTiers', label: 'ld-vectura.tariff.tabs.tiers', sortable: false, allowResize: true },

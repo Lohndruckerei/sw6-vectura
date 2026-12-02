@@ -15,7 +15,6 @@ export default {
     :is-loading="isLoading"
     :can-edit="canEdit"
     :tabs="tabItems"
-    :groups="{ tariff: $tc('ld-vectura.areas.tariff.title') }"
     v-model:active="activeTab"
     v-model:save-success="isSaveSuccessful"
     @save="onSave"
@@ -29,11 +28,6 @@ export default {
     <template #header-chips>
         <lv-chip color="c1" icon="regular-euro" :label="money(entity.basePrice)" />
         <lv-chip v-if="entity.freeFrom" color="c3" icon="regular-star" :label="$tc('ld-vectura.tariff.chipFreeFrom', { amount: money(entity.freeFrom) }, 0)" />
-    </template>
-    <template #header-stats>
-        <span class="lv-header__stat"><b>{{ money(entity.basePrice) }}</b>{{ $tc('ld-vectura.tariff.labelBasePrice') }}</span>
-        <span class="lv-header__stat"><b>{{ tiers.length }}</b>{{ $tc('ld-vectura.tariff.tabs.tiers') }}</span>
-        <span class="lv-header__stat"><b>{{ entity.freeFrom ? money(entity.freeFrom) : '–' }}</b>{{ $tc('ld-vectura.tariff.labelFreeFrom') }}</span>
     </template>
 
     <template #default="{ active }">
@@ -315,8 +309,8 @@ export default {
 
         tabItems() {
             return [
-                { name: 'base', label: this.$tc('ld-vectura.tariff.tabs.base'), icon: 'regular-euro', group: 'tariff' },
-                { name: 'tiers', label: this.$tc('ld-vectura.tariff.tabs.tiers'), icon: 'regular-crop', group: 'tariff', count: this.tiers.length },
+                { name: 'base', label: this.$tc('ld-vectura.tariff.tabs.base'), icon: 'regular-euro' },
+                { name: 'tiers', label: this.$tc('ld-vectura.tariff.tabs.tiers'), icon: 'regular-crop', count: this.tiers.length },
             ];
         },
     },

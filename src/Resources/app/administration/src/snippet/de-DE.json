@@ -3,15 +3,12 @@
         "general": {
             "mainMenuItem": "Versand",
             "description": "Versand-, Verpackungs- und Servicekosten, Zustelltermine und Sendungen (Vectura)",
-            "viewTiles": "Kacheln",
-            "viewList": "Liste",
             "view": "Ansehen",
             "noResultsTitle": "Keine Treffer",
             "noResultsSubline": "Für „{term}“ wurde nichts gefunden. Suchbegriff ändern oder Suche leeren.",
             "emptyFilterTitle": "Keine Einträge für diesen Filter",
             "emptyFilterSubline": "Filter „Alle“ wählen, um alle Einträge zu sehen.",
             "deleted": "Eintrag gelöscht.",
-            "columnActive": "Aktiv",
             "columnStatus": "Status",
             "cardBase": "Stammdaten",
             "cardNotes": "Notizen",
@@ -21,11 +18,6 @@
             "errorCheckFields": "Bitte die markierten Felder prüfen.",
             "errorDuplicate": "Dieser Kurzname ist schon vergeben. Bitte einen anderen wählen.",
             "errorForbidden": "Keine Berechtigung zum Speichern. Rolle „Vectura (Versand) – Bearbeiten“ nötig."
-        },
-        "groups": {
-            "start": "Start",
-            "prices": "Preise",
-            "setup": "Einrichtung"
         },
         "areas": {
             "overview": {
@@ -277,7 +269,6 @@
                 "base": "Stammdaten",
                 "transit": "Laufzeiten"
             },
-            "statTransit": "Zonen mit Laufzeit",
             "labelName": "Name",
             "placeholderName": "z. B. Comdatek",
             "helpName": "Bezeichnung im Admin und im Rechenweg, z. B. „Interne Produktion“ oder „Comdatek“.",

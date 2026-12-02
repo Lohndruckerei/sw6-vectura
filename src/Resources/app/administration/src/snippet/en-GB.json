@@ -3,15 +3,12 @@
         "general": {
             "mainMenuItem": "Shipping",
             "description": "Shipping, packaging and service costs, delivery dates and shipments (Vectura)",
-            "viewTiles": "Tiles",
-            "viewList": "List",
             "view": "View",
             "noResultsTitle": "No results",
             "noResultsSubline": "Nothing found for “{term}”. Change the search term or clear the search.",
             "emptyFilterTitle": "No entries for this filter",
             "emptyFilterSubline": "Choose “All” to see every entry.",
             "deleted": "Entry deleted.",
-            "columnActive": "Active",
             "columnStatus": "Status",
             "cardBase": "General",
             "cardNotes": "Notes",
@@ -21,11 +18,6 @@
             "errorCheckFields": "Please check the highlighted fields.",
             "errorDuplicate": "This short name is already in use. Please choose another one.",
             "errorForbidden": "No permission to save. The role “Vectura (Shipping) – Edit” is required."
-        },
-        "groups": {
-            "start": "Start",
-            "prices": "Prices",
-            "setup": "Setup"
         },
         "areas": {
             "overview": {
@@ -277,7 +269,6 @@
                 "base": "General",
                 "transit": "Transit times"
             },
-            "statTransit": "Zones with transit time",
             "labelName": "Name",
             "placeholderName": "e.g. Comdatek",
             "helpName": "Name in the administration and in the calculation, e.g. “In-house production” or “Comdatek”.",
