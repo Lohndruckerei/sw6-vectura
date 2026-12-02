@@ -9,7 +9,7 @@
             <name>adminDesign</name>
             <label>Default admin design</label>
             <label lang="de-DE">Standard-Design der Administration</label>
-            <helpText>Applies to all users who have not chosen their own design. Example: B · Druckbogen.</helpText>
+            <helpText>Applies to all users who have not chosen their own design. Example: B · Print sheet.</helpText>
             <helpText lang="de-DE">Gilt für alle Benutzer ohne eigene Wahl. Beispiel: B · Druckbogen.</helpText>
             <defaultValue>b</defaultValue>
             <options>
@@ -17,6 +17,85 @@
                 <option><id>b</id><name>B · Print sheet (recommended)</name><name lang="de-DE">B · Druckbogen (empfohlen)</name></option>
                 <option><id>c</id><name>C · Compass (key figures, tiles)</name><name lang="de-DE">C · Kompass (Kennzahlen, Kacheln)</name></option>
             </options>
+        </input-field>
+    </card>
+
+    <!-- Neutraler Versand (KONZEPT 7.1): Standardabsender, je Verkaufskanal überschreibbar. Feldnamen = ld_shipping_sender
+         ohne Präfix „sender“. Andere Plugins (Partnerportal, LieferLotse) lesen die Werte über SystemConfigService. -->
+    <card>
+        <title>Neutral shipping: default sender</title>
+        <title lang="de-DE">Neutraler Versand: Standardabsender</title>
+
+        <input-field type="text">
+            <name>senderCompany</name>
+            <label>Company</label>
+            <label lang="de-DE">Firma</label>
+            <helpText>Sender on parcels and delivery notes when the customer gives none. Never the name of the print shop. Example: Versandservice.</helpText>
+            <helpText lang="de-DE">Absender auf Paket und Lieferschein, wenn der Kunde keinen angibt. Nie der Name der Lohndruckerei. Beispiel: Versandservice.</helpText>
+        </input-field>
+        <input-field type="text">
+            <name>senderDepartment</name>
+            <label>Department (optional)</label>
+            <label lang="de-DE">Abteilung (optional)</label>
+            <helpText>Second line under the company. Example: Abteilung Versand.</helpText>
+            <helpText lang="de-DE">Zweite Zeile unter der Firma. Beispiel: Abteilung Versand.</helpText>
+        </input-field>
+        <input-field type="text">
+            <name>senderName</name>
+            <label>Contact name (optional)</label>
+            <label lang="de-DE">Ansprechpartner (optional)</label>
+            <helpText>Person shown on the parcel label. Usually empty for neutral shipping. Example: Kundenservice.</helpText>
+            <helpText lang="de-DE">Person auf dem Paketschein. Beim neutralen Versand meist leer. Beispiel: Kundenservice.</helpText>
+        </input-field>
+        <input-field type="text">
+            <name>senderStreet</name>
+            <label>Street and number</label>
+            <label lang="de-DE">Straße und Hausnummer</label>
+            <helpText>Return address for undeliverable parcels. Example: Postfach 12 34 or Musterstraße 1.</helpText>
+            <helpText lang="de-DE">Rücksendeanschrift für unzustellbare Pakete. Beispiel: Postfach 12 34 oder Musterstraße 1.</helpText>
+        </input-field>
+        <input-field type="text">
+            <name>senderAdditionalAddressLine1</name>
+            <label>Address addition (optional)</label>
+            <label lang="de-DE">Adresszusatz (optional)</label>
+            <helpText>Additional address line. Example: Hinterhaus, 2. OG.</helpText>
+            <helpText lang="de-DE">Weitere Adresszeile. Beispiel: Hinterhaus, 2. OG.</helpText>
+        </input-field>
+        <input-field type="text">
+            <name>senderZipcode</name>
+            <label>Postcode</label>
+            <label lang="de-DE">PLZ</label>
+            <helpText>Postcode of the return address. Example: 10115.</helpText>
+            <helpText lang="de-DE">PLZ der Rücksendeanschrift. Beispiel: 10115.</helpText>
+        </input-field>
+        <input-field type="text">
+            <name>senderCity</name>
+            <label>City</label>
+            <label lang="de-DE">Ort</label>
+            <helpText>City of the return address. Example: Berlin.</helpText>
+            <helpText lang="de-DE">Ort der Rücksendeanschrift. Beispiel: Berlin.</helpText>
+        </input-field>
+        <input-field type="text">
+            <name>senderCountryIso</name>
+            <label>Country (ISO code, 2 letters)</label>
+            <label lang="de-DE">Land (ISO-Code, 2 Buchstaben)</label>
+            <defaultValue>DE</defaultValue>
+            <helpText>Country of the return address as alpha-2 code. Example: DE for Germany, AT for Austria.</helpText>
+            <helpText lang="de-DE">Land der Rücksendeanschrift als Alpha-2-Code. Beispiel: DE für Deutschland, AT für Österreich.</helpText>
+        </input-field>
+        <input-field type="text">
+            <name>senderPhoneNumber</name>
+            <label>Phone (optional)</label>
+            <label lang="de-DE">Telefon (optional)</label>
+            <helpText>Phone number for the carrier if a delivery fails. Example: +49 30 123456.</helpText>
+            <helpText lang="de-DE">Telefon für den Paketdienst bei Zustellproblemen. Beispiel: +49 30 123456.</helpText>
+        </input-field>
+        <input-field type="text">
+            <name>senderEmail</name>
+            <label>Email (optional)</label>
+            <label lang="de-DE">E-Mail (optional)</label>
+            <helpText>Neutral email for carrier notifications, without the print shop's domain. Example: versand@example.org.</helpText>
+            <helpText lang="de-DE">Neutrale E-Mail für Benachrichtigungen des Paketdienstes, ohne Domain der Lohndruckerei. Beispiel: versand@example.org.</helpText>
         </input-field>
     </card>
 </config>

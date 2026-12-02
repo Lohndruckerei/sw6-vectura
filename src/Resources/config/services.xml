@@ -33,6 +33,14 @@
 
         <service id="Lohndruckerei\Vectura\Service\Source\DefaultSourceSubscriber"/>
 
+        <!-- Neutraler Versand, Teil 1 (Schritt 4N): Absender je Bestellung -->
+        <service id="Lohndruckerei\Vectura\Service\Sender\SenderResolver"/>
+        <service id="Lohndruckerei\Vectura\Service\Sender\SenderSnapshotSubscriber">
+            <argument type="service" id="order.repository"/>
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Sender\SenderResolver"/>
+        </service>
+
         <!-- Rechenbausteine (reine PHP-Klassen) und Warenkorb (Fahrplan Schritt 2) -->
         <service id="Lohndruckerei\Vectura\Service\Zone\ZoneMatcher"/>
         <service id="Lohndruckerei\Vectura\Service\Price\TariffCalculator"/>
