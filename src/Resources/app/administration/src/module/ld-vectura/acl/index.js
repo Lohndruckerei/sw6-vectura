@@ -11,12 +11,14 @@ const MASTER_DATA = [
     'ld_vectura_zone',
     'ld_vectura_carrier',
     'ld_vectura_source',
+    'ld_vectura_tariff',
 ];
 
-/** Zuordnungen, die beim Bearbeiten einer Detailseite entstehen oder entfernt werden (Länder, Carrier). */
+/** Unterdaten, die beim Bearbeiten einer Detailseite entstehen oder entfernt werden (Länder, Carrier, Staffelstufen). */
 const MAPPINGS = [
     'ld_vectura_zone_country',
     'ld_vectura_source_carrier',
+    'ld_vectura_format_tier',
 ];
 
 const privileges = (entities, ...actions) => entities.flatMap((entity) => actions.map((action) => `${entity}:${action}`));
@@ -30,6 +32,7 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
             privileges: [
                 ...privileges([...MASTER_DATA, ...MAPPINGS], 'read'),
                 'country:read',
+                'shipping_method:read',
                 // Lieferantenauswahl der Versandquellen (nur wirksam, wenn LieferLotse installiert ist)
                 'ld_supplier:read',
                 'user_config:read',

@@ -195,7 +195,7 @@ Gestaltung über das Storefront-Theme (Bootstrap), nicht über das Admin-Designs
 | Schritt | Inhalt | Bereich | Größe |
 |---|---|---|---|
 | 1 ✅ | Entities Zone, Carrier, Quelle + Admin-Grundgerüst, Rollen, Einrichtungsschritte (v0.2.0, 01.12.2026) | Backend | M |
-| 2 | Tarif, Format-Staffel, `VecturaCartProcessor` (Modell A), Steuer, Rückfall, Beispielfälle | Backend + Vertrag | M |
+| 2 ✅ (v0.3.0, 02.12.2026) | Tarif, Format-Staffel, `VecturaCartProcessor` (Modell A), Steuer, Rückfall, Beispielfälle – Startwerte DE 11,90 € + Staffel, AT 17,90 €; Vertrag `docs/contract`. Warenkorb über die Store-API geprüft (DE brutto 14,16 € + Verpackung 8,33 €, AT 21,48 €, Express = Shopware-Preis); Admin-Seite „Kundentarife“ noch ohne Klicktest | Backend + Vertrag | M |
 | 2F | Warenkorb-Aufschlüsselung, Schätzung auf der Produktseite | Frontend | S |
 | 3 | Quellen-Gruppierung (Mensura/LieferLotse), Zustelltermin, Hinweise; Kalender, Produktionsprofile, Store-API `schedule` (TERMINE.md) | Backend + Vertrag | L |
 | 3F | Countdown und Zeitleiste in Konfigurator und Warenkorb | Frontend + Mensura | M |

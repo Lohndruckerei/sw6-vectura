@@ -76,6 +76,7 @@ export default {
         navGroups() {
             return {
                 start: this.$tc('ld-vectura.groups.start'),
+                prices: this.$tc('ld-vectura.groups.prices'),
                 setup: this.$tc('ld-vectura.groups.setup'),
             };
         },

@@ -19,6 +19,8 @@ class LdVectura extends Plugin
      * Tabellen in Löschreihenfolge (Zuordnungen vor den Stammdaten).
      */
     private const TABLES = [
+        'ld_vectura_format_tier',
+        'ld_vectura_tariff',
         'ld_vectura_source_carrier',
         'ld_vectura_zone_country',
         'ld_vectura_source',

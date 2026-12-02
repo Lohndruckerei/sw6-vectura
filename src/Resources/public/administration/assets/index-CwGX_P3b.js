@@ -1,4 +1,4 @@
-import{N as a}from"./ld-vectura-BrJC_XcQ.js";const r={template:`
+import{N as a}from"./ld-vectura-BF5g3VuO.js";const r={template:`
 <sw-page class="lv-page" :class="lvDesignClass">
     <template v-if="$slots['search-bar']" #search-bar>
         <slot name="search-bar" />
@@ -43,4 +43,4 @@ import{N as a}from"./ld-vectura-BrJC_XcQ.js";const r={template:`
             <slot v-else />
         </div>
     </template>
-</sw-page>`,mixins:[Shopware.Mixin.getByName("lv-design")],props:{title:{type:String,required:!0},active:{type:String,required:!0},amount:{type:Number,required:!1,default:null}},computed:{navItems(){return a.map(e=>({name:e.name,label:this.$tc(`ld-vectura.areas.${e.name}.title`),icon:e.icon,group:e.group}))},navGroups(){return{start:this.$tc("ld-vectura.groups.start"),setup:this.$tc("ld-vectura.groups.setup")}}},methods:{go(e){const t=a.find(s=>s.name===e);t&&e!==this.active&&this.$router.push({name:t.route})}}};export{r as default};
+</sw-page>`,mixins:[Shopware.Mixin.getByName("lv-design")],props:{title:{type:String,required:!0},active:{type:String,required:!0},amount:{type:Number,required:!1,default:null}},computed:{navItems(){return a.map(e=>({name:e.name,label:this.$tc(`ld-vectura.areas.${e.name}.title`),icon:e.icon,group:e.group}))},navGroups(){return{start:this.$tc("ld-vectura.groups.start"),prices:this.$tc("ld-vectura.groups.prices"),setup:this.$tc("ld-vectura.groups.setup")}}},methods:{go(e){const t=a.find(s=>s.name===e);t&&e!==this.active&&this.$router.push({name:t.route})}}};export{r as default};

@@ -16,6 +16,8 @@ Shopware.Component.register('lv-carrier-list', () => import('./page/lv-carrier-l
 Shopware.Component.register('lv-carrier-detail', () => import('./page/lv-carrier-detail'));
 Shopware.Component.register('lv-source-list', () => import('./page/lv-source-list'));
 Shopware.Component.register('lv-source-detail', () => import('./page/lv-source-detail'));
+Shopware.Component.register('lv-tariff-list', () => import('./page/lv-tariff-list'));
+Shopware.Component.register('lv-tariff-detail', () => import('./page/lv-tariff-detail'));
 
 const COLOR = '#0B6E79';
 
@@ -59,6 +61,7 @@ Shopware.Module.register('ld-vectura', {
             path: 'overview',
             meta: { privilege: 'ld_vectura.viewer' },
         },
+        ...areaRoutes('tariff', 'lv-tariff-list', 'lv-tariff-detail', 'tariffId'),
         ...areaRoutes('zone', 'lv-zone-list', 'lv-zone-detail', 'zoneId'),
         ...areaRoutes('source', 'lv-source-list', 'lv-source-detail', 'sourceId'),
         ...areaRoutes('carrier', 'lv-carrier-list', 'lv-carrier-detail', 'carrierId'),

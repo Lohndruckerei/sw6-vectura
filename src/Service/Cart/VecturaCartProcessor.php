@@ -1,0 +1,217 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Lohndruckerei\Vectura\Service\Cart;
+
+use Lohndruckerei\Vectura\Service\Price\Breakdown;
+use Lohndruckerei\Vectura\Service\Price\TariffCalculator;
+use Lohndruckerei\Vectura\Service\Zone\ZoneMatcher;
+use Shopware\Core\Checkout\Cart\Cart;
+use Shopware\Core\Checkout\Cart\CartBehavior;
+use Shopware\Core\Checkout\Cart\CartDataCollectorInterface;
+use Shopware\Core\Checkout\Cart\CartProcessorInterface;
+use Shopware\Core\Checkout\Cart\Delivery\DeliveryProcessor;
+use Shopware\Core\Checkout\Cart\Delivery\Struct\Delivery;
+use Shopware\Core\Checkout\Cart\LineItem\CartDataCollection;
+use Shopware\Core\Checkout\Cart\LineItem\LineItem;
+use Shopware\Core\Checkout\Cart\LineItem\LineItemCollection;
+use Shopware\Core\Checkout\Cart\Price\QuantityPriceCalculator;
+use Shopware\Core\Checkout\Cart\Price\Struct\AbsolutePriceDefinition;
+use Shopware\Core\Checkout\Cart\Price\Struct\CartPrice;
+use Shopware\Core\Checkout\Cart\Price\Struct\QuantityPriceDefinition;
+use Shopware\Core\Checkout\Cart\Tax\PercentageTaxRuleBuilder;
+use Shopware\Core\Checkout\Cart\Tax\Struct\CalculatedTaxCollection;
+use Shopware\Core\Checkout\Cart\Tax\Struct\TaxRuleCollection;
+use Shopware\Core\Checkout\Shipping\ShippingMethodEntity;
+use Shopware\Core\System\SalesChannel\SalesChannelContext;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * Shopware-Anbindung der Vectura-Rechenbausteine (UMSETZUNG 3). Läuft nach dem Shopware-DeliveryProcessor (-5000):
+ *
+ * - ermittelt die Zone der Lieferanschrift und den Kundentarif für Zone × Versandart,
+ * - ersetzt die Versandkosten der Lieferung durch den Tarif (Steuer wie Shopware je Steuerart der Versandart),
+ * - hängt den Format-/Verpackungszuschlag als eigene, nicht entfernbare Position `lv-surcharge` an (Steuer anteilig
+ *   wie die Waren),
+ * - legt den Rechenweg als Cart-Extension `lvShipping` ab.
+ *
+ * Kein passender aktiver Tarif → Shopware-Betrag bleibt (sicherer Rückfall). Manuelle Versandkosten aus der
+ * Admin-Bestellbearbeitung werden nie überschrieben.
+ */
+class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorInterface
+{
+    public const SURCHARGE_TYPE = 'lv-surcharge';
+
+    public const SURCHARGE_ID = 'lv-surcharge-format';
+
+    public const EXTENSION = 'lvShipping';
+
+    public function __construct(
+        private readonly ShippingDataLoader $loader,
+        private readonly ZoneMatcher $zoneMatcher,
+        private readonly TariffCalculator $tariffCalculator,
+        private readonly QuantityPriceCalculator $priceCalculator,
+        private readonly PercentageTaxRuleBuilder $taxRuleBuilder,
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
+    public function collect(CartDataCollection $data, Cart $original, SalesChannelContext $context, CartBehavior $behavior): void
+    {
+        if (!$data->has(ShippingDataLoader::DATA_KEY)) {
+            $data->set(ShippingDataLoader::DATA_KEY, $this->loader->load($context->getContext()));
+        }
+    }
+
+    public function process(CartDataCollection $data, Cart $original, Cart $toCalculate, SalesChannelContext $context, CartBehavior $behavior): void
+    {
+        $delivery = $toCalculate->getDeliveries()->first();
+        if ($delivery === null) {
+            return;
+        }
+        if ($original->hasExtension(DeliveryProcessor::MANUAL_SHIPPING_COSTS) || $toCalculate->hasExtension(DeliveryProcessor::MANUAL_SHIPPING_COSTS)) {
+            $toCalculate->addArrayExtension(self::EXTENSION, ['status' => 'manual']);
+
+            return;
+        }
+
+        $shippingData = $data->get(ShippingDataLoader::DATA_KEY);
+        if (!$shippingData instanceof ShippingData) {
+            return;
+        }
+
+        $location = $delivery->getLocation();
+        $zone = $this->zoneMatcher->match($shippingData->zones, $location->getCountry()->getId(), $location->getAddress()?->getZipcode());
+        $shippingMethod = $delivery->getShippingMethod();
+        $tariff = $zone === null ? null : $shippingData->tariffFor($zone->id, $shippingMethod->getId());
+
+        if ($tariff === null) {
+            // sicherer Rückfall: Shopware-Versandpreis bleibt
+            $toCalculate->addArrayExtension(self::EXTENSION, ['status' => 'fallback', 'zoneId' => $zone?->id]);
+
+            return;
+        }
+
+        $goods = $toCalculate->getLineItems()->filterGoodsFlat();
+        $goodsPrices = (new LineItemCollection($goods))->getPrices();
+        $factor = $context->getCurrency()->getFactor() ?: 1.0;
+        $goodsNetBase = $this->netAmount($goodsPrices->sum()->getTotalPrice(), $goodsPrices->getCalculatedTaxes(), $context) / $factor;
+
+        $breakdown = $this->tariffCalculator->calculate($tariff, $goodsNetBase, $this->longestSide($toCalculate));
+
+        $this->applyShipping($toCalculate, $delivery, $shippingMethod, $breakdown, $goods, $context);
+        $this->applySurcharge($toCalculate, $breakdown, $goodsPrices->getCalculatedTaxes(), $goodsPrices->sum()->getTotalPrice(), $context);
+
+        $toCalculate->addArrayExtension(self::EXTENSION, [
+            'status' => 'tariff',
+            'schema' => 1,
+            'zoneId' => $zone->id,
+            'zoneName' => $zone->name,
+            'tariffName' => $tariff->name,
+            'currencyFactor' => $factor,
+        ] + $breakdown->toArray());
+    }
+
+    /**
+     * Längste Seite (mm) aller Positionen mit Lieferinformation; Mensura setzt Breite/Höhe aus der Konfiguration,
+     * sonst gelten die Maße des Produkts.
+     */
+    private function longestSide(Cart $cart): int
+    {
+        $longest = 0.0;
+        foreach ($cart->getLineItems()->getFlat() as $lineItem) {
+            $info = $lineItem->getDeliveryInformation();
+            if ($info === null) {
+                continue;
+            }
+            $longest = max($longest, (float) $info->getWidth(), (float) $info->getHeight(), (float) $info->getLength());
+        }
+
+        return (int) ceil($longest);
+    }
+
+    /**
+     * @param list<LineItem> $goods
+     */
+    private function applyShipping(Cart $cart, Delivery $first, ShippingMethodEntity $shippingMethod, Breakdown $breakdown, array $goods, SalesChannelContext $context): void
+    {
+        $goodsPrices = (new LineItemCollection($goods))->getPrices();
+
+        $rules = match ($shippingMethod->getTaxType()) {
+            ShippingMethodEntity::TAX_TYPE_HIGHEST => $goodsPrices->getHighestTaxRule(),
+            ShippingMethodEntity::TAX_TYPE_FIXED => $shippingMethod->getTaxId() !== null
+                ? $context->buildTaxRules($shippingMethod->getTaxId())
+                : $this->proportionalRules($goodsPrices->getCalculatedTaxes(), $goodsPrices->sum()->getTotalPrice(), $context),
+            default => $this->proportionalRules($goodsPrices->getCalculatedTaxes(), $goodsPrices->sum()->getTotalPrice(), $context),
+        };
+
+        $amount = $this->forTaxState($breakdown->shipping * ($context->getCurrency()->getFactor() ?: 1.0), $rules, $context);
+        $first->setShippingCosts($this->priceCalculator->calculate(new QuantityPriceDefinition($amount, $rules, 1), $context));
+
+        // Modell A: einmal je Bestellung – weitere Lieferungen ohne eigene Versandkosten
+        foreach ($cart->getDeliveries() as $delivery) {
+            if ($delivery !== $first) {
+                $delivery->setShippingCosts($this->priceCalculator->calculate(new QuantityPriceDefinition(0.0, $rules, 1), $context));
+            }
+        }
+    }
+
+    private function applySurcharge(Cart $cart, Breakdown $breakdown, CalculatedTaxCollection $goodsTaxes, float $goodsTotal, SalesChannelContext $context): void
+    {
+        if ($breakdown->formatSurcharge <= 0.0 || $breakdown->tierFromMm === null) {
+            return;
+        }
+
+        $rules = $this->proportionalRules($goodsTaxes, $goodsTotal, $context);
+        $amount = $this->forTaxState($breakdown->formatSurcharge * ($context->getCurrency()->getFactor() ?: 1.0), $rules, $context);
+
+        $label = $breakdown->tierLabel ?: $this->translator->trans('ldVectura.cart.formatSurcharge', [
+            '%length%' => number_format($breakdown->longestSideMm, 0, ',', '.'),
+        ]);
+
+        $lineItem = new LineItem(self::SURCHARGE_ID, self::SURCHARGE_TYPE, null, 1);
+        $lineItem->setLabel($label);
+        $lineItem->setGood(false);
+        $lineItem->setRemovable(false);
+        $lineItem->setStackable(false);
+        $lineItem->setPayloadValue('lvShipping', [
+            'kind' => 'format',
+            'longestSideMm' => $breakdown->longestSideMm,
+            'tierFromMm' => $breakdown->tierFromMm,
+            'net' => $breakdown->formatSurcharge,
+        ]);
+        $lineItem->setPriceDefinition(new AbsolutePriceDefinition($amount));
+        $lineItem->setPrice($this->priceCalculator->calculate(new QuantityPriceDefinition($amount, $rules, 1), $context));
+
+        $cart->add($lineItem);
+    }
+
+    private function proportionalRules(CalculatedTaxCollection $taxes, float $total, SalesChannelContext $context): TaxRuleCollection
+    {
+        return $this->taxRuleBuilder->buildCollectionRules($taxes, round($total, $context->getTotalRounding()->getDecimals()));
+    }
+
+    /**
+     * Tarifbeträge sind netto gepflegt. Im Brutto-Kontext (z. B. Gäste) wird mit denselben Steuerregeln auf brutto
+     * umgerechnet, damit der Kunde netto immer denselben Betrag zahlt.
+     */
+    private function forTaxState(float $net, TaxRuleCollection $rules, SalesChannelContext $context): float
+    {
+        if ($context->getTaxState() !== CartPrice::TAX_STATE_GROSS) {
+            return $net;
+        }
+
+        $rate = 0.0;
+        foreach ($rules as $rule) {
+            $rate += $rule->getTaxRate() * $rule->getPercentage() / 100;
+        }
+
+        return $net * (1 + $rate / 100);
+    }
+
+    private function netAmount(float $total, CalculatedTaxCollection $taxes, SalesChannelContext $context): float
+    {
+        return $context->getTaxState() === CartPrice::TAX_STATE_GROSS ? $total - $taxes->getAmount() : $total;
+    }
+}

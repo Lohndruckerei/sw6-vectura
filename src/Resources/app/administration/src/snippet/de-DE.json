@@ -24,12 +24,17 @@
         },
         "groups": {
             "start": "Start",
+            "prices": "Preise",
             "setup": "Einrichtung"
         },
         "areas": {
             "overview": {
                 "title": "Übersicht",
                 "description": "Einrichtung und Stand"
+            },
+            "tariff": {
+                "title": "Kundentarife",
+                "description": "Versand und Verpackung je Zone"
             },
             "zone": {
                 "title": "Zonen",
@@ -67,12 +72,92 @@
             "attention": "{count} unvollständig",
             "nextTitle": "Nächste Ausbaustufen",
             "next": {
-                "tariff": "Kundentarife und Format-Staffel: Warenkorb rechnet wie lohndruckerei.eu (11,90 € + Verpackung nach längster Seite)",
+                "neutral": "Neutraler Versand: Standardabsender, neutraler Lieferschein mit Kommission und Referenz, Paketscheine",
                 "grouping": "Gruppierung nach Versandquelle, Zustelltermin und Mehrquellen-Zuschlag",
                 "cost": "Einkaufsregeln, Bestell-Schnappschuss, Deckung und Simulator",
                 "shipments": "Sendungen aus Comdatek-XML, Tracking in der Shopware-Lieferung, Versandmitteilung per Flow",
                 "mailbox": "Versandmails von GLS, UPS, DHL und DPD mit Prüfliste",
                 "logistics": "Logistikpauschale je Materialgruppe"
+            }
+        },
+        "tariff": {
+            "newTitle": "Neuer Kundentarif",
+            "placeholderSearch": "Kundentarife durchsuchen …",
+            "buttonAdd": "Kundentarif hinzufügen",
+            "emptyTitle": "Noch kein Kundentarif",
+            "emptySubline": "Ein Kundentarif legt fest, was der Kunde für Versand und Verpackung zahlt, je Zone und Shopware-Versandart, z. B. Deutschland · Standard 11,90 €.",
+            "confirmDelete": "Kundentarif „{name}“ wirklich löschen? Seine Format-Staffel wird mitgelöscht; der Warenkorb nimmt dann wieder den Shopware-Versandpreis.",
+            "deleteError": "Der Kundentarif konnte nicht gelöscht werden. Fehlt das Recht „Löschen“?",
+            "info": {
+                "title": "Kundentarife: was der Kunde zahlt",
+                "text": "Je Zone und Versandart ein Tarif: Grundpreis je Bestellung plus Verpackung nach der längsten Seite. Fehlt ein Tarif, bleibt der Shopware-Versandpreis – nichts geht verloren.",
+                "detail": "Zone und Versandart wählen, Grundpreis netto eintragen; die Verpackungsstufen stehen im Reiter „Format-Staffel“. Beispiel: Deutschland · Standard, 11,90 €."
+            },
+            "state": {
+                "incomplete": "Unvollständig"
+            },
+            "filterNoTiers": "Ohne Staffel",
+            "tierCount": "1 Stufe | {count} Stufen",
+            "noTiers": "keine Staffel",
+            "chipFreeFrom": "frei ab {amount}",
+            "tabs": {
+                "base": "Preis",
+                "tiers": "Format-Staffel"
+            },
+            "scopes": {
+                "order": "einmal je Bestellung",
+                "shipment": "je Sendung (ab Fahrplan-Schritt 3)"
+            },
+            "cardPrice": "Kundenpreis (netto)",
+            "labelName": "Name",
+            "placeholderName": "z. B. Deutschland · Standard",
+            "helpName": "Bezeichnung im Admin und im Rechenweg, z. B. „Deutschland · Standard“. Wird aus Zone und Versandart vorgeschlagen.",
+            "labelZone": "Zone",
+            "placeholderZone": "Zone wählen …",
+            "helpZone": "Für Lieferanschriften in dieser Zone gilt der Tarif. Beispiel: „Deutschland“; Inseln bekommen eine eigene Zone mit eigenem Tarif.",
+            "labelShippingMethod": "Versandart",
+            "placeholderShippingMethod": "Versandart wählen …",
+            "helpShippingMethod": "Shopware-Versandart, die der Kunde im Checkout wählt. Beispiel: „Standard“. Verfügbarkeit und Regeln bleiben in Shopware.",
+            "labelActive": "Aktiv",
+            "helpActive": "Inaktive Tarife werden nicht gerechnet; der Warenkorb nimmt dann den Shopware-Versandpreis. Beispiel: neuen Tarif vorbereiten und erst am Stichtag einschalten.",
+            "labelBasePrice": "Grundpreis je Bestellung",
+            "helpBasePrice": "Versandkosten netto in EUR, einmal je Bestellung. Beispiel: 11,90 für Deutschland, 17,90 für Österreich.",
+            "labelFreeFrom": "Versandkostenfrei ab",
+            "helpFreeFrom": "Ab diesem Warenwert netto ist der Grundpreis 0 €. Leer lassen, wenn es das nicht gibt. Beispiel: 500,00.",
+            "hintFreeFrom": "Die Verpackung nach Format bleibt auch bei freiem Versand.",
+            "labelPerAdditionalSource": "Zuschlag je weiterer Versandquelle",
+            "helpPerAdditionalSource": "Betrag netto, wenn Ware aus mehreren Quellen getrennt kommt, z. B. Platte vom Lieferanten und Folie aus der eigenen Produktion: 5,00.",
+            "hintLater": "Wird ab Fahrplan-Schritt 3 gerechnet.",
+            "labelFormatScope": "Format-Staffel gilt",
+            "helpFormatScope": "Heute einmal je Bestellung nach dem größten Teil. „Je Sendung“ folgt mit der Gruppierung nach Versandquelle.",
+            "helpNotes": "Nur intern sichtbar, z. B. Quelle der Preise oder Datum der letzten Änderung.",
+            "errorZone": "Bitte eine Zone wählen.",
+            "errorShippingMethod": "Bitte eine Versandart wählen.",
+            "errorDuplicate": "Für diese Zone und Versandart gibt es schon einen Tarif. Bitte den bestehenden bearbeiten.",
+            "preview": {
+                "title": "Vorschau",
+                "label": "Längste Seite (mm)",
+                "help": "Wird nicht gespeichert. Zeigt, was der Kunde bei diesem Format zahlt, z. B. 1250 für eine Platte 1.250 × 600 mm.",
+                "result": "Längste Seite {length} mm → Stufe ab {from} mm: Versand {base} + Verpackung {surcharge} = {total} netto",
+                "none": "Längste Seite {length} mm → keine Verpackung: Versand {base} netto"
+            },
+            "tiers": {
+                "infoTitle": "Verpackung nach der längsten Seite",
+                "infoText": "Ab-Tabelle: Es gilt die Stufe mit dem größten „ab“, das die längste Seite erreicht. Beispiel: ab 500 mm 7,00 €, ab 900 mm 15,00 € – eine Platte mit 899 mm kostet 7,00 €.",
+                "title": "Format-Staffel",
+                "emptyTitle": "Noch keine Stufe",
+                "emptyText": "Ohne Staffel kostet die Verpackung nichts extra. Erste Stufe z. B. ab 500 mm 7,00 €.",
+                "add": "Stufe hinzufügen",
+                "remove": "Stufe entfernen",
+                "columnFrom": "ab mm",
+                "columnPrice": "Betrag netto",
+                "columnLabel": "Bezeichnung im Warenkorb (optional)",
+                "columnRange": "gilt für",
+                "placeholderLabel": "Standard: Verpackung mit Kantenschutz",
+                "range": "{from}–{to} mm",
+                "rangeOpen": "ab {from} mm",
+                "errorFrom": "Bitte eine ganze Zahl ab 0 eintragen.",
+                "errorDuplicate": "Diese Länge gibt es schon als Stufe."
             }
         },
         "zone": {

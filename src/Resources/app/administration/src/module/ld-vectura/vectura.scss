@@ -151,6 +151,37 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
     }
 }
 
+// Kundentarif: Staffel und Vorschau
+.lv-num {
+    font-variant-numeric: tabular-nums;
+}
+
+.lv-tariff-preview {
+    margin: 0;
+    padding: 10px 14px;
+    border-left: 3px solid var(--lv-brand);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--lv-brand) 8%, transparent);
+    color: $lv-text;
+    font-variant-numeric: tabular-nums;
+}
+
+.lv-tiers {
+    tr.is--hit td {
+        background: color-mix(in srgb, var(--lv-brand) 10%, transparent);
+    }
+}
+
+.lv-tiers__actions {
+    margin-top: 12px;
+
+    .mt-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+}
+
 // Laufzeiten je Zone (Versandquelle)
 .lv-transit {
     width: 100%;

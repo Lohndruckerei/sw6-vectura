@@ -1,7 +1,8 @@
 # Vectura – Versand, Verpackung und Sendungen für Shopware 6
 
-Shopware-6.7-Plugin der Lohndruckerei (Arbeitsname). **In Entwicklung:** Nutzbar sind bisher die Stammdaten
-(Admin-Menü **Versand**: Zonen, Versandquellen, Carrier, Rollen „Vectura (Versand)“). Gerechnet wird noch nichts.
+Shopware-6.7-Plugin der Lohndruckerei (Arbeitsname). **In Entwicklung:** Nutzbar sind die Stammdaten
+(Admin-Menü **Versand**: Kundentarife, Zonen, Versandquellen, Carrier, Rollen „Vectura (Versand)“) und der
+Warenkorb: Versand je Zone × Versandart und Verpackung nach der längsten Seite, wie lohndruckerei.eu heute.
 Vectura soll den Shopware-Versand erweitern um:
 
 - **Kundenpreise:** Pauschale je Zone (DE, Inseln, AT …), Format-/Verpackungszuschlag nach der
@@ -23,6 +24,11 @@ Mensura (Positionspreis, Maße, Produktionszeit) ─► Vectura (Bestellung: Ver
 LieferLotse (Lieferanten, Eingang) ─► Vectura-Sendungen ─► Flow Builder / Workflow-Plugin
 ```
 
-Status: v0.2.0 – Fahrplan-Schritt 1 (Stammdaten: Zonen, Carrier, Versandquellen mit Laufzeit je Zone, Rollen,
-Admin nach Designsystem, Startwerte GLS/DPD/DHL/UPS, Deutschland/Österreich, „Interne Produktion“). Im Container
-eingebunden (`custom/plugins/LdVectura`), installiert und aktiv.
+Status: v0.3.0
+- Schritt 1: Stammdaten (Zonen, Carrier, Versandquellen mit Laufzeit je Zone, Rollen, Admin nach Designsystem,
+  Startwerte GLS/DPD/DHL/UPS, Deutschland/Österreich, „Interne Produktion“)
+- Schritt 2: Kundentarife mit Format-Staffel (Startwerte Deutschland · Standard 11,90 € + Verpackung 7–40 €,
+  Österreich · Standard 17,90 €), `VecturaCartProcessor`, Cart-Extension `lvShipping` (Vertrag: `docs/contract`)
+
+Tests der Rechenbausteine: `php custom/plugins/LdVectura/tests/run.php` im Container (läuft mit oder ohne PHPUnit).
+Im Container eingebunden (`custom/plugins/LdVectura`), installiert und aktiv.

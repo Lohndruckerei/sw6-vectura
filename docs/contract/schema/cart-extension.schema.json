@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lohndruckerei.eu/schema/ld-vectura/cart-extension.json",
+  "title": "lvShipping",
+  "description": "Rechenweg von Vectura im Warenkorb (cart.extensions.lvShipping). Beträge netto in der Basiswährung, ohne Einkaufspreise.",
+  "type": "object",
+  "required": ["status"],
+  "properties": {
+    "status": { "enum": ["tariff", "fallback", "manual"] },
+    "schema": { "const": 1 },
+    "zoneId": { "type": ["string", "null"] },
+    "zoneName": { "type": "string" },
+    "tariffId": { "type": "string" },
+    "tariffName": { "type": "string" },
+    "shipping": { "type": "number", "minimum": 0 },
+    "freeShipping": { "type": "boolean" },
+    "longestSideMm": { "type": "integer", "minimum": 0 },
+    "tierFromMm": { "type": ["integer", "null"] },
+    "formatSurcharge": { "type": "number", "minimum": 0 },
+    "currencyFactor": { "type": "number" }
+  },
+  "additionalProperties": true
+}

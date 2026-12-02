@@ -3,6 +3,7 @@ import { NAV_ITEMS } from '../../constants';
 const { Criteria } = Shopware.Data;
 
 const ENTITIES = {
+    tariff: 'ld_vectura_tariff',
     zone: 'ld_vectura_zone',
     source: 'ld_vectura_source',
     carrier: 'ld_vectura_carrier',
@@ -73,7 +74,7 @@ export default {
         },
 
         nextSteps() {
-            return ['tariff', 'grouping', 'cost', 'shipments', 'mailbox', 'logistics'];
+            return ['grouping', 'cost', 'neutral', 'shipments', 'mailbox', 'logistics'];
         },
     },
 
@@ -95,6 +96,7 @@ export default {
 
         async load() {
             const attention = {
+                tariff: [Criteria.equals('active', true), Criteria.equals('formatTiers.id', null)],
                 zone: [Criteria.equals('active', true), Criteria.equals('countries.id', null)],
                 source: [Criteria.equals('active', true), Criteria.equals('carriers.id', null)],
                 carrier: [Criteria.equals('active', true), Criteria.equals('trackingUrl', null)],

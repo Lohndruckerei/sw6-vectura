@@ -24,12 +24,17 @@
         },
         "groups": {
             "start": "Start",
+            "prices": "Prices",
             "setup": "Setup"
         },
         "areas": {
             "overview": {
                 "title": "Overview",
                 "description": "Setup and status"
+            },
+            "tariff": {
+                "title": "Customer tariffs",
+                "description": "Shipping and packaging per zone"
             },
             "zone": {
                 "title": "Zones",
@@ -67,12 +72,92 @@
             "attention": "{count} incomplete",
             "nextTitle": "Next stages",
             "next": {
-                "tariff": "Customer tariffs and format tiers: the cart calculates like lohndruckerei.eu (€11.90 + packaging by longest side)",
+                "neutral": "Neutral shipping: default sender, neutral delivery note with commission and reference, parcel labels",
                 "grouping": "Grouping by shipping source, delivery date and multi-source surcharge",
                 "cost": "Purchase rules, order snapshot, coverage and simulator",
                 "shipments": "Shipments from Comdatek XML, tracking in the Shopware delivery, shipping notice via Flow",
                 "mailbox": "Shipping emails from GLS, UPS, DHL and DPD with review list",
                 "logistics": "Logistics allowance per material group"
+            }
+        },
+        "tariff": {
+            "newTitle": "New customer tariff",
+            "placeholderSearch": "Search customer tariffs …",
+            "buttonAdd": "Add customer tariff",
+            "emptyTitle": "No customer tariff yet",
+            "emptySubline": "A customer tariff defines what the customer pays for shipping and packaging, per zone and Shopware shipping method, e.g. Germany · Standard €11.90.",
+            "confirmDelete": "Really delete customer tariff “{name}”? Its format tiers are deleted as well; the cart then uses the Shopware shipping price again.",
+            "deleteError": "The customer tariff could not be deleted. Is the “Delete” permission missing?",
+            "info": {
+                "title": "Customer tariffs: what the customer pays",
+                "text": "One tariff per zone and shipping method: base price per order plus packaging by the longest side. Without a tariff the Shopware shipping price stays – nothing is lost.",
+                "detail": "Choose zone and shipping method, enter the net base price; the packaging tiers are in the tab “Format tiers”. Example: Germany · Standard, €11.90."
+            },
+            "state": {
+                "incomplete": "Incomplete"
+            },
+            "filterNoTiers": "No tiers",
+            "tierCount": "1 tier | {count} tiers",
+            "noTiers": "no tiers",
+            "chipFreeFrom": "free from {amount}",
+            "tabs": {
+                "base": "Price",
+                "tiers": "Format tiers"
+            },
+            "scopes": {
+                "order": "once per order",
+                "shipment": "per shipment (from roadmap step 3)"
+            },
+            "cardPrice": "Customer price (net)",
+            "labelName": "Name",
+            "placeholderName": "e.g. Germany · Standard",
+            "helpName": "Name in the administration and in the calculation, e.g. “Germany · Standard”. Suggested from zone and shipping method.",
+            "labelZone": "Zone",
+            "placeholderZone": "Choose zone …",
+            "helpZone": "The tariff applies to delivery addresses in this zone. Example: “Germany”; islands get their own zone with their own tariff.",
+            "labelShippingMethod": "Shipping method",
+            "placeholderShippingMethod": "Choose shipping method …",
+            "helpShippingMethod": "Shopware shipping method the customer chooses at checkout. Example: “Standard”. Availability and rules stay in Shopware.",
+            "labelActive": "Active",
+            "helpActive": "Inactive tariffs are not calculated; the cart then uses the Shopware shipping price. Example: prepare a new tariff and switch it on at the effective date.",
+            "labelBasePrice": "Base price per order",
+            "helpBasePrice": "Net shipping costs in EUR, once per order. Example: 11.90 for Germany, 17.90 for Austria.",
+            "labelFreeFrom": "Free shipping from",
+            "helpFreeFrom": "From this net goods value the base price is €0. Leave empty if there is none. Example: 500.00.",
+            "hintFreeFrom": "Packaging by format stays even with free shipping.",
+            "labelPerAdditionalSource": "Surcharge per additional source",
+            "helpPerAdditionalSource": "Net amount when goods from several sources arrive separately, e.g. panel from the supplier and film from in-house production: 5.00.",
+            "hintLater": "Calculated from roadmap step 3.",
+            "labelFormatScope": "Format tiers apply",
+            "helpFormatScope": "Today once per order by the largest part. “Per shipment” follows with grouping by shipping source.",
+            "helpNotes": "Internal only, e.g. source of the prices or date of the last change.",
+            "errorZone": "Please choose a zone.",
+            "errorShippingMethod": "Please choose a shipping method.",
+            "errorDuplicate": "There is already a tariff for this zone and shipping method. Please edit the existing one.",
+            "preview": {
+                "title": "Preview",
+                "label": "Longest side (mm)",
+                "help": "Not saved. Shows what the customer pays for this format, e.g. 1250 for a panel of 1,250 × 600 mm.",
+                "result": "Longest side {length} mm → tier from {from} mm: shipping {base} + packaging {surcharge} = {total} net",
+                "none": "Longest side {length} mm → no packaging: shipping {base} net"
+            },
+            "tiers": {
+                "infoTitle": "Packaging by the longest side",
+                "infoText": "From-table: the tier with the largest “from” reached by the longest side applies. Example: from 500 mm €7.00, from 900 mm €15.00 – a panel of 899 mm costs €7.00.",
+                "title": "Format tiers",
+                "emptyTitle": "No tier yet",
+                "emptyText": "Without tiers packaging costs nothing extra. First tier e.g. from 500 mm €7.00.",
+                "add": "Add tier",
+                "remove": "Remove tier",
+                "columnFrom": "from mm",
+                "columnPrice": "Net amount",
+                "columnLabel": "Label in the cart (optional)",
+                "columnRange": "applies to",
+                "placeholderLabel": "Default: packaging with edge protection",
+                "range": "{from}–{to} mm",
+                "rangeOpen": "from {from} mm",
+                "errorFrom": "Please enter a whole number from 0.",
+                "errorDuplicate": "This length already exists as a tier."
             }
         },
         "zone": {

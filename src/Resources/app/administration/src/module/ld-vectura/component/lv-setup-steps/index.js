@@ -30,7 +30,7 @@ export default {
     },
 
     data() {
-        return { counts: { zone: null, source: null } };
+        return { counts: { zone: null, source: null, tariff: null } };
     },
 
     computed: {
@@ -38,7 +38,7 @@ export default {
             return [
                 { name: 'zone', route: 'ld.vectura.zone', label: this.$tc('ld-vectura.setup.zone'), done: this.counts.zone > 0 },
                 { name: 'source', route: 'ld.vectura.source', label: this.$tc('ld-vectura.setup.source'), done: this.counts.source > 0 },
-                { name: 'tariff', route: null, label: this.$tc('ld-vectura.setup.tariff'), done: false, hint: this.$tc('ld-vectura.setup.soon') },
+                { name: 'tariff', route: 'ld.vectura.tariff', label: this.$tc('ld-vectura.setup.tariff'), done: this.counts.tariff > 0 },
             ];
         },
 
@@ -64,8 +64,12 @@ export default {
                 }
             };
 
-            const [zone, source] = await Promise.all([count('ld_vectura_zone'), count('ld_vectura_source')]);
-            this.counts = { zone, source };
+            const [zone, source, tariff] = await Promise.all([
+                count('ld_vectura_zone'),
+                count('ld_vectura_source'),
+                count('ld_vectura_tariff'),
+            ]);
+            this.counts = { zone, source, tariff };
         },
     },
 };

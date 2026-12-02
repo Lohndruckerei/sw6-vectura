@@ -24,6 +24,32 @@
             <tag name="shopware.entity.definition" entity="ld_vectura_source_carrier"/>
         </service>
 
+        <service id="Lohndruckerei\Vectura\Core\Content\Tariff\TariffDefinition">
+            <tag name="shopware.entity.definition" entity="ld_vectura_tariff"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Core\Content\Tariff\Aggregate\FormatTier\FormatTierDefinition">
+            <tag name="shopware.entity.definition" entity="ld_vectura_format_tier"/>
+        </service>
+
         <service id="Lohndruckerei\Vectura\Service\Source\DefaultSourceSubscriber"/>
+
+        <!-- Rechenbausteine (reine PHP-Klassen) und Warenkorb (Fahrplan Schritt 2) -->
+        <service id="Lohndruckerei\Vectura\Service\Zone\ZoneMatcher"/>
+        <service id="Lohndruckerei\Vectura\Service\Price\TariffCalculator"/>
+        <service id="Lohndruckerei\Vectura\Service\Cart\ShippingDataLoader">
+            <argument type="service" id="ld_vectura_zone.repository"/>
+            <argument type="service" id="ld_vectura_tariff.repository"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Cart\VecturaCartProcessor">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Cart\ShippingDataLoader"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Zone\ZoneMatcher"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Price\TariffCalculator"/>
+            <argument type="service" id="Shopware\Core\Checkout\Cart\Price\QuantityPriceCalculator"/>
+            <argument type="service" id="Shopware\Core\Checkout\Cart\Tax\PercentageTaxRuleBuilder"/>
+            <argument type="service" id="translator"/>
+            <!-- nach dem Shopware-DeliveryProcessor (-5000) -->
+            <tag name="shopware.cart.processor" priority="-5100"/>
+            <tag name="shopware.cart.collector" priority="-5100"/>
+        </service>
     </services>
 </container>

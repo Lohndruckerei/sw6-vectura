@@ -4,12 +4,44 @@
  */
 export const NAV_ITEMS = [
     { name: 'overview', route: 'ld.vectura.overview', icon: 'regular-dashboard', group: 'start' },
+    { name: 'tariff', route: 'ld.vectura.tariff', icon: 'regular-euro', group: 'prices' },
     { name: 'zone', route: 'ld.vectura.zone', icon: 'regular-map-marker', group: 'setup' },
     { name: 'source', route: 'ld.vectura.source', icon: 'regular-warehouse', group: 'setup' },
     { name: 'carrier', route: 'ld.vectura.carrier', icon: 'regular-truck', group: 'setup' },
 ];
 
 export const CARRIER_COLORS = ['c1', 'c2', 'c3', 'c4'];
+
+export const FORMAT_SCOPES = ['order', 'shipment'];
+
+/**
+ * Stufe der Format-Staffel für eine längste Seite: größtes „ab“ ≤ Länge (gleiche Regel wie TariffCalculator in PHP).
+ */
+export function tierFor(tiers, longestMm) {
+    let best = null;
+    (tiers ?? []).forEach((tier) => {
+        if (Number.isFinite(tier.fromMm) && tier.fromMm <= longestMm && (best === null || tier.fromMm > best.fromMm)) {
+            best = tier;
+        }
+    });
+
+    return best;
+}
+
+export function tariffState(tariff) {
+    if (!tariff.active) {
+        return { state: 'off', key: 'lv-design.states.off' };
+    }
+    if (!tariff.zoneId || !tariff.shippingMethodId) {
+        return { state: 'warn', key: 'ld-vectura.tariff.state.incomplete' };
+    }
+
+    return { state: 'ok', key: 'lv-design.states.ok' };
+}
+
+export function formatMoney(value, locale = 'de-DE') {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(Number(value) || 0);
+}
 
 export const SOURCE_TYPES = ['internal', 'supplier'];
 

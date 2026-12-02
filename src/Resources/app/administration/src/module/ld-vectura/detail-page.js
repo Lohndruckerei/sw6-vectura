@@ -154,7 +154,7 @@ export default function detailPage(options) {
             saveErrorMessage(exception) {
                 const errors = exception?.response?.data?.errors ?? [];
                 if (errors.some((error) => String(error?.detail ?? '').includes('uniq.'))) {
-                    return this.$tc('ld-vectura.general.errorDuplicate');
+                    return this.$tc(options.duplicateMessage ?? 'ld-vectura.general.errorDuplicate');
                 }
                 if (exception?.response?.status === 403) {
                     return this.$tc('ld-vectura.general.errorForbidden');

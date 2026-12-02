@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Reine Rechenbaustein-Tests ohne Shopware-Kernel. Im Container: cd custom/plugins/LdVectura && ../../../vendor/bin/phpunit
+     (der Migrationsname im TariffCalculatorTest braucht nur die Konstante, keine Datenbank) -->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         colors="true"
+         cacheDirectory="/tmp/ld-vectura-phpunit">
+    <testsuites>
+        <testsuite name="Backend">
+            <directory>tests/Backend</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>
