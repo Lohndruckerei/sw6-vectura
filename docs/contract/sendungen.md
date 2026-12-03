@@ -57,20 +57,22 @@ Lesender Dienst zum Nachziehen, z. B. nach einem Ausfall.
 public function forOrder(string $orderId, Context $context): array
 ```
 
-Antwort je Sendung: `{ shipmentId, orderDeliveryId, groupKey, key, lineItems[{ orderLineItemId, quantity }], carrierKey, trackingCodes[], trackingUrls[], occurredAt }`. Dabei ist `key` der letzte Status-Schlüssel (Abschnitt 3) und `occurredAt` sein Zeitpunkt. Hat die Bestellung keine Sendungen, ist die Antwort eine leere Liste.
+Antwort je Sendung: `{ shipmentId, orderDeliveryId, groupKey, key (`shipped` | `cancelled`), lineItems[{ orderLineItemId, quantity }], carrierKey, trackingCodes[], trackingUrls[], occurredAt }`. Dabei ist `key` der letzte Status-Schlüssel (Abschnitt 3) und `occurredAt` sein Zeitpunkt. Hat die Bestellung keine Sendungen, ist die Antwort eine leere Liste.
 
 ## 3. Ereignisse
 
 Es gibt ein PHP-Ereignis `Lohndruckerei\Vectura\Event\ShipmentStatusEvent` mit `getKey()` und `getPayload(): array`. Dazu gibt es je Schlüssel ein gleichnamiges Flow-Ereignis mit Bestellung, damit Mails und Flows möglich sind.
 
+Schema 1 ist bewusst schlank (Benutzer, 03.12.2026: „Es braucht eigentlich nur "Versendet" und eine Sendungsnummer.
+Der genaue Status von den Versanddienstleistern muss nicht einfließen.“):
+
 | Schlüssel | Bedeutung | Auslöser (`origin`) |
 |---|---|---|
-| `ld_vectura.shipment.packed` | Verpackt (nur interne Produktion) | `manual`, `system` (Opus meldet Verpacken) |
-| `ld_vectura.shipment.shipped` | Versendet, mit Sendungsnummer | `label` (Paketschein über Opus), `supplier_message` (über Ordo, `registerExternal`), `manual` |
-| `ld_vectura.shipment.in_transit` | Unterwegs | `tracking` (erst mit Tracking-Abfrage bzw. Versandmails) |
-| `ld_vectura.shipment.delivered` | Zugestellt | `tracking`, `manual` |
-| `ld_vectura.shipment.exception` | Zustellproblem, Rücksendung | `tracking`, `manual` |
+| `ld_vectura.shipment.shipped` | Versendet, mit Sendungsnummer (auch ohne, z. B. Spedition) | `label` (Paketschein über Opus), `supplier_message` (über Ordo, `registerExternal`), `manual` |
 | `ld_vectura.shipment.cancelled` | Sendung storniert | `label` (`cancelLabel`), `manual` |
+
+Ausblick, nicht in schema 1: `packed` (Verpackt, intern), `in_transit`, `delivered`, `exception` (Carrier-Status).
+Der Kunde nimmt den Carrier-Status aus der Sendungsverfolgung (`trackingUrls`).
 
 Inhalt, gleich für alle Schlüssel:
 
@@ -95,14 +97,10 @@ Inhalt, gleich für alle Schlüssel:
 Regeln für die Felder:
 - `eventId`: eindeutig je Meldung (UUID). Bei Wiederholung gleich, damit Empfänger Duplikate erkennen.
 - `externalId`: aus `registerExternal`, sonst `null`. Am Präfix `ordo:` erkennt Ordo die eigene Übergabe. Ordo ergänzt dann nur `shipmentId` und `trackingUrls` und schreibt keinen zweiten Statuseintrag.
-- Bei `exception` und `cancelled` sind `reasonCode` (z. B. `address_invalid`, `lost`, `refused`, `damaged`, `label_cancelled`), `reason` (Text) und `customerActionRequired` (bool) Pflicht, sonst `null`.
+- Bei `cancelled` sind `reasonCode` (z. B. `label_cancelled`, `wrong_address`, `duplicate`), `reason` (Text) und `customerActionRequired` (bool) Pflicht, sonst `null`.
 - Bei `origin = manual` ist `actorType = user` und `actorUserId` gesetzt.
 
-Wie Ordo die Schlüssel abbildet:
-- `shipped` → „Versendet“
-- `delivered` → „Zugestellt“
-- alle übrigen nur als Stand und Protokoll
-- `exception` legt eine Aufgabe an
+Wie Ordo die Schlüssel abbildet: `shipped` → „Versendet“; `cancelled` → Stand und Protokoll.
 
 ## 4. Ausblick (nicht Teil von schema 1)
 

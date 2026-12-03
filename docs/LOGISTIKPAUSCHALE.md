@@ -308,7 +308,55 @@ Expressanteil als **% der Position**. Vectura rechnet den Prozentsatz je Produkt
 - Startwerte direkt setzen, danach Hysterese (3.4 Regel 6).
 - Bei mehr als 15 % lieber ein Angebot oder ein sichtbarer Sperrgutzuschlag.
 
-**Zu entscheiden in der nächsten Runde:**
+**Entschieden (03.12.2026):** V1–V4 wie vorgeschlagen („Gute Idee … müsste man mal testen“), V3 ja („sonst zahlt
+der Kunde doppelt“). Gegenrechnung als Beleg: Abschnitt 9.
+
+**Ursprünglich zu entscheiden:**
 - Sollen V2 und V3 so umgesetzt werden?
 - Ist die Verteilung 50/30/20 richtig, oder soll der Sperrgutanteil nur auf das Format gehen?
 - Soll die Anrechnung (V3) nur für Sperrgut gelten oder auch für die Inselpauschale?
+
+## 9. Gegenrechnung an Beispielbestellungen (Beleg, 03.12.2026)
+
+Sechs typische Bestellungen aus den Verursachern in Abschnitt 2 und 3.3. Gerechnet wird mit V1–V4 und mit dem
+sichtbaren Überlängen-Zuschlag (V3, angerechnet).
+
+Grundlagen:
+- **Kosten Lieferant** = Grundpaket 5,90 € + Sperrgut (aus 3.3 b zurückgerechnet: Hartschaum ≈ 28,95 €,
+  Acryl ≈ 23,82 €) + Express-Service (24h 20 €).
+- **Ziel** = Kosten × 1,25.
+- **Deckung** = Logistik gesamt ÷ Kosten. Das Ziel ist 1,25.
+
+> **Vorbehalt:** Die Netto-VK sind Annahmen (Hartschaum 28 €/m², Acryl 65 €/m², Aluverbund 40 €/m², Folie 13,65 €/m²,
+> mindestens 1 m²). Die echten VK aus Mensura sind angefragt. Die Rohdaten (CSV) der 500 Aufträge liegen nicht im
+> Repository; für einen Beleg mit echten Bestellungen die Auswertung `docs/werkzeuge/comdatek-auswertung.js` neu laufen
+> lassen.
+
+| Bestellung | Kosten Lieferant | Ziel ×1,25 | sichtbar Überlänge (V3) | unsichtbar V1 Grund | V2 Sperrgut (Format/Stärke/Menge) | V4 Express | Logistik gesamt | Deckung | unsichtbar in % vom VK |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| A Aluverbund 3 mm, 1 × 1.000 × 700, Standard | 0,00 € | 0,00 € | – | 0,11 € | – | – | 0,11 € | ∞ | 0,3 % |
+| B Hartschaum 5 mm, 2 × 1.500 × 1.000, Standard | 34,85 € | 43,56 € | 15,00 € | 4,80 € | 20,43 € (10,21 €/6,13 €/4,09 €) | – | 40,23 € | 1,15 | 30,0 % |
+| C Acryl 3 mm, 1 × 1.400 × 1.000, Standard | 29,72 € | 37,15 € | 15,00 € | 5,87 € | 14,77 € (7,38 €/4,43 €/2,95 €) | – | 35,64 € | 1,20 | 22,7 % |
+| D Folie mit Druck, 10 m² auf Rolle, Standard | 5,90 € | 7,38 € | – | 4,30 € | – | – | 4,30 € | 0,73 | 3,2 % |
+| E Hartschaum 5 mm, 1 × 1.500 × 1.000, 24h Express | 54,85 € | 68,56 € | 15,00 € | 2,40 € | 10,21 € (5,11 €/3,06 €/2,04 €) | 6,27 € | 33,88 € | 0,62 | 45,0 % |
+| F Hartschaum 5 mm, 1 × 800 × 600, Standard | 5,90 € | 7,38 € | – | 0,77 € | 0,45 € (0,23 €/0,14 €/0,09 €) | – | 1,22 € | 0,21 | 4,4 % |
+
+Sichtbar kommen getrennt gerechnet hinzu, ohne Anrechnung:
+- Versandpauschale 11,90 €.
+- Verpackung nach Staffel: A 17 €, B 27 €, C 24 €, D 0 €, E 27 €, F 7 €.
+
+**Was die Rechnung zeigt:**
+1. **Große Platten (B, C) kommen nahe ans Ziel** (Deckung 1,15–1,20). V3 (Überlänge angerechnet) und V2 tragen den
+   größten Teil. Ohne V3 müsste der unsichtbare Sperrgutanteil 11,63 statt 6,81 €/m² betragen. Bei B zahlte der Kunde
+   dann 15 € sichtbar plus 34,89 € unsichtbar, also das Sperrgut doppelt.
+2. **Der unsichtbare Anteil ist bei großem Hartschaum hoch**: 30 % vom angenommenen VK. Das liegt über der
+   Warnschwelle von 15 %. Mit echten VK kann das deutlich weniger sein. Bleibt es darüber, ist ein höherer
+   **sichtbarer** Sperrgutzuschlag ehrlicher als ein unsichtbarer (Frage LP-4).
+3. **Kleine Standardaufträge (D, F) liegen einzeln unter dem Ziel** (0,21–0,73). Das ist gewollt: Der Grundanteil V1
+   ist nach Warenwert über alle Aufträge verteilt, nicht je Auftrag. In Summe deckt er das Grundpaket × 1,25
+   (1.821 € × 1,25 = 2.276 € in 8 Monaten).
+4. **Express bei kleinen Positionen (E) ist nicht gedeckt** (0,62). Mit V4 als €/m² kommen nur 6,27 € herein, gebraucht
+   werden 25 € für den Service. Der Produktionszeit-Aufschlag zählt laut Mensura nicht als Logistik-Erlös. Abhilfe:
+   den Expressanteil als **€ je Position** (24h 15,61 €, 3.3 c) statt €/m² führen. E käme so auf 0,79 (Frage LP-3).
+5. **Im Schnitt** (Gewichtung nach Fallzahlen in 3.3): Mit V3 kommen rund 41 Überlängen-Fälle × 15 € = **615 €** in
+   8 Monaten sichtbar herein. Um diesen Betrag sinkt der unsichtbare Bedarf, von 5.296 € auf etwa **4.680 €**.

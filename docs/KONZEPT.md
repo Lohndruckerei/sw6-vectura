@@ -493,9 +493,10 @@ Antworten des Benutzers vom 03.12.2026 (zwei Runden) eingearbeitet; die Regeln d
 13. **Mehrere Lieferadressen je Bestellung** (03.12.2026, „ggf. später“): jede weitere Adresse erhält einen
     Aufschlag auf die pauschalen Versandkosten und wird in der Bestellung aufgeführt (9.1). Höhe und Zeitpunkt:
     **später entscheiden**.
-14. **Abholung** (offen, wieder aufnehmen): eigene Versandart, nur für Produkte bzw. Materialien aus der internen
-    Produktion; nur dort lassen sich Versandkosten vermeiden. Heute Notlösung: Gutschein bei Abholung. Klären:
-    Kennzeichen „abholbar“ (Versandquelle intern + Material), Termin, Anzeige im Warenkorb.
+14. ~~Abholung~~ → **Versandart „Abholung“, nur angeboten, wenn alle Positionen intern produziert und abholbar sind**
+    (03.12.2026). Erkennung je Position über die Versandquelle (intern) aus dem Mensura-Payload bzw.
+    `ldMensura.pickupAllowed` (in Abstimmung mit Mensura). Ersetzt die Gutschein-Notlösung. Abholung je Sendungsgruppe
+    (gemischte Bestellung) später.
 15. ~~Sendungsnummern von Lieferanten~~ → **Vectura** verwaltet die Sendung (03.12.2026), der Weg läuft über Ordo
     (siehe unten). Ohne Ordo bleibt die manuelle Eingabe.
     **Entschieden 7a (03.12.2026, Ordo KONZEPT E27):** Ordo bleibt einziger Hörer auf LieferLotse und ruft
@@ -504,6 +505,9 @@ Antworten des Benutzers vom 03.12.2026 (zwei Runden) eingearbeitet; die Regeln d
     [contract/sendungen.md](contract/sendungen.md).
 16. **Status je Position** (Idee des Benutzers, Vorschlag kommt von Ordo): „Versand: Verpackung (nur intern),
     Versendet → Sendungsnummer … per Event oder manuell änderbar, für Kunde (Partnerportal) und Mitarbeiter sichtbar.“
+    **Schlank halten** (Entscheidung 03.12.2026): „Es braucht eigentlich nur "Versendet" und eine Sendungsnummer. Der
+    genaue Status von den Versanddienstleistern muss nicht einfließen.“ Schema 1 enthält deshalb nur `shipped` und
+    `cancelled` ([contract/sendungen.md](contract/sendungen.md)); die übrigen Schlüssel unten sind Ausblick.
     Ordo-Statusmodell: Ordo KONZEPT E25 (main 983fd63) – fester technischer Status plus frei pflegbarer „Stand“ mit
     Auslöser (Plugin-Ereignis mit Schlüssel oder Hand). Vectura liefert dafür (Entwurf 03.12.2026, mit Ordo abgestimmt,
     noch nicht gebaut) **ein** PHP-Event `Lohndruckerei\Vectura\Event\ShipmentStatusEvent` mit `getKey()` und je
@@ -562,9 +566,13 @@ Mehradress-Sendungen gibt.
 |---|---|---|---|
 | Deutschland | 11,90 € | Verpackung nach Format-Staffel 2.1 (nur Platten); **Überlänge ab 1.200 mm +15 €** (Versand, nur Platten) | nein |
 | DE-Inseln (Zone mit DPD-PLZ-Liste, ohne Rügen/Usedom/Fehmarn) | 11,90 € + **17,50 €** Inselpauschale | ab dem 2. Paket **+15 € je Paket**; Staffel und Überlänge wie DE | nein |
-| Österreich | 17,90 €; **ab 20 kg 29,90 €** | **Überlänge > 1.200 mm +27 €**, nie versandfrei | nein (Feld leer) |
+| Helgoland (eigene Zone, PLZ 27498, vor DE-Inseln) | 11,90 € + **39,00 €** (03.12.2026) | ab dem 2. Paket +15 € je Paket; Staffel und Überlänge wie DE | nein |
+| Österreich | 17,90 €; **ab 20 kg 29,90 €** | Verpackung nach Format-Staffel 2.1 wie DE (03.12.2026, nur Platten); **Überlänge > 1.200 mm +27 €**, nie versandfrei | nein (Feld leer) |
 
-Dafür nötig im Kern: Überlängen-Zuschlag als eigenes Feld (getrennt von der Verpackung), Gewichtsstufe, Paketzahl
+Umgesetzt in v0.4.0 (Helgoland und AT-Staffel folgen im nächsten Kern-Schritt). **Platten erkennen**: Mensura liefert
+je Position `ldMensura.shippingClass` (`plate` | `flat` | `roll` | `parcel` | null, null = Rückfall auf die Listen der
+Plugin-Konfiguration) und `ldMensura.longestSide` (mm; bei `roll` die Länge des Rollenpakets), im Warenkorb-Payload
+und im Schnappschuss (abgestimmt 03.12.2026, Vertragserweiterung Mensura). Ursprünglich nötig im Kern: Überlängen-Zuschlag als eigenes Feld (getrennt von der Verpackung), Gewichtsstufe, Paketzahl
 je Sendungsgruppe, Staffel nur für Material „Platte“ (Kennzeichen aus dem Mensura-Schnappschuss bzw. je Material).
 
 ---
