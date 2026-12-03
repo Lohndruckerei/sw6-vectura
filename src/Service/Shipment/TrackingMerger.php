@@ -7,7 +7,8 @@ namespace Lohndruckerei\Vectura\Service\Shipment;
 /**
  * Sendungsnummern einer Lieferung zusammenführen (reine PHP-Klasse, getestet): vorhandene bleiben in ihrer
  * Reihenfolge, neue kommen hinten dazu; Leerzeichen am Rand und doppelte Nummern (ohne Rücksicht auf Groß-/
- * Kleinschreibung und innere Leerzeichen) fallen weg.
+ * Kleinschreibung und innere Leerzeichen) fallen weg. Vorgesehen für `ShipmentService::registerExternal`
+ * (docs/contract/sendungen.md), den Ordo aufruft; Vectura hört nicht selbst auf LieferLotse (Entscheidung 7a).
  */
 final class TrackingMerger
 {
