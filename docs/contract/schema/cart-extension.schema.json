@@ -2,22 +2,98 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://lohndruckerei.eu/schema/ld-vectura/cart-extension.json",
   "title": "lvShipping",
-  "description": "Rechenweg von Vectura im Warenkorb (cart.extensions.lvShipping). Beträge netto in der Basiswährung, ohne Einkaufspreise.",
+  "description": "Rechenweg von Vectura im Warenkorb (cart.extensions.lvShipping). Beträge netto in der Basiswährung, ohne Einkaufspreise. shipping = basePrice + packageSurcharge + oversizeSurcharge (0 bei freeShipping, außer oversizeSurcharge).",
   "type": "object",
-  "required": ["status"],
+  "required": [
+    "status"
+  ],
   "properties": {
-    "status": { "enum": ["tariff", "fallback", "manual"] },
-    "schema": { "const": 1 },
-    "zoneId": { "type": ["string", "null"] },
-    "zoneName": { "type": "string" },
-    "tariffId": { "type": "string" },
-    "tariffName": { "type": "string" },
-    "shipping": { "type": "number", "minimum": 0 },
-    "freeShipping": { "type": "boolean" },
-    "longestSideMm": { "type": "integer", "minimum": 0 },
-    "tierFromMm": { "type": ["integer", "null"] },
-    "formatSurcharge": { "type": "number", "minimum": 0 },
-    "currencyFactor": { "type": "number" }
+    "status": {
+      "enum": [
+        "tariff",
+        "fallback",
+        "manual"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "zoneId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "zoneName": {
+      "type": "string"
+    },
+    "tariffId": {
+      "type": "string"
+    },
+    "tariffName": {
+      "type": "string"
+    },
+    "shipping": {
+      "type": "number",
+      "minimum": 0
+    },
+    "freeShipping": {
+      "type": "boolean"
+    },
+    "longestSideMm": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Längste Seite der Platten im Warenkorb (Format-Staffel und Überlänge gelten nur für Plattenmaterial, KONZEPT 9.2); 0 ohne Platten."
+    },
+    "tierFromMm": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "formatSurcharge": {
+      "type": "number",
+      "minimum": 0
+    },
+    "currencyFactor": {
+      "type": "number"
+    },
+    "basePrice": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Grundpreis je Sendung bzw. Grundpreis der Gewichtsstufe"
+    },
+    "weightTier": {
+      "type": "boolean",
+      "description": "true, wenn die Gewichtsstufe gilt (z. B. AT ab 20 kg)"
+    },
+    "weightKg": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Gesamtgewicht der Sendung in kg"
+    },
+    "packages": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Anzahl Pakete (aus Gewicht und Höchstgewicht je Paket)"
+    },
+    "packageSurcharge": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Zuschlag für weitere Pakete (z. B. DE-Inseln 15 € je weiterem Paket)"
+    },
+    "oversizeFromMm": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Überlänge ab mm laut Tarif, null = keine"
+    },
+    "oversizeSurcharge": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Überlängen-Zuschlag; nie versandfrei"
+    }
   },
   "additionalProperties": true
 }

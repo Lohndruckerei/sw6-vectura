@@ -1,6 +1,6 @@
 # Vertrag Backend ↔ Frontend (Vectura)
 
-Stand Schritt 2 (v0.3.0). Siehe [../UMSETZUNG.md](../UMSETZUNG.md) und [../ENTWICKLUNG.md](../ENTWICKLUNG.md).
+Stand v0.4.0 (Tarife nach KONZEPT 9.2). Siehe [../UMSETZUNG.md](../UMSETZUNG.md) und [../ENTWICKLUNG.md](../ENTWICKLUNG.md).
 Einkaufspreise, EK-Regeln und Deckung kommen im Vertrag nie vor.
 
 | Datei | Inhalt | Stand |
@@ -38,10 +38,13 @@ Das Storefront-Theme zeigt die Position wie eine normale Position ohne Mengenaus
   "tariffId": "…", "tariffName": "Deutschland · Standard",
   "shipping": 11.9, "freeShipping": false,
   "longestSideMm": 1400, "tierFromMm": 1400, "formatSurcharge": 24.0,
+  "basePrice": 11.9, "weightTier": false, "weightKg": 8.0, "packages": 1,
+  "packageSurcharge": 0.0, "oversizeFromMm": 1200, "oversizeSurcharge": 15.0,
   "currencyFactor": 1
 }
 ```
 
 Beträge in der Extension sind **netto in der Basiswährung (EUR)**; angezeigt werden die Shopware-Preise der Lieferung
-und der Position. `status`: `tariff` (Vectura hat gerechnet), `fallback` (kein Tarif, Shopware-Preis), `manual`
+und der Position. `shipping` = `basePrice` + `packageSurcharge` + `oversizeSurcharge`; `longestSideMm` zählt nur Platten
+(ab v0.4.0). Die Felder ab `basePrice` sind in v0.4.0 hinzugekommen (schema bleibt 1, nur ergänzt). `status`: `tariff` (Vectura hat gerechnet), `fallback` (kein Tarif, Shopware-Preis), `manual`
 (Versandkosten in der Admin-Bestellbearbeitung von Hand gesetzt, Vectura rechnet nicht).
