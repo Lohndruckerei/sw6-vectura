@@ -125,12 +125,25 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
   Lieferanten, deren Quelle `parser = comdatek_xml` hat. Zuordnung über unsere Referenz (Comdatek „Referenz“ =
   Bestellnummer, ggf. mit „- 1“) und Positionsnummer. Danach Datei nach `archive`, bei Fehlern nach `error`
   (LieferLotse-Ordner).
-- **`ShipmentService`**: legt `ld_vectura_shipment` an, hängt die Nummern an `order_delivery.trackingCodes` (Kunde sieht
-  sie im Konto, Tracking-Link der Versandart funktioniert), setzt den Lieferstatus über die State Machine
-  (`ship_partially` / `ship`) und löst `VecturaShipmentCreatedEvent` aus.
-- **Flow Builder:** Auslöser „Vectura → Sendung erfasst“ mit `order`, `shipment`, Tracking-Links; eigener
-  Mail-Template-Typ `lv_shipment_notice` (de/en) für die Versandmitteilung. Das Workflow-Plugin kann denselben
-  Auslöser später übernehmen oder ersetzen.
+- **Sendungen, schlank** (gebaut auf `kern/sendungen`, Vertrag [contract/sendungen.md](contract/sendungen.md), schema 1):
+  - Tabelle `ld_vectura_shipment`: Bestellung (Fremdschlüssel, löschen = Sendungen weg), Lieferung, `groupKey`
+    (vorerst `sourceKey` bzw. `default`, bis es Sendungsgruppen gibt), `sourceKey`, `origin`, `externalId` (eindeutig),
+    Status `shipped` | `cancelled`, Positionen als JSON `[{ orderLineItemId, quantity }]`, `carrierKey`,
+    `trackingCodes`, Zeitpunkte und Event-IDs je Status, Storno-Grund, Auslöser.
+  - `Service\ShipmentService::registerExternal` (öffentlich): idempotent über `externalId`, `quantity = null` = offene
+    Menge, Überlieferung und ungültige bzw. nicht zuordenbare Nummern als `warnings[]` (reine Bausteine
+    `Shipment\ShipmentPlanner`, `Shipment\CarrierResolver`, getestet). Ergänzt `order_delivery.trackingCodes`
+    (`TrackingMerger`). `cancel()` storniert und nimmt die Nummern wieder aus der Lieferung, soweit keine andere Sendung
+    sie trägt. Schreiben im System-Scope (Rechte prüft der Aufrufer).
+  - Lieferstatus der State Machine (`ship` / `ship_partially`) setzt Vectura **nicht**; den Stand führt Ordo.
+  - `Service\ShipmentStatusProvider::forOrder` (öffentlich): je Sendung `key` (voller Ereignis-Schlüssel) und `status`
+    (kurz), Positionen, Nummern, Tracking-Links, `occurredAt`.
+  - Ereignisse: `Event\ShipmentStatusEvent` (`getKey()`, `getPayload()` nach Vertrag, `Shipment\ShipmentPayload`) und je
+    Schlüssel ein Flow-Ereignis `Event\ShipmentFlowEvent` mit Bestellung (Mail an den Kunden möglich, Werte
+    `shipment`, `trackingCodes`, `trackingUrls`, `carrierKey`).
+  - Admin-API: `GET|POST /api/_action/ld-vectura/order/{orderId}/shipments`, `POST /api/_action/ld-vectura/shipment/{id}/cancel`
+    (Rechte `order:read` bzw. `order:update`). Die Oberfläche an der Bestellung ist noch offen (Bereich Arbeitsplatz).
+  - Eigener Mail-Template-Typ für die Versandmitteilung ist noch offen.
 - **Neutraler Versand** (KONZEPT 7.1):
   - Standardabsender als Plugin-Konfiguration `LdVectura.config.senderCompany`, `senderDepartment`, `senderName`, `senderStreet`,
     `senderAdditionalAddressLine1`, `senderZipcode`, `senderCity`, `senderCountryIso`, `senderPhoneNumber`,

@@ -388,6 +388,18 @@ export default {
         };
     },
 
+    watch: {
+        // direkter Wechsel zwischen Tarifen: Simulator und Vorschau rechnen mit dem neuen Tarif, Auswahl-Reste weg
+        tariffId(value, previous) {
+            if (value === previous) {
+                return;
+            }
+            this.pickedZone = null;
+            this.pickedMethod = null;
+            this.afterLoad();
+        },
+    },
+
     computed: {
         status() {
             if (!this.entity) {

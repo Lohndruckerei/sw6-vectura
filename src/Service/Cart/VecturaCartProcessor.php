@@ -133,7 +133,8 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
             }
             $weight += max(0.0, (float) $info->getWeight()) * max(1, $lineItem->getQuantity());
             if ($plates->isPlate($lineItem->getPayload())) {
-                $longest = max($longest, (float) $info->getWidth(), (float) $info->getHeight(), (float) $info->getLength());
+                $longest = max($longest, (float) (PlateClassifier::longestSideMm($lineItem->getPayload())
+                    ?? max((float) $info->getWidth(), (float) $info->getHeight(), (float) $info->getLength())));
             }
         }
 
