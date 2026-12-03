@@ -465,15 +465,24 @@ Antworten des Benutzers vom 03.12.2026 eingearbeitet; die Regeln dazu stehen in 
    GLS ShipIT, UPS, DPD.
 9. **Name** des Plugins (Abschnitt 10).
 10. ~~Paketscheine~~ → **Vectura stellt Label-Dienst und Carrier-Anbindung, Opus löst ihn am Arbeitsplatz aus**
-    (03.12.2026). Entwurf, mit Opus abgestimmt (03.12.2026), verbindlich erst mit dem Opus-Vertrag:
-    - `GET /api/_action/ld-vectura/packaging?orderId=` → Packvorschlag je Sendungsgruppe (9.1): Pakete mit Gewicht
-      und Maßen aus dem Mensura-Schnappschuss; Opus belegt damit die Station „Versand“ vor, der Mitarbeiter korrigiert.
-    - `POST /api/_action/ld-vectura/label` mit `{ orderId, orderDeliveryId?, carrierKey, packages[{ weightKg,
-      lengthMm, widthMm, heightMm }], reference }`; `reference` (Opus-Versandschritt) ist **Idempotenz-Schlüssel**,
-      ein zweiter Aufruf liefert dasselbe Label. Antwort `{ shipmentId, trackingCodes[], labelMediaId }`, bei Fehlern
-      ein lesbarer Grund (`errors[].detail`), mit dem Opus den Schritt blockiert.
+    (03.12.2026). Entwurf, mit Opus und Opus Kern abgestimmt (03.12.2026; Opus `docs/INTEGRATION.md`, e055555),
+    verbindlich erst mit dem Opus-Vertrag `contract/paketschein` nach Freigabe des Benutzers:
+    - **PHP-Dienst** `Lohndruckerei\Vectura\Service\LabelService` (Dienst-ID = Klassenname, öffentlich). Opus
+      prüft `container->has()`; ohne Vectura fehlt der Knopf. Beim internen Aufruf prüft der Dienst keine
+      Vectura-Rechte (Opus prüft `ld_opus.worker` und die Station). Dieselben Formen gibt es als Admin-API mit
+      Vectura-Rechten (`GET …/ld-vectura/packaging`, `POST …/label`, `POST …/label/cancel`).
+    - `packaging(orderId, Context)` → Sendungsgruppen (9.1) je Lieferung: `{ groupKey, orderDeliveryId, carrierKey,
+      packages[{ weightKg, lengthMm, widthMm, heightMm }] }`; Opus belegt damit die Station „Versand“ vor.
+    - `createLabel({ orderId, orderDeliveryId?, groupKey, carrierKey, packages[], reference }, Context)` erzeugt
+      **eine Sendung je Gruppe**; mehrere Gruppen einer Lieferung = mehrere Aufrufe. `reference` =
+      `opus:<orderDeliveryId|orderId>:<groupKey>:<n>` ist Idempotenz-Schlüssel (gleiche reference → dasselbe Label);
+      `n` zählt nur bei „Neues Label“ hoch. Antwort `{ shipmentId, trackingCodes[], labelMediaId }`.
+    - `cancelLabel(reference, Context)` storniert beim Carrier und entfernt die Sendungsnummer aus der Lieferung.
+    - Fehler: `errors[{ code, detail }]` mit `code` aus `address_invalid`, `sender_missing`, `credentials_missing`,
+      `carrier_unavailable`, `carrier_rejected`, `weight_exceeded`, `dimensions_exceeded`, `already_cancelled`;
+      Opus hält den Schritt mit Grund `label_error` an.
     - Ausgelöst je Bestellung bzw. Lieferung, wenn der letzte Opus-Job an „Versand“ ist (Sammelaufträge).
-    - Event `ld_vectura.label.created`; ohne Vectura blendet Opus den Knopf aus. API-Zugänge folgen (Punkt 8).
+    - Event `ld_vectura.label.created` bzw. `ld_vectura.label.cancelled`. API-Zugänge folgen (Punkt 8).
 11. ~~Kommission je Position~~ → geklärt mit dem Partnerportal (01.12.2026): steht zusätzlich in
     `order_line_item.customFields.ld_partnerportal_commission`, Lieferschein je Sendung nimmt sie von dort.
 12. ~~Neutrale Anschrift~~ → **Versand Logistik, Steinacher Straße 101, DE-90427 Nürnberg** (03.12.2026), in der
