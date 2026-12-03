@@ -361,5 +361,11 @@
                 "admin": "Mailbox and settings"
             }
         }
+    },
+    "sw-flow": {
+        "triggers": {
+            "ldVectura": "Vectura",
+            "shipment": "Shipment"
+        }
     }
 }

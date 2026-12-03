@@ -361,5 +361,11 @@
                 "admin": "Postfach und Einstellungen"
             }
         }
+    },
+    "sw-flow": {
+        "triggers": {
+            "ldVectura": "Vectura",
+            "shipment": "Sendung"
+        }
     }
 }

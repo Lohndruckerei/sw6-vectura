@@ -10,16 +10,21 @@ namespace Lohndruckerei\Vectura\Service\Cart;
  *
  * Lose gelesen aus dem Mensura-Payload der Position (`payload.ldMensura`, INTEGRATION.md Abschnitt 1), ohne
  * Abhängigkeit von Mensura. Reihenfolge:
- * 1. Kennzeichen `ldMensura.shippingClass` bzw. `ldMensura.material.shippingClass` (Vorschlag an Mensura):
- *    `plate` = Platte, jeder andere Wert (`film`, `roll`, `banner` …) = keine Platte;
+ * 1. Versandklasse `ldMensura.shippingClass` bzw. `ldMensura.material.shippingClass` (mit Mensura abgestimmt,
+ *    03.12.2026): `plate` = Platte; `flat`, `roll`, `parcel` = keine Platte; leer oder unbekannt = weiter mit 2. und 3.;
  * 2. Materialschlüssel `ldMensura.material.key` in der Liste „Plattenmaterialien“ der Vectura-Konfiguration;
  * 3. Kalkulation `ldMensura.calculation` in der Liste „Plattenkalkulationen“.
  * Positionen ohne Mensura-Payload (normale Shopware-Produkte) gelten nicht als Platte.
  * Listen: Schlüssel durch Komma, Semikolon oder Zeilenumbruch getrennt, `*` am Ende = Anfang („hartschaum*“).
+ *
+ * Längste Seite: `ldMensura.longestSide` (mm, von Mensura berechnet) hat Vorrang vor den Maßen der Lieferinformation.
  */
 final class PlateClassifier
 {
     public const CLASS_PLATE = 'plate';
+
+    /** bekannte Versandklassen aus Mensura; alles andere gilt als „nicht angegeben“ */
+    public const CLASSES = [self::CLASS_PLATE, 'flat', 'roll', 'parcel'];
 
     /**
      * @param list<string> $plateCalculations
@@ -48,8 +53,9 @@ final class PlateClassifier
         $material = \is_array($mensura['material'] ?? null) ? $mensura['material'] : [];
 
         foreach ([$material['shippingClass'] ?? null, $mensura['shippingClass'] ?? null] as $class) {
-            if (\is_string($class) && trim($class) !== '') {
-                return strtolower(trim($class)) === self::CLASS_PLATE;
+            $class = \is_string($class) ? strtolower(trim($class)) : '';
+            if (\in_array($class, self::CLASSES, true)) {
+                return $class === self::CLASS_PLATE;
             }
         }
 
@@ -61,6 +67,21 @@ final class PlateClassifier
         $calculation = \is_string($mensura['calculation'] ?? null) ? $mensura['calculation'] : '';
 
         return $calculation !== '' && self::matchesAny($calculation, $this->plateCalculations);
+    }
+
+    /**
+     * Längste Seite laut Mensura (`ldMensura.longestSide`, mm), null = nicht angegeben.
+     *
+     * @param array<string, mixed> $payload
+     */
+    public static function longestSideMm(array $payload): ?int
+    {
+        $value = \is_array($payload['ldMensura'] ?? null) ? ($payload['ldMensura']['longestSide'] ?? null) : null;
+        if (!is_numeric($value) || (float) $value <= 0) {
+            return null;
+        }
+
+        return (int) ceil((float) $value);
     }
 
     /**

@@ -31,6 +31,8 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
         viewer: {
             privileges: [
                 ...privileges([...MASTER_DATA, ...MAPPINGS], 'read'),
+                // Sendungen an der Bestellung (Anlegen und Storno laufen über die Vectura-API mit dem Bestell-Recht)
+                'ld_vectura_shipment:read',
                 'country:read',
                 'shipping_method:read',
                 // Lieferantenauswahl der Versandquellen (nur wirksam, wenn LieferLotse installiert ist)

@@ -1,4 +1,4 @@
-import{N as c}from"./ld-vectura-C65CO-le.js";const{Criteria:e}=Shopware.Data,n={tariff:"ld_vectura_tariff",zone:"ld_vectura_zone",source:"ld_vectura_source",carrier:"ld_vectura_carrier"},v={template:`
+import{N as c}from"./ld-vectura-CZibK-sg.js";const{Criteria:e}=Shopware.Data,n={tariff:"ld_vectura_tariff",zone:"ld_vectura_zone",source:"ld_vectura_source",carrier:"ld_vectura_carrier"},v={template:`
 <lv-page :title="$tc('ld-vectura.areas.overview.title')" active="overview">
     <div class="lv-overview lv-content">
         <lv-info-card name="overview" :title="$tc('ld-vectura.overview.info.title')">

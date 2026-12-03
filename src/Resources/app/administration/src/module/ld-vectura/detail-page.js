@@ -73,7 +73,11 @@ export default function detailPage(options) {
         },
 
         watch: {
-            recordId() {
+            // direkter Wechsel zwischen Datensätzen (gleiche Route, andere ID): alten Stand verwerfen, neu laden
+            recordId(value, previous) {
+                if (value !== previous) {
+                    this.entity = null;
+                }
                 this.load();
             },
 
@@ -104,6 +108,10 @@ export default function detailPage(options) {
             },
 
             async load() {
+                // nur die Antwort des letzten Ladens übernehmen (schneller Wechsel A → B → C)
+                this.lvLoadToken = (this.lvLoadToken ?? 0) + 1;
+                const token = this.lvLoadToken;
+
                 if (this.isNew) {
                     const entity = this.repository.create(Shopware.Context.api);
                     Object.assign(entity, JSON.parse(JSON.stringify(options.defaults ?? {})));
@@ -114,12 +122,20 @@ export default function detailPage(options) {
 
                 this.isLoading = true;
                 try {
-                    this.entity = await this.repository.get(this.recordId, Shopware.Context.api, this.criteria());
+                    const entity = await this.repository.get(this.recordId, Shopware.Context.api, this.criteria());
+                    if (token !== this.lvLoadToken) {
+                        return;
+                    }
+                    this.entity = entity;
                     this.afterLoad?.();
                 } catch {
-                    this.createNotificationError({ message: this.$tc('global.notification.notificationLoadingDataErrorMessage') });
+                    if (token === this.lvLoadToken) {
+                        this.createNotificationError({ message: this.$tc('global.notification.notificationLoadingDataErrorMessage') });
+                    }
                 } finally {
-                    this.isLoading = false;
+                    if (token === this.lvLoadToken) {
+                        this.isLoading = false;
+                    }
                 }
             },
 
