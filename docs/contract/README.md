@@ -1,13 +1,13 @@
 # Vertrag Backend ↔ Frontend (Vectura)
 
-Stand v0.4.0 (Tarife nach KONZEPT 9.2). Siehe [../UMSETZUNG.md](../UMSETZUNG.md) und [../ENTWICKLUNG.md](../ENTWICKLUNG.md).
+Stand v0.5.0 (Tarife nach KONZEPT 9.2, Sendungen). Siehe [../UMSETZUNG.md](../UMSETZUNG.md) und [../ENTWICKLUNG.md](../ENTWICKLUNG.md).
 Einkaufspreise, EK-Regeln und Deckung kommen im Vertrag nie vor.
 
 | Datei | Inhalt | Stand |
 |---|---|---|
 | `schema/cart-extension.schema.json` | Cart-Extension `lvShipping` (Rechenweg ohne Einkaufspreise) | ✅ Schritt 2 |
 | `store-api.yaml` | `POST /store-api/ld-vectura/estimate`, `GET /store-api/ld-vectura/order/{id}/shipments` | geplant (2F, 5F) |
-| `sendungen.md` | Dienste `ShipmentService::registerExternal`, `ShipmentStatusProvider::forOrder`, Ereignisse `ld_vectura.shipment.*` | Entwurf 03.12.2026 (schema 1) |
+| `sendungen.md` | Dienste `ShipmentService::registerExternal`, `ShipmentStatusProvider::forOrder`, Ereignisse `ld_vectura.shipment.*` | ✅ umgesetzt in v0.5.0 (schema 1, nur `shipped`/`cancelled`) |
 | `fixtures/cart/` | Beispielfälle mit Sollwerten | Schritt 2: als PHPUnit-Fälle in `tests/Backend/Unit/TariffCalculatorTest.php` |
 
 ## Warenkorb (Schritt 2)

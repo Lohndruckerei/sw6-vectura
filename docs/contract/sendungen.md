@@ -1,6 +1,6 @@
 # Vertrag Sendungen: Dienste und Ereignisse (Vectura ↔ Ordo, Opus, Partnerportal)
 
-**Stand 03.12.2026, Entwurf (schema 1), von Ordo gegengelesen.** Noch nicht gebaut.
+**Stand 03.12.2026, schema 1, von Ordo gegengelesen, umgesetzt in v0.5.0.** Admin-API für Eingabe und Storno von Hand: `POST /api/_action/ld-vectura/order/{orderId}/shipments` (optional `externalId`), `POST /api/_action/ld-vectura/shipment/{id}/cancel`.
 
 Grundlage:
 - Benutzerentscheidung 7a vom 03.12.2026: Ordo ist der einzige Hörer auf LieferLotse und übergibt an Vectura. Siehe Ordo KONZEPT E27 (main ebd989b).
