@@ -502,7 +502,25 @@ Antworten des Benutzers vom 03.12.2026 (zwei Runden) eingearbeitet; die Regeln d
     zu und schreibt `order_delivery.trackingCodes`. Ohne LieferLotse bleibt die manuelle Eingabe.
 16. **Status je Position** (Idee des Benutzers, Vorschlag kommt von Ordo): „Versand: Verpackung (nur intern),
     Versendet → Sendungsnummer … per Event oder manuell änderbar, für Kunde (Partnerportal) und Mitarbeiter sichtbar.“
-    Vectura liefert dafür das Event `ld_vectura.shipment.created` bzw. `…updated` mit Positionen und Sendungsnummern.
+    Ordo-Statusmodell: Ordo KONZEPT E25 (main 983fd63) – fester technischer Status plus frei pflegbarer „Stand“ mit
+    Auslöser (Plugin-Ereignis mit Schlüssel oder Hand). Vectura liefert dafür (Entwurf 03.12.2026, mit Ordo abgestimmt,
+    noch nicht gebaut) **ein** PHP-Event `Lohndruckerei\Vectura\Event\ShipmentStatusEvent` mit `getKey()` und je
+    Schlüssel ein gleichnamiges Flow-Event:
+
+    | Schlüssel | Bedeutung | wann |
+    |---|---|---|
+    | `ld_vectura.shipment.packed` | Verpackt (nur interne Produktion) | Opus meldet Verpacken bzw. Packvorschlag bestätigt |
+    | `ld_vectura.shipment.shipped` | Versendet, mit Sendungsnummer | Label erzeugt (Opus), Versandmeldung des Lieferanten (LieferLotse) oder Nummer von Hand |
+    | `ld_vectura.shipment.in_transit` | Unterwegs | erster Carrier-Scan (sobald Tracking-Abfrage oder Versandmails laufen) |
+    | `ld_vectura.shipment.delivered` | Zugestellt | Carrier meldet Zustellung oder von Hand |
+    | `ld_vectura.shipment.exception` | Zustellproblem | Carrier meldet Problem, Rücksendung |
+    | `ld_vectura.shipment.cancelled` | Sendung storniert | `cancelLabel` oder von Hand |
+
+    Inhalt (gleich für alle Schlüssel): `{ key, orderId, orderNumber, orderDeliveryId, shipmentId, groupKey,
+    sourceKey (Versandquelle, z. B. intern oder Lieferant), lineItems[{ orderLineItemId, quantity }], carrierKey,
+    trackingCodes[], trackingUrls[], occurredAt (ISO 8601), origin (label | supplier_message | tracking | manual) }`.
+    Positionen sind die Positionen der Sendungsgruppe; Teilmengen über `quantity`. Ohne Vectura gibt es keine Events,
+    Ordo setzt den Stand dann von Hand.
 
 ### 9.1 Sendungsgruppen und Pauschalen (Vorgaben des Benutzers, 03.12.2026)
 
