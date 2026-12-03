@@ -500,6 +500,11 @@ Antworten des Benutzers vom 03.12.2026 (zwei Runden) eingearbeitet; die Regeln d
     `Lohndruckerei\LieferLotse\Event\SupplierMessageReceivedEvent` (`getType() === 'shipment'`: Carrier,
     Sendungsnummern, Positionen, orderId) aus LieferLotse ≥ 0.19.0, legt die Sendung an, ordnet sie der Sendungsgruppe
     zu und schreibt `order_delivery.trackingCodes`. Ohne LieferLotse bleibt die manuelle Eingabe.
+    **Überschneidung, Entscheidung des Benutzers offen:** Ordo übernimmt die LieferLotse-Versandmeldungen schon
+    (Ordo main 5a27bc5: Position „versendet“, Sendungsnummern in Ordo). Vorschlag von Ordo: Ordo bleibt einziger
+    Hörer auf LieferLotse und ruft `Lohndruckerei\Vectura\Service\ShipmentService::registerExternal(orderId,
+    lineItems, carrierKey, trackingCodes, source = supplier)`; Vectura legt die Sendung an, schreibt
+    `order_delivery.trackingCodes` und löst `shipped` aus. Bis zur Entscheidung baut Vectura keinen eigenen Hörer.
 16. **Status je Position** (Idee des Benutzers, Vorschlag kommt von Ordo): „Versand: Verpackung (nur intern),
     Versendet → Sendungsnummer … per Event oder manuell änderbar, für Kunde (Partnerportal) und Mitarbeiter sichtbar.“
     Ordo-Statusmodell: Ordo KONZEPT E25 (main 983fd63) – fester technischer Status plus frei pflegbarer „Stand“ mit
@@ -518,7 +523,13 @@ Antworten des Benutzers vom 03.12.2026 (zwei Runden) eingearbeitet; die Regeln d
 
     Inhalt (gleich für alle Schlüssel): `{ key, orderId, orderNumber, orderDeliveryId, shipmentId, groupKey,
     sourceKey (Versandquelle, z. B. intern oder Lieferant), lineItems[{ orderLineItemId, quantity }], carrierKey,
-    trackingCodes[], trackingUrls[], occurredAt (ISO 8601), origin (label | supplier_message | tracking | manual) }`.
+    trackingCodes[], trackingUrls[], occurredAt (ISO 8601), origin (label | supplier_message | tracking | manual),
+    eventId (eindeutig je Meldung, für Doppelerkennung), actorType (user | system | integration), actorUserId?,
+    actorName?, nur bei exception/cancelled: reasonCode, reason, customerActionRequired (bool) }`.
+    Ordo bildet ab (03.12.2026): shipped → „Versendet“, delivered → „Zugestellt“, die übrigen nur als Stand und
+    Protokoll; die Sichtbarkeit regelt Ordo im Katalog. Zum Nachziehen ein lesender Dienst
+    `Lohndruckerei\Vectura\Service\ShipmentStatusProvider::forOrder(orderId)` → je Sendung key, lineItems,
+    trackingCodes, occurredAt.
     Positionen sind die Positionen der Sendungsgruppe; Teilmengen über `quantity`. Ohne Vectura gibt es keine Events,
     Ordo setzt den Stand dann von Hand.
 
