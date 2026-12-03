@@ -345,7 +345,15 @@
                 "previewRange": "{min}–{max} Arbeitstage",
                 "warnEmpty": "Keine Laufzeit hinterlegt – Zustelltermine lassen sich nicht berechnen.",
                 "errorRange": "„spätestens“ muss mindestens so groß sein wie „frühestens“."
-            }
+            },
+            "cardPickup": "Abholung",
+            "labelPickupAddress": "Abholadresse",
+            "placeholderPickupAddress": "z. B. Lohndruckerei Produktion, Musterstraße 1, 90000 Nürnberg, Mo–Fr 8–16 Uhr",
+            "helpPickupAddress": "Wird bei der Versandart „Abholung“ angezeigt, wenn alle Positionen abholbar sind und intern produziert werden. Mehrzeilig mit Abholzeiten. Beispiel: „Lohndruckerei Produktion · Musterstraße 1 · 90000 Nürnberg · Abholung Mo–Fr 8–16 Uhr nach Fertigmeldung“.",
+            "pickupHint": "Die Abholung gilt nur für Versandquellen vom Typ „Interne Produktion“. Angezeigt wird die Adresse der Standardquelle bzw. der ersten internen Quelle."
+        },
+        "rule": {
+            "pickupAllowed": "Vectura: Abholung möglich (alle Positionen abholbar und intern)"
         }
     },
     "sw-privileges": {

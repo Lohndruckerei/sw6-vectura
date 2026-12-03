@@ -143,7 +143,20 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     `shipment`, `trackingCodes`, `trackingUrls`, `carrierKey`).
   - Admin-API: `GET|POST /api/_action/ld-vectura/order/{orderId}/shipments`, `POST /api/_action/ld-vectura/shipment/{id}/cancel`
     (Rechte `order:read` bzw. `order:update`). Die Oberfläche an der Bestellung ist noch offen (Bereich Arbeitsplatz).
-  - Eigener Mail-Template-Typ für die Versandmitteilung ist noch offen.
+  - Versandmail (gebaut auf `kern/abholung`): Mail-Template-Typ `ld_vectura_shipment_shipped` mit Vorlage „Ihre Sendung
+    ist unterwegs“ (de/en, Absendername „Versand Logistik“, Sendungsnummern mit Tracking-Links, ohne Nummer ein
+    Spedition-Hinweis) und Flow „Vectura: Versandmail …“ auf `ld_vectura.shipment.shipped`, **inaktiv** ausgeliefert.
+- **Abholung** (gebaut auf `kern/abholung`, KONZEPT 9 Punkt 14):
+  - Versandart „Abholung“ (`ld_vectura_pickup`, 0 €, alle Storefront-Kanäle) mit der Regel „Vectura: Abholung möglich“
+    als Verfügbarkeit. Bedingung `ldVecturaPickupAllowed` (Rule Builder, Gruppe Warenkorb) liest die Cart-Extension
+    `lvPickup`, die der `VecturaCartProcessor` je Berechnung setzt (`Pickup\PickupRule`, getestet).
+  - Abholbar = **alle** Warenpositionen `ldMensura.pickupAllowed === true` **und** intern. Intern: Standard-Lieferant des
+    Materials im LieferLotse (`MaterialSupplierProvider`, lose, `on-invalid="null"`) ist intern oder hat eine interne
+    Vectura-Quelle; ohne Lieferanten-Zuordnung bzw. ohne LieferLotse entscheidet die Vectura-Standardquelle.
+    Produkt-Zuordnungen des LieferLotse (`ld_supplier_product`) liest Vectura noch nicht (kein öffentlicher Dienst).
+  - Bei Abholung: Versand 0 €, kein Verpackungszuschlag; `lvShipping.status = pickup` mit `pickupAddress` (neues Feld
+    „Abholadresse“ an der Versandquelle, Typ intern) und `pickupDate = null` – bis Termine die Fertigstellung liefern,
+    gilt der Hinweis `ldVectura.cart.pickupHint` („Abholung nach Fertigstellung, wir melden uns.“).
 - **Neutraler Versand** (KONZEPT 7.1):
   - Standardabsender als Plugin-Konfiguration `LdVectura.config.senderCompany`, `senderDepartment`, `senderName`, `senderStreet`,
     `senderAdditionalAddressLine1`, `senderZipcode`, `senderCity`, `senderCountryIso`, `senderPhoneNumber`,

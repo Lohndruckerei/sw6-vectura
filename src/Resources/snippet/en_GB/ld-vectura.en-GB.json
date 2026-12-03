@@ -1,7 +1,8 @@
 {
     "ldVectura": {
         "cart": {
-            "formatSurcharge": "Packaging with edge protection (longest side %length% mm)"
+            "formatSurcharge": "Packaging with edge protection (longest side %length% mm)",
+            "pickupHint": "Pickup after completion, we will contact you."
         }
     }
 }

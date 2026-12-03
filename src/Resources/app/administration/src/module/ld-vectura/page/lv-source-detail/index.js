@@ -85,6 +85,18 @@ export default {
                 />
             </mt-card>
 
+            <mt-card v-if="entity.type === 'internal'" position-identifier="lv-source-detail-pickup" :title="$tc('ld-vectura.source.cardPickup')">
+                <mt-textarea
+                    v-model="entity.pickupAddress"
+                    name="pickupAddress"
+                    :label="$tc('ld-vectura.source.labelPickupAddress')"
+                    :placeholder="$tc('ld-vectura.source.placeholderPickupAddress')"
+                    :help-text="$tc('ld-vectura.source.helpPickupAddress')"
+                    :disabled="!canEdit || undefined"
+                />
+                <p class="lv-muted">{{ $tc('ld-vectura.source.pickupHint') }}</p>
+            </mt-card>
+
             <mt-card v-if="entity.type === 'supplier'" position-identifier="lv-source-detail-supplier" :title="$tc('ld-vectura.source.cardSupplier')">
                 <sw-entity-single-select
                     v-if="hasLieferLotse"
