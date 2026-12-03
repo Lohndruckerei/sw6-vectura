@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Lohndruckerei\Vectura\Tests\Backend\Fake;
+
+use Shopware\Core\Framework\Context;
+use Shopware\Core\Framework\DataAbstractionLayer\Entity;
+use Shopware\Core\Framework\DataAbstractionLayer\EntityCollection;
+use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
+use Shopware\Core\Framework\DataAbstractionLayer\Event\EntityWrittenContainerEvent;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\EntitySearchResult;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
+use Shopware\Core\Framework\Event\NestedEventCollection;
+
+/**
+ * Repository im Speicher für Dienst-Tests ohne Datenbank: Suche nach IDs und EqualsFilter (Getter des Felds),
+ * create/update setzen Felder über Setter und merken sich die Aufrufe.
+ */
+class MemoryRepository extends EntityRepository
+{
+    /** @var array<string, Entity> */
+    public array $entities = [];
+
+    /** @var list<array{string, array<int, array<string, mixed>>}> */
+    public array $writes = [];
+
+    /**
+     * @param class-string<EntityCollection<Entity>> $collectionClass
+     * @param class-string<Entity> $entityClass
+     * @param list<Entity> $entities
+     */
+    public function __construct(
+        private readonly string $collectionClass,
+        private readonly string $entityClass,
+        array $entities = [],
+    ) {
+        foreach ($entities as $entity) {
+            $this->entities[$entity->getUniqueIdentifier()] = $entity;
+        }
+    }
+
+    public function search(Criteria $criteria, Context $context): EntitySearchResult
+    {
+        $found = [];
+        foreach ($this->entities as $id => $entity) {
+            if ($criteria->getIds() !== [] && !\in_array($id, $criteria->getIds(), true)) {
+                continue;
+            }
+            foreach ($criteria->getFilters() as $filter) {
+                if ($filter instanceof EqualsFilter && $entity->get($filter->getField()) !== $filter->getValue()) {
+                    continue 2;
+                }
+            }
+            $found[] = $entity;
+        }
+        $collection = new ($this->collectionClass)($found);
+
+        return new EntitySearchResult('memory', \count($found), $collection, null, $criteria, $context);
+    }
+
+    public function create(array $data, Context $context): EntityWrittenContainerEvent
+    {
+        $this->writes[] = ['create', $data];
+        foreach ($data as $row) {
+            $entity = new ($this->entityClass)();
+            $entity->setUniqueIdentifier((string) $row['id']);
+            $this->apply($entity, $row);
+            $this->entities[(string) $row['id']] = $entity;
+        }
+
+        return new EntityWrittenContainerEvent($context, new NestedEventCollection(), []);
+    }
+
+    public function update(array $data, Context $context): EntityWrittenContainerEvent
+    {
+        $this->writes[] = ['update', $data];
+        foreach ($data as $row) {
+            if (isset($this->entities[(string) $row['id']])) {
+                $this->apply($this->entities[(string) $row['id']], $row);
+            }
+        }
+
+        return new EntityWrittenContainerEvent($context, new NestedEventCollection(), []);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function apply(Entity $entity, array $row): void
+    {
+        foreach ($row as $field => $value) {
+            $setter = 'set' . ucfirst($field);
+            if (method_exists($entity, $setter)) {
+                $entity->$setter($value);
+            }
+        }
+    }
+}

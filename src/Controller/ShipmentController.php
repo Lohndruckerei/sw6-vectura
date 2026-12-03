@@ -7,7 +7,11 @@ namespace Lohndruckerei\Vectura\Controller;
 use Lohndruckerei\Vectura\Service\ShipmentException;
 use Lohndruckerei\Vectura\Service\ShipmentService;
 use Lohndruckerei\Vectura\Service\ShipmentStatusProvider;
+use Shopware\Core\Framework\Api\Context\AdminApiSource;
 use Shopware\Core\Framework\Context;
+use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
+use Shopware\Core\System\User\UserCollection;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\PlatformRequest;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -21,9 +25,13 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route(defaults: [PlatformRequest::ATTRIBUTE_ROUTE_SCOPE => ['api']])]
 class ShipmentController
 {
+    /**
+     * @param EntityRepository<UserCollection> $userRepository
+     */
     public function __construct(
         private readonly ShipmentService $shipmentService,
         private readonly ShipmentStatusProvider $statusProvider,
+        private readonly EntityRepository $userRepository,
     ) {
     }
 
@@ -34,12 +42,17 @@ class ShipmentController
     }
 
     /**
-     * Sendung von Hand: `{ lineItems[{ orderLineItemId, quantity|null }], trackingCodes[], carrierKey? }`.
+     * Sendung von Hand: `{ lineItems[{ orderLineItemId, quantity|null }], trackingCodes[], carrierKey?, externalId? }`.
+     * `externalId` erzeugt der Admin-Client je Formular (z. B. `manual:<uuid>`), damit ein Doppelklick dieselbe Sendung
+     * liefert; ohne Angabe gilt eine Zufalls-ID.
      */
     #[Route(path: '/api/_action/ld-vectura/order/{orderId}/shipments', name: 'api.action.ld_vectura.shipment.create', defaults: ['_acl' => ['order:update']], methods: ['POST'])]
     public function create(string $orderId, Request $request, Context $context): JsonResponse
     {
         $body = $request->request->all();
+        $externalId = \is_string($body['externalId'] ?? null) && trim($body['externalId']) !== ''
+            ? trim($body['externalId'])
+            : 'manual:' . Uuid::randomHex();
 
         return $this->handle(fn (): array => $this->shipmentService->registerExternal([
             'orderId' => $orderId,
@@ -48,9 +61,9 @@ class ShipmentController
             'trackingCodes' => $body['trackingCodes'] ?? [],
             'source' => ShipmentService::SOURCE_MANUAL,
             'sourceKey' => $body['sourceKey'] ?? null,
-            'externalId' => 'manual:' . Uuid::randomHex(),
+            'externalId' => $externalId,
             'occurredAt' => $body['occurredAt'] ?? null,
-            'actor' => ['type' => 'user'],
+            'actor' => $this->actor($context),
         ], $context));
     }
 
@@ -66,8 +79,31 @@ class ShipmentController
             'reasonCode' => $body['reasonCode'] ?? null,
             'reason' => $body['reason'] ?? null,
             'customerActionRequired' => (bool) ($body['customerActionRequired'] ?? false),
-            'actor' => ['type' => 'user'],
+            'actor' => $this->actor($context),
         ], $context));
+    }
+
+    /**
+     * Auslöser bei Eingabe von Hand (Vertrag: origin manual → actorType user mit actorUserId): angemeldeter Benutzer
+     * der Administration mit Namen; Integrationen ohne Benutzer gelten als `integration`.
+     *
+     * @return array{type: string, userId?: string, name?: string}
+     */
+    private function actor(Context $context): array
+    {
+        $source = $context->getSource();
+        $userId = $source instanceof AdminApiSource ? $source->getUserId() : null;
+        if ($userId === null) {
+            return ['type' => 'integration'];
+        }
+
+        $user = $this->userRepository->search(new Criteria([$userId]), $context)->getEntities()->first();
+        $name = $user !== null ? trim($user->getFirstName() . ' ' . $user->getLastName()) : '';
+        if ($name === '' && $user !== null) {
+            $name = $user->getUsername();
+        }
+
+        return array_filter(['type' => 'user', 'userId' => $userId, 'name' => $name], static fn (string $value): bool => $value !== '');
     }
 
     /**

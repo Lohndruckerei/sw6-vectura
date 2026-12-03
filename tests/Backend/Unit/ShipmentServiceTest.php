@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Lohndruckerei\Vectura\Tests\Backend\Unit;
+
+use Lohndruckerei\Vectura\Core\Content\Carrier\CarrierCollection;
+use Lohndruckerei\Vectura\Core\Content\Carrier\CarrierEntity;
+use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentCollection;
+use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentEntity;
+use Lohndruckerei\Vectura\Event\ShipmentStatusEvent;
+use Lohndruckerei\Vectura\Service\ShipmentException;
+use Lohndruckerei\Vectura\Service\ShipmentService;
+use Lohndruckerei\Vectura\Service\ShipmentStatusProvider;
+use Lohndruckerei\Vectura\Tests\Backend\Fake\MemoryRepository;
+use Lohndruckerei\Vectura\Tests\Backend\Fake\RecordingDispatcher;
+use PHPUnit\Framework\TestCase;
+use Shopware\Core\Checkout\Order\Aggregate\OrderDelivery\OrderDeliveryCollection;
+use Shopware\Core\Checkout\Order\Aggregate\OrderDelivery\OrderDeliveryEntity;
+use Shopware\Core\Checkout\Order\Aggregate\OrderDeliveryPosition\OrderDeliveryPositionCollection;
+use Shopware\Core\Checkout\Order\Aggregate\OrderDeliveryPosition\OrderDeliveryPositionEntity;
+use Shopware\Core\Checkout\Order\Aggregate\OrderLineItem\OrderLineItemCollection;
+use Shopware\Core\Checkout\Order\Aggregate\OrderLineItem\OrderLineItemEntity;
+use Shopware\Core\Checkout\Order\OrderCollection;
+use Shopware\Core\Checkout\Order\OrderEntity;
+use Shopware\Core\Framework\Api\Context\AdminApiSource;
+use Shopware\Core\Framework\Context;
+
+/**
+ * registerExternal ohne Datenbank (Repositories im Speicher): Idempotenz über externalId, Nummern an der Lieferung,
+ * Auslöser bei Eingabe von Hand.
+ */
+final class ShipmentServiceTest extends TestCase
+{
+    private const ORDER = '0190a0b0c0d0e0f00000000000000001';
+    private const DELIVERY = '0190a0b0c0d0e0f00000000000000002';
+    private const ITEM = '0190a0b0c0d0e0f00000000000000003';
+    private const USER = '0190a0b0c0d0e0f00000000000000004';
+
+    private MemoryRepository $shipments;
+    private MemoryRepository $deliveries;
+    private RecordingDispatcher $dispatcher;
+
+    private function service(): ShipmentService
+    {
+        $item = new OrderLineItemEntity();
+        $item->setId(self::ITEM);
+        $item->setQuantity(2);
+
+        $position = new OrderDeliveryPositionEntity();
+        $position->setId('0190a0b0c0d0e0f00000000000000005');
+        $position->setOrderLineItemId(self::ITEM);
+
+        $delivery = new OrderDeliveryEntity();
+        $delivery->setId(self::DELIVERY);
+        $delivery->setTrackingCodes(['ALT12345']);
+        $delivery->setPositions(new OrderDeliveryPositionCollection([$position]));
+
+        $order = new OrderEntity();
+        $order->setId(self::ORDER);
+        $order->setVersionId('0fa91ce3e96a4bc2be4bd9ce752c3425');
+        $order->setOrderNumber('10323');
+        $order->setSalesChannelId('0190a0b0c0d0e0f00000000000000006');
+        $order->setLineItems(new OrderLineItemCollection([$item]));
+        $order->setDeliveries(new OrderDeliveryCollection([$delivery]));
+
+        $carrier = new CarrierEntity();
+        $carrier->setId('0190a0b0c0d0e0f00000000000000007');
+        $carrier->setCode('dhl');
+        $carrier->setName('DHL');
+        $carrier->setTrackingUrl('https://dhl.example/{code}');
+        $carrier->setActive(true);
+
+        $this->shipments = new MemoryRepository(ShipmentCollection::class, ShipmentEntity::class);
+        $this->deliveries = new MemoryRepository(OrderDeliveryCollection::class, OrderDeliveryEntity::class, [$delivery]);
+        $this->dispatcher = new RecordingDispatcher();
+
+        return new ShipmentService(
+            $this->shipments,
+            new MemoryRepository(OrderCollection::class, OrderEntity::class, [$order]),
+            $this->deliveries,
+            new ShipmentStatusProvider($this->shipments, new MemoryRepository(CarrierCollection::class, CarrierEntity::class, [$carrier])),
+            $this->dispatcher,
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function input(string $externalId = 'ordo:4711'): array
+    {
+        return [
+            'orderId' => self::ORDER,
+            'lineItems' => [['orderLineItemId' => self::ITEM, 'quantity' => null]],
+            'carrierKey' => 'dhl',
+            'trackingCodes' => ['00340434161094042557'],
+            'source' => 'supplier',
+            'externalId' => $externalId,
+            'actor' => ['type' => 'integration', 'name' => 'Ordo'],
+        ];
+    }
+
+    public function testSameExternalIdReturnsSameShipment(): void
+    {
+        $service = $this->service();
+        $context = Context::createDefaultContext();
+
+        $first = $service->registerExternal(self::input(), $context);
+        $second = $service->registerExternal(self::input(), $context);
+
+        self::assertTrue($first['created']);
+        self::assertFalse($second['created']);
+        self::assertSame($first['shipmentId'], $second['shipmentId']);
+        self::assertSame(['00340434161094042557'], $second['trackingCodes']);
+        self::assertSame(['https://dhl.example/00340434161094042557'], $second['trackingUrls']);
+        self::assertSame([], $second['warnings']);
+        self::assertSame(1, \count($this->shipments->entities));
+
+        // Lieferung genau einmal ergänzt, vorhandene Nummer bleibt vorn
+        self::assertSame(1, \count($this->deliveries->writes));
+        self::assertSame(['ALT12345', '00340434161094042557'], $this->deliveries->entities[self::DELIVERY]->getTrackingCodes());
+
+        // Ereignis nur beim ersten Aufruf (PHP-Ereignis + Flow-Ereignis)
+        self::assertSame(2, \count($this->dispatcher->events));
+        $event = $this->dispatcher->events[0];
+        self::assertTrue($event instanceof ShipmentStatusEvent);
+        self::assertSame(ShipmentStatusEvent::SHIPPED, $event->getKey());
+        self::assertSame('supplier_message', $event->getPayload()['origin']);
+        self::assertSame('ordo:4711', $event->getPayload()['externalId']);
+        self::assertSame([['orderLineItemId' => self::ITEM, 'quantity' => 2]], $event->getPayload()['lineItems']);
+    }
+
+    public function testOtherExternalIdCreatesSecondShipment(): void
+    {
+        $service = $this->service();
+        $context = Context::createDefaultContext();
+
+        $service->registerExternal(self::input('ordo:4711:1'), $context);
+        $second = $service->registerExternal(self::input('ordo:4711:2'), $context);
+
+        self::assertTrue($second['created']);
+        self::assertSame(2, \count($this->shipments->entities));
+        // ganze offene Menge schon versendet → 0, keine Warnung; dieselbe Nummer nicht doppelt an der Lieferung
+        self::assertSame([], $second['warnings']);
+        self::assertSame(['ALT12345', '00340434161094042557'], $this->deliveries->entities[self::DELIVERY]->getTrackingCodes());
+    }
+
+    public function testManualTakesUserFromAdminSource(): void
+    {
+        $service = $this->service();
+        $context = Context::createDefaultContext(new AdminApiSource(self::USER));
+
+        $input = ['source' => 'manual', 'externalId' => 'manual:1', 'actor' => ['type' => 'user', 'name' => 'Anna Muster']] + self::input();
+        $service->registerExternal($input, $context);
+
+        $payload = $this->dispatcher->events[0]->getPayload();
+        self::assertSame('manual', $payload['origin']);
+        self::assertSame('user', $payload['actorType']);
+        self::assertSame(self::USER, $payload['actorUserId']);
+        self::assertSame('Anna Muster', $payload['actorName']);
+    }
+
+    public function testUnknownLineItemFails(): void
+    {
+        $service = $this->service();
+        $input = ['lineItems' => [['orderLineItemId' => '0190a0b0c0d0e0f000000000000000ff', 'quantity' => 1]]] + self::input();
+
+        try {
+            $service->registerExternal($input, Context::createDefaultContext());
+            self::assertTrue(false, 'Exception erwartet');
+        } catch (ShipmentException $e) {
+            self::assertSame('line_item_not_found', $e->getErrorCode());
+        }
+    }
+}

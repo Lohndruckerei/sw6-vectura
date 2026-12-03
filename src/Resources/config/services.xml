@@ -82,6 +82,7 @@
         <service id="Lohndruckerei\Vectura\Controller\ShipmentController" public="true">
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentService"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentStatusProvider"/>
+            <argument type="service" id="user.repository"/>
         </service>
     </services>
 </container>
