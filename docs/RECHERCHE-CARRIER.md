@@ -1,5 +1,7 @@
 # Recherche Carrier: Inselzuschlag, Österreich, Überlänge
 
+**Entschieden am 03.12.2026:** Inselpauschale wie in §1 vorgeschlagen, Österreich als Mischform wie in §3, Überlänge DE 11,90 € + 15 € ab 1.200 mm (KONZEPT.md 9.2).
+
 Stand 03.12.2026, öffentliche Quellen, Beträge netto (Ausnahmen sind vermerkt). Für KONZEPT.md §9 Punkte 6 und 7.
 Mehrere offizielle Seiten haben den automatischen Abruf gesperrt: UPS-PDFs und gls-pakete.de. Wo Zahlen nur aus
 Suchauszügen oder Drittquellen stammen, steht das in der Zeile. Für die endgültige Kalkulation zählen die eigenen

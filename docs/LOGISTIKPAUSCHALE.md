@@ -252,7 +252,7 @@ Produktionszeit-Schlüssel sind die gemeinsame Sprache, ohne Fremdschlüssel.
 5. GLS/DPD-Tarife der internen Produktion und Kosten der eigenen Verpackung je Längenstufe
 6. Verursacher-Tabelle (Abschnitt 2): Warum gehen die Material-Zeilen nicht auf die Kopfzahlen auf (3.811 € statt
    4.236,80 € Kosten, 12.218 € statt 13.048,70 € Erlös)? Bei der nächsten Auswertung mit Kontrollsummen prüfen.
-7. Express-Mindestbeträge (3.3 c): Minimum 18,75 € (48h) bzw. 25 € (24h) liegt über dem Bedarf je Bestellung
+7. ~~Express-Mindestbeträge~~ → entfallen (03.12.2026, kein Mindestbetrag, siehe 8 V4). Alt: Express-Mindestbeträge (3.3 c): Minimum 18,75 € (48h) bzw. 25 € (24h) liegt über dem Bedarf je Bestellung
    (18,30 € bzw. 22,70 €). Minimum auf den Bedarf senken oder bewusst höher lassen? Herleitung der Spalte
    „je Bestellung“ ergänzen.
 8. **Je Artikelgruppe entschieden** (03.12.2026). Neu offen: Die Logistikpauschale soll sich **anteilig auf andere
@@ -264,3 +264,51 @@ Produktionszeit-Schlüssel sind die gemeinsame Sprache, ohne Fremdschlüssel.
    bekommt den Aufschlag getrennt im Schnappschuss (Abschnitt 5) und misst die Erlöse.
 10. **Versand und Verpackung je Sendungsgruppe** (Lieferant, Produktionszeit, Adresse) als Pauschale:
     KONZEPT.md 9.1.
+
+## 8. Vorschläge zur Umlage (Wunsch des Benutzers, 03.12.2026)
+
+Der Benutzer hat entschieden: Die Logistikpauschale gilt **je Artikelgruppe** und soll sich **anteilig auf andere
+Optionen** umlegen lassen, damit der Preisanstieg nicht auffällt. Das Wie bespricht er später und wünscht dafür
+Vorschläge. Hier sind sie, jeweils mit Beispiel. Umgesetzt wird nichts, bevor er sich entschieden hat.
+
+**V1 – Grundanteil im Grundpreis der Artikelgruppe** (Tabelle 3.3 a)
+Bleibt wie vorgeschlagen: € je m² bzw. % vom EK im Grundpreis, ohne eigene Option. Dieser Anteil ist klein
+(0,16–4,88 €/m²) und fällt im Grundpreis nicht auf.
+
+**V2 – Sperrgutanteil auf drei Stellen verteilen** (Tabelle 3.3 b)
+Statt eines Satzes auf der Fläche wird der Anteil gestreut:
+- 50 % als gleitende Rampe auf das **Format** (längste Seite 1.000 → 1.400 mm),
+- 30 % auf die Option **Materialstärke** (dicke Platten verursachen das Sperrgut),
+- 20 % auf die **Mengenstaffel** (Preis je Stück ab 2 Stück).
+
+Beispiel Hartschaum 5 mm, 1.500 × 1.000 mm, Restbedarf nach V3 6,81 €/m² × 1,5 m² ≈ 10,22 €:
+- Format: +5,11 €
+- Stärke: +3,07 €
+- Menge: +2,04 €
+
+Keine Stelle steigt um mehr als etwa 5 €. Mensura zeigt die Summe in der Vorschau (3.4 Regel 1).
+
+**V3 – Neuen sichtbaren Überlängen-Zuschlag anrechnen** (neu durch KONZEPT.md 9.2)
+Seit dem 03.12.2026 zahlt der Kunde bei Platten ab 1.200 mm sichtbar +15 € (AT +27 €). Dieser Zuschlag deckt
+genau das Sperrgut. Vorschlag: Er wird – abweichend von „getrennt rechnen“ in §1 – auf den Sperrgutanteil
+angerechnet, sonst zahlt der Kunde das Sperrgut doppelt.
+- Hartschaum/Stadur 1.200–2.449 mm: Bedarf 36,19 € je Position − 15 € = **21,19 €**, also ca. **6,81 €/m²** statt
+  11,63 €/m². Grundlage ist eine Durchschnittsfläche von 3,11 m².
+- Acryl 1.200–2.449 mm: 29,77 € − 15 € = **14,77 €** je Position.
+- Banner/Textil: kein Zuschlag, da Banner gerollt wie Folie gehen; der Anteil bleibt wie in 3.3 b.
+
+**V4 – Expressanteil über die Produktionszeit-Option** (Tabelle 3.3 c)
+Mensura bietet je Optionswert % / € je m² / € je Stück ohne Mindestbetrag an (entschieden 03.12.2026). Offene
+Frage 7 ist damit erledigt: Es gibt keine Minima mehr. Damit kleine Aufträge unter 1 m² gedeckt bleiben, gilt der
+Expressanteil als **% der Position**. Vectura rechnet den Prozentsatz je Produktionszeit aus den Ist-Kosten, sobald
+§4 läuft. Bis dahin bleibt der €/m²-Satz aus 3.3 c.
+
+**V5 – Grenzen**
+- Warnung ab 15 % Logistikanteil am VK (offene Frage 2).
+- Startwerte direkt setzen, danach Hysterese (3.4 Regel 6).
+- Bei mehr als 15 % lieber ein Angebot oder ein sichtbarer Sperrgutzuschlag.
+
+**Zu entscheiden in der nächsten Runde:**
+- Sollen V2 und V3 so umgesetzt werden?
+- Ist die Verteilung 50/30/20 richtig, oder soll der Sperrgutanteil nur auf das Format gehen?
+- Soll die Anrechnung (V3) nur für Sperrgut gelten oder auch für die Inselpauschale?

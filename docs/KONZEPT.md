@@ -442,24 +442,27 @@ DPD c2, DHL c3, UPS c4).
 
 ## 9. Offene Entscheidungen und benötigte Unterlagen
 
-Antworten des Benutzers vom 03.12.2026 eingearbeitet; die Regeln dazu stehen in 9.1.
+Antworten des Benutzers vom 03.12.2026 (zwei Runden) eingearbeitet; die Regeln dazu stehen in 9.1, die Beträge in 9.2.
 
 1. ~~Kundenpreis-Modell~~ → **D entschieden** (07.11.2026).
-2. **Logistikpauschale:** je Artikelgruppe entschieden (03.12.2026). Neu offen: anteilige Umlage auf andere Optionen,
-   siehe [LOGISTIKPAUSCHALE.md](LOGISTIKPAUSCHALE.md) Abschnitt 7.
+2. **Logistikpauschale:** je Artikelgruppe entschieden (03.12.2026). Anteilige Umlage auf andere Optionen: „später
+   durchdenken“, der Benutzer wünscht Vorschläge → [LOGISTIKPAUSCHALE.md](LOGISTIKPAUSCHALE.md) Abschnitt 8.
 3. ~~„24h Express“~~ → **ersetzen durch „Zustellung bis 10 Uhr“**, nur interne Produktion (03.12.2026). Offen:
    Berechnung und Darstellung der Produktionszeit-Aufschläge und ihre Abbildung auf die Versandkosten (9.1, Frage A).
 4. ~~Format-Staffel~~ → **je Sendung** (03.12.2026): maßgeblich das größte Format der Sendungsgruppe, ausgenommen Folie
-   auf Rolle aus der internen Produktion (9.1). Offen: Stufen aus 2.1 bestätigen.
+   auf Rolle aus der internen Produktion (9.1). Stufen aus 2.1 **bestätigt** (03.12.2026, als ab-Tabelle); die
+   Staffel gilt **nur für Plattenmaterial**: Folie geht im Karton oder als Rolle über den normalen Lieferweg, Platten
+   brauchen je Format Spedition, Sperrgutzuschlag oder gesonderten Transport.
 5. ~~Mindestaufschlag Produktionszeit~~ → **kein fester Mindestbetrag**, sondern variable Aufschlagsform je Position:
    % der Position, € je m² der Position oder € je Stück (03.12.2026). Zuständig ist **Mensura** (Kalkulation,
    Artikeloption, mit Mensura abgestimmt 03.12.2026); Vectura liest den Aufschlag nur aus dem Schnappschuss
-   (LOGISTIKPAUSCHALE.md Abschnitt 5). Feldname folgt mit der Mensura-Vertragserweiterung.
-6. **Österreich:** 17,90 € / frei ab 69 € bleibt vorerst; Überlänge als Format-Staffel ergänzen, sobald Carrier-Preise
-   vorliegen (03.12.2026). Offen: Pauschale aus Mischkalkulation **oder** Carrier-Tarif plus Marge (Recherche und
-   Gegenüberstellung in [RECHERCHE-CARRIER.md](RECHERCHE-CARRIER.md)). Weitere Länder (CH ist Drittland, also Zoll).
-7. **Inselzuschlag:** fester Betrag je Sendung, eigene Zone „DE-Inseln“ (03.12.2026). Offen: Höhe der Pauschale
-   (Vorschlag in [RECHERCHE-CARRIER.md](RECHERCHE-CARRIER.md)).
+   (LOGISTIKPAUSCHALE.md Abschnitt 5): Feld `productionTimeSale` in `ld_mensura_order_line_item_logistics`
+   (Mensura INTEGRATION.md 7.1, schemaVersion 1; 0 bei Standard-Lieferzeit, null wenn nicht berechenbar). Nicht auf
+   den Pauschalen-Erlös anrechnen (Mensura 7.2 „Revenue“).
+6. ~~Österreich~~ → **Mischform** (03.12.2026): 17,90 € pauschal, ab 20 kg 29,90 €, Überlänge > 120 cm +27 €, die
+   Überlänge ist nie versandfrei (9.2). Weitere Länder (CH ist Drittland, also Zoll) bei Bedarf.
+7. ~~Inselzuschlag~~ → **17,50 € je Sendung, ab dem 2. Paket +15 € je Paket**, eigene Zone „DE-Inseln“ (03.12.2026,
+   9.2).
 8. Unterlagen **zurückgestellt** (03.12.2026, „Genaue Konditionen und Bedingungen folgen noch“): GLS/DPD-Vertragspreise,
    Beispiel-XML von Comdatek, Versandmails je Carrier, IMAP-Zugang Versandpostfach, Comdatek-Kondition, API-Zugänge
    GLS ShipIT, UPS, DPD.
@@ -487,9 +490,19 @@ Antworten des Benutzers vom 03.12.2026 eingearbeitet; die Regeln dazu stehen in 
     `order_line_item.customFields.ld_partnerportal_commission`, Lieferschein je Sendung nimmt sie von dort.
 12. ~~Neutrale Anschrift~~ → **Versand Logistik, Steinacher Straße 101, DE-90427 Nürnberg** (03.12.2026), in der
     Plugin-Konfiguration eingetragen. Der Kunde kann weiterhin einen eigenen Absender und Lieferschein angeben (7.1).
-13. **Mehrere Lieferadressen je Bestellung** (neu, 03.12.2026, „ggf. später“): jede weitere Adresse erhält einen
-    Aufschlag auf die pauschalen Versandkosten und wird in der Bestellung aufgeführt (9.1). Offen: Höhe des Aufschlags
-    und Zeitpunkt.
+13. **Mehrere Lieferadressen je Bestellung** (03.12.2026, „ggf. später“): jede weitere Adresse erhält einen
+    Aufschlag auf die pauschalen Versandkosten und wird in der Bestellung aufgeführt (9.1). Höhe und Zeitpunkt:
+    **später entscheiden**.
+14. **Abholung** (offen, wieder aufnehmen): eigene Versandart, nur für Produkte bzw. Materialien aus der internen
+    Produktion; nur dort lassen sich Versandkosten vermeiden. Heute Notlösung: Gutschein bei Abholung. Klären:
+    Kennzeichen „abholbar“ (Versandquelle intern + Material), Termin, Anzeige im Warenkorb.
+15. ~~Sendungsnummern von Lieferanten~~ → **Vectura** (03.12.2026): hört lose auf
+    `Lohndruckerei\LieferLotse\Event\SupplierMessageReceivedEvent` (`getType() === 'shipment'`: Carrier,
+    Sendungsnummern, Positionen, orderId) aus LieferLotse ≥ 0.19.0, legt die Sendung an, ordnet sie der Sendungsgruppe
+    zu und schreibt `order_delivery.trackingCodes`. Ohne LieferLotse bleibt die manuelle Eingabe.
+16. **Status je Position** (Idee des Benutzers, Vorschlag kommt von Ordo): „Versand: Verpackung (nur intern),
+    Versendet → Sendungsnummer … per Event oder manuell änderbar, für Kunde (Partnerportal) und Mitarbeiter sichtbar.“
+    Vectura liefert dafür das Event `ld_vectura.shipment.created` bzw. `…updated` mit Positionen und Sendungsnummern.
 
 ### 9.1 Sendungsgruppen und Pauschalen (Vorgaben des Benutzers, 03.12.2026)
 
@@ -509,12 +522,24 @@ Mehradress-Sendungen gibt.
 6. Versandfrei-Grenze und Mehrquellen-Zuschlag der Kundentarife gelten je Gruppe bzw. werden mit der Umsetzung
    festgelegt (Frage B).
 
-**Offen für die nächste Runde:**
-- **A** Produktionszeit-Aufschläge: Wie werden Berechnung und Darstellung je Position mit den Versandkosten der
-  Gruppe verbunden? Vorschlag: Aufschlag bleibt am Produkt (Mensura), Vectura zeigt nur die Gruppen und den Termin.
-- **B** Versandfrei-Grenze (z. B. AT frei ab 69 €): je Gruppe oder je Bestellung? Vorschlag: je Bestellung, auf die
-  erste Gruppe angerechnet.
-- **C** Höhe des Aufschlags je weiterer Lieferadresse (Vorschlag: gleich der Versandpauschale des Ziellands).
+**Entschieden (03.12.2026):**
+- **A** Der Produktionszeit-Aufschlag bleibt am Produkt (Mensura, je Optionswert % / € je m² / € je Stück, ohne
+  Mindestbetrag, getrennt im Schnappschuss). Vectura zeigt nur die Gruppen und den Termin.
+- **B** Versandfrei-Grenze je Bestellung, auf die erste Gruppe angerechnet; nur als **einfache, abschaltbare
+  Funktion** (Feld „frei ab“ im Kundentarif, leer = aus). Heute gibt es keine versandkostenfreien Bestellungen
+  (Ausnahmen: Dienstleistungen, Nachberechnungen).
+- **C** Aufschlag je weiterer Lieferadresse: später.
+
+### 9.2 Beträge (Entscheidung 03.12.2026, Grundlage [RECHERCHE-CARRIER.md](RECHERCHE-CARRIER.md))
+
+| Tarif | Grundpreis je Sendungsgruppe | Zuschläge | versandfrei |
+|---|---|---|---|
+| Deutschland | 11,90 € | Verpackung nach Format-Staffel 2.1 (nur Platten); **Überlänge ab 1.200 mm +15 €** (Versand, nur Platten) | nein |
+| DE-Inseln (Zone mit DPD-PLZ-Liste, ohne Rügen/Usedom/Fehmarn) | 11,90 € + **17,50 €** Inselpauschale | ab dem 2. Paket **+15 € je Paket**; Staffel und Überlänge wie DE | nein |
+| Österreich | 17,90 €; **ab 20 kg 29,90 €** | **Überlänge > 1.200 mm +27 €**, nie versandfrei | nein (Feld leer) |
+
+Dafür nötig im Kern: Überlängen-Zuschlag als eigenes Feld (getrennt von der Verpackung), Gewichtsstufe, Paketzahl
+je Sendungsgruppe, Staffel nur für Material „Platte“ (Kennzeichen aus dem Mensura-Schnappschuss bzw. je Material).
 
 ---
 
