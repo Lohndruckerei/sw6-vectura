@@ -410,6 +410,11 @@ Damit steht der Absender jeder Bestellung als **Schnappschuss** fest; eine spät
 alte Bestellungen nicht. Den Standardabsender liest das Portal zur Anzeige aus der Plugin-Konfiguration
 (`LdVectura.config.sender*`, gleiche Feldnamen wie oben), damit es ohne Vectura-Code auskommt.
 
+Standardabsender seit 03.12.2026: **Versand Logistik, Steinacher Straße 101, DE-90427 Nürnberg**.
+Der neutrale Lieferschein in LieferLotse bleibt gesperrt (Benutzerentscheidung pp-7), bis die Vectura-Vorlage
+`delivery_note` neutral ist; erst dann bietet Vectura den Schalter `LdVectura.config.neutralDeliveryNote`
+(bool, je Verkaufskanal) an, den LieferLotse seit 0.17.2 lose liest.
+
 ---
 
 ## 8. Administration (Lohndruckerei-Designsystem, Präfix `lv-`)
@@ -437,24 +442,70 @@ DPD c2, DHL c3, UPS c4).
 
 ## 9. Offene Entscheidungen und benötigte Unterlagen
 
+Antworten des Benutzers vom 03.12.2026 eingearbeitet; die Regeln dazu stehen in 9.1.
+
 1. ~~Kundenpreis-Modell~~ → **D entschieden** (07.11.2026).
-2. **Logistikpauschale:** Anrechnung der sichtbaren Erlöse, Zeitraum, Senkung sichtbarer Gebühren → offene Fragen in
-   [LOGISTIKPAUSCHALE.md](LOGISTIKPAUSCHALE.md) Abschnitt 7; Zielmarge 20–30 % entschieden.
-3. **„24h Express“:** ersetzen durch „Zustellung bis 10 Uhr“ (nur interne Produktion) oder streichen?
-4. **Format-Staffel:** Stufen bestätigen (Abschnitt 2.1); einmal je Bestellung oder je Sendung?
-5. **Mindestaufschlag Produktionszeit** je Position (Vorschlag: so hoch wie der Express-EK, z. B. 15 €).
-6. **Österreich:** 17,90 € / 69 € beibehalten? Weitere Länder (CH ist Drittland, also Zoll)?
-7. **Inselzuschlag:** Betrag festlegen.
-8. Unterlagen: **GLS/DPD-Vertragspreise** (interne Folien), **Beispiel-XML von Comdatek**, 2–3
-   **Versandmails** je Carrier (GLS, UPS, DHL, DPD), Zugang zum Versandpostfach (IMAP), Erklärung der
-   Comdatek-Kondition (5,90 € je Paket bzw. Aluverbund frei, gilt das vertraglich?).
+2. **Logistikpauschale:** je Artikelgruppe entschieden (03.12.2026). Neu offen: anteilige Umlage auf andere Optionen,
+   siehe [LOGISTIKPAUSCHALE.md](LOGISTIKPAUSCHALE.md) Abschnitt 7.
+3. ~~„24h Express“~~ → **ersetzen durch „Zustellung bis 10 Uhr“**, nur interne Produktion (03.12.2026). Offen:
+   Berechnung und Darstellung der Produktionszeit-Aufschläge und ihre Abbildung auf die Versandkosten (9.1, Frage A).
+4. ~~Format-Staffel~~ → **je Sendung** (03.12.2026): maßgeblich das größte Format der Sendungsgruppe, ausgenommen Folie
+   auf Rolle aus der internen Produktion (9.1). Offen: Stufen aus 2.1 bestätigen.
+5. ~~Mindestaufschlag Produktionszeit~~ → **kein fester Mindestbetrag**, sondern variable Aufschlagsform je Position:
+   % der Position, € je m² der Position oder € je Stück (03.12.2026). Zuständig ist **Mensura** (Kalkulation,
+   Artikeloption, mit Mensura abgestimmt 03.12.2026); Vectura liest den Aufschlag nur aus dem Schnappschuss
+   (LOGISTIKPAUSCHALE.md Abschnitt 5). Feldname folgt mit der Mensura-Vertragserweiterung.
+6. **Österreich:** 17,90 € / frei ab 69 € bleibt vorerst; Überlänge als Format-Staffel ergänzen, sobald Carrier-Preise
+   vorliegen (03.12.2026). Offen: Pauschale aus Mischkalkulation **oder** Carrier-Tarif plus Marge (Recherche und
+   Gegenüberstellung in [RECHERCHE-CARRIER.md](RECHERCHE-CARRIER.md)). Weitere Länder (CH ist Drittland, also Zoll).
+7. **Inselzuschlag:** fester Betrag je Sendung, eigene Zone „DE-Inseln“ (03.12.2026). Offen: Höhe der Pauschale
+   (Vorschlag in [RECHERCHE-CARRIER.md](RECHERCHE-CARRIER.md)).
+8. Unterlagen **zurückgestellt** (03.12.2026, „Genaue Konditionen und Bedingungen folgen noch“): GLS/DPD-Vertragspreise,
+   Beispiel-XML von Comdatek, Versandmails je Carrier, IMAP-Zugang Versandpostfach, Comdatek-Kondition, API-Zugänge
+   GLS ShipIT, UPS, DPD.
 9. **Name** des Plugins (Abschnitt 10).
-10. **Neutraler Versand (7.1):** Wer erzeugt die Paketscheine – Vectura (hat Carrier und Absender) oder Opus/Ordo
-    (Arbeitsplatz der internen Produktion)? Vorschlag: Vectura stellt Label-Dienst und Carrier-Anbindung, Opus löst
-    ihn am Arbeitsplatz aus. Dafür nötig: API-Zugänge GLS (ShipIT), UPS, DPD.
+10. ~~Paketscheine~~ → **Vectura stellt Label-Dienst und Carrier-Anbindung, Opus löst ihn am Arbeitsplatz aus**
+    (03.12.2026). Entwurf, mit Opus abgestimmt (03.12.2026), verbindlich erst mit dem Opus-Vertrag:
+    - `GET /api/_action/ld-vectura/packaging?orderId=` → Packvorschlag je Sendungsgruppe (9.1): Pakete mit Gewicht
+      und Maßen aus dem Mensura-Schnappschuss; Opus belegt damit die Station „Versand“ vor, der Mitarbeiter korrigiert.
+    - `POST /api/_action/ld-vectura/label` mit `{ orderId, orderDeliveryId?, carrierKey, packages[{ weightKg,
+      lengthMm, widthMm, heightMm }], reference }`; `reference` (Opus-Versandschritt) ist **Idempotenz-Schlüssel**,
+      ein zweiter Aufruf liefert dasselbe Label. Antwort `{ shipmentId, trackingCodes[], labelMediaId }`, bei Fehlern
+      ein lesbarer Grund (`errors[].detail`), mit dem Opus den Schritt blockiert.
+    - Ausgelöst je Bestellung bzw. Lieferung, wenn der letzte Opus-Job an „Versand“ ist (Sammelaufträge).
+    - Event `ld_vectura.label.created`; ohne Vectura blendet Opus den Knopf aus. API-Zugänge folgen (Punkt 8).
 11. ~~Kommission je Position~~ → geklärt mit dem Partnerportal (01.12.2026): steht zusätzlich in
     `order_line_item.customFields.ld_partnerportal_commission`, Lieferschein je Sendung nimmt sie von dort.
-12. **Neutrale Anschrift:** Text des Standardabsenders festlegen (z. B. „Versandservice, Postfach …“).
+12. ~~Neutrale Anschrift~~ → **Versand Logistik, Steinacher Straße 101, DE-90427 Nürnberg** (03.12.2026), in der
+    Plugin-Konfiguration eingetragen. Der Kunde kann weiterhin einen eigenen Absender und Lieferschein angeben (7.1).
+13. **Mehrere Lieferadressen je Bestellung** (neu, 03.12.2026, „ggf. später“): jede weitere Adresse erhält einen
+    Aufschlag auf die pauschalen Versandkosten und wird in der Bestellung aufgeführt (9.1). Offen: Höhe des Aufschlags
+    und Zeitpunkt.
+
+### 9.1 Sendungsgruppen und Pauschalen (Vorgaben des Benutzers, 03.12.2026)
+
+Gilt für Versand- und Verpackungskosten im Warenkorb; ersetzt „einmal je Bestellung“, sobald es Mehrquellen- bzw.
+Mehradress-Sendungen gibt.
+
+1. **Sendungsgruppe** = Positionen mit gleichem **Lieferanten bzw. gleicher Versandquelle**, gleicher
+   **Produktions-/Lieferzeit** und gleicher **Lieferadresse**. Jede Position kann der Kunde mit eigener Lieferzeit und
+   eigener Adresse bestellen; sie bildet dann eine eigene Gruppe.
+2. **Je Gruppe einmal Versandkosten** als Pauschale des Kundentarifs (Deutschland zurzeit 11,90 € netto).
+3. **Je Gruppe einmal Verpackungskosten** als Pauschale nach dem **größten Teil** der Gruppe (Format-Staffel 2.1,
+   Platten, Banner usw.). **Folie auf Rolle aus der internen Produktion** zählt nicht als größtes Format.
+4. Positionen mit **abweichender Adresse oder Lieferzeit** tragen Versand- und Verpackungskosten jeweils selbst
+   (eigene Gruppe).
+5. **Weitere Lieferadressen** (später): Aufschlag je zusätzlicher Adresse auf die Pauschale; jede Adresse mit ihren
+   Positionen steht in der Bestellung.
+6. Versandfrei-Grenze und Mehrquellen-Zuschlag der Kundentarife gelten je Gruppe bzw. werden mit der Umsetzung
+   festgelegt (Frage B).
+
+**Offen für die nächste Runde:**
+- **A** Produktionszeit-Aufschläge: Wie werden Berechnung und Darstellung je Position mit den Versandkosten der
+  Gruppe verbunden? Vorschlag: Aufschlag bleibt am Produkt (Mensura), Vectura zeigt nur die Gruppen und den Termin.
+- **B** Versandfrei-Grenze (z. B. AT frei ab 69 €): je Gruppe oder je Bestellung? Vorschlag: je Bestellung, auf die
+  erste Gruppe angerechnet.
+- **C** Höhe des Aufschlags je weiterer Lieferadresse (Vorschlag: gleich der Versandpauschale des Ziellands).
 
 ---
 

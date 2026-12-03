@@ -255,3 +255,12 @@ Produktionszeit-Schlüssel sind die gemeinsame Sprache, ohne Fremdschlüssel.
 7. Express-Mindestbeträge (3.3 c): Minimum 18,75 € (48h) bzw. 25 € (24h) liegt über dem Bedarf je Bestellung
    (18,30 € bzw. 22,70 €). Minimum auf den Bedarf senken oder bewusst höher lassen? Herleitung der Spalte
    „je Bestellung“ ergänzen.
+8. **Je Artikelgruppe entschieden** (03.12.2026). Neu offen: Die Logistikpauschale soll sich **anteilig auf andere
+   Optionen umlegen** lassen, damit der Preisanstieg nicht so deutlich wird („muss noch genauer durchdacht werden“).
+   Vorschlag für die nächste Runde: je Artikelgruppe ein Anteil am Grundpreis und je Option ein Prozentsatz, zusammen
+   100 %, mit Vorschau in Mensura (3.4, Regel 1).
+9. **Produktionszeit-Aufschlag** (03.12.2026): variabel je Position als % der Position, € je m² der Position oder
+   € je Stück, gewählt über die Artikeloption; kein fester Mindestbetrag. Zuständig Mensura (Kalkulation); Vectura
+   bekommt den Aufschlag getrennt im Schnappschuss (Abschnitt 5) und misst die Erlöse.
+10. **Versand und Verpackung je Sendungsgruppe** (Lieferant, Produktionszeit, Adresse) als Pauschale:
+    KONZEPT.md 9.1.
