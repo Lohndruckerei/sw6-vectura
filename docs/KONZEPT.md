@@ -494,8 +494,8 @@ Antworten des Benutzers vom 03.12.2026 (zwei Runden) eingearbeitet; die Regeln d
     Aufschlag auf die pauschalen Versandkosten und wird in der Bestellung aufgeführt (9.1). Höhe und Zeitpunkt:
     **später entscheiden**.
 14. ~~Abholung~~ → **Versandart „Abholung“, nur angeboten, wenn alle Positionen intern produziert und abholbar sind**
-    (03.12.2026). Erkennung je Position über die Versandquelle (intern) aus dem Mensura-Payload bzw.
-    `ldMensura.pickupAllowed` (in Abstimmung mit Mensura). Ersetzt die Gutschein-Notlösung. Abholung je Sendungsgruppe
+    (03.12.2026). Abholbar = `ldMensura.pickupAllowed = true` (Material, Mensura main 6f19c00) **und** Versandquelle
+    intern (Vectura-Versandquelle der Position; der Lieferant steht nicht im Mensura-Payload). Ersetzt die Gutschein-Notlösung. Abholung je Sendungsgruppe
     (gemischte Bestellung) später.
 15. ~~Sendungsnummern von Lieferanten~~ → **Vectura** verwaltet die Sendung (03.12.2026), der Weg läuft über Ordo
     (siehe unten). Ohne Ordo bleibt die manuelle Eingabe.
@@ -571,8 +571,8 @@ Mehradress-Sendungen gibt.
 
 Umgesetzt in v0.4.0 (Helgoland und AT-Staffel folgen im nächsten Kern-Schritt). **Platten erkennen**: Mensura liefert
 je Position `ldMensura.shippingClass` (`plate` | `flat` | `roll` | `parcel` | null, null = Rückfall auf die Listen der
-Plugin-Konfiguration) und `ldMensura.longestSide` (mm; bei `roll` die Länge des Rollenpakets), im Warenkorb-Payload
-und im Schnappschuss (abgestimmt 03.12.2026, Vertragserweiterung Mensura). Ursprünglich nötig im Kern: Überlängen-Zuschlag als eigenes Feld (getrennt von der Verpackung), Gewichtsstufe, Paketzahl
+Plugin-Konfiguration) und `ldMensura.longestSide` (mm, Endformat mit Zugaben; bei `roll` die Rollenbreite, bei Teilung das größte Teil),
+im Warenkorb-Payload und eingefroren in der Bestellposition (Mensura INTEGRATION.md §1, main 6f19c00). Ursprünglich nötig im Kern: Überlängen-Zuschlag als eigenes Feld (getrennt von der Verpackung), Gewichtsstufe, Paketzahl
 je Sendungsgruppe, Staffel nur für Material „Platte“ (Kennzeichen aus dem Mensura-Schnappschuss bzw. je Material).
 
 ---
