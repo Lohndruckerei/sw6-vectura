@@ -1,6 +1,6 @@
 # Vertrag Sendungen: Dienste und Ereignisse (Vectura ↔ Ordo, Opus, Partnerportal)
 
-**Stand 03.12.2026, Entwurf (schema 1).** Noch nicht gebaut.
+**Stand 03.12.2026, Entwurf (schema 1), von Ordo gegengelesen.** Noch nicht gebaut.
 
 Grundlage:
 - Benutzerentscheidung 7a vom 03.12.2026: Ordo ist der einzige Hörer auf LieferLotse und übergibt an Vectura. Siehe Ordo KONZEPT E27 (main ebd989b).
@@ -20,28 +20,31 @@ public function registerExternal(array $input, Context $context): array
 | Feld (`$input`) | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
 | `orderId` | string (Hex-ID) | ja | Bestellung |
-| `lineItems` | `[{ orderLineItemId: string, quantity: int }]` | ja, ≥ 1 | Versandte Positionen. Teilmengen sind erlaubt. |
+| `lineItems` | `[{ orderLineItemId: string, quantity: int \| null }]` | ja, ≥ 1 | Versandte Positionen. Teilmengen sind erlaubt. `quantity = null` heißt: die ganze noch offene Menge (Lieferanten nennen oft keine Mengen). |
 | `carrierKey` | string \| null | nein | Vectura-Carrier-Schlüssel (`dhl`, `dpd`, `gls`, `ups` …). Unbekannt oder null: Vectura ermittelt ihn aus der Sendungsnummer. Gelingt das nicht, bleibt er leer. |
-| `trackingCodes` | string[] | ja, ≥ 1 | Sendungsnummern, wie gemeldet |
+| `trackingCodes` | string[] | ja, darf leer sein | Sendungsnummern, wie gemeldet. Leer, z. B. bei Spedition oder Abholung: Die Sendung entsteht ohne Tracking, `shipped` wird trotzdem ausgelöst. |
 | `source` | `supplier` \| `manual` | ja | Herkunft. `supplier` führt zu `origin = supplier_message`. |
 | `sourceKey` | string \| null | nein | Versandquelle bzw. Lieferant, z. B. die LieferLotse-Lieferanten-ID ohne Fremdschlüssel |
-| `externalId` | string | ja | **Idempotenz-Schlüssel**, z. B. `ordo:<supplierReplyId>`. Derselbe Schlüssel liefert dieselbe Sendung, ohne neues Ereignis. |
+| `externalId` | string | ja | **Idempotenz-Schlüssel**, z. B. `ordo:<supplierReplyId>`, bei mehreren Sendungen aus einer Antwort `ordo:<supplierReplyId>:<n>`. Derselbe Schlüssel liefert dieselbe Sendung, ohne neues Ereignis. |
 | `occurredAt` | string (ISO 8601) \| null | nein | Zeitpunkt der Meldung; ohne Angabe gilt die aktuelle Zeit |
 | `actor` | `{ type: user\|system\|integration, userId?: string, name?: string }` | ja | Auslöser, für das Ordo-Protokoll |
 
 Ablauf:
 1. Positionen der Lieferung (`order_delivery`) zuordnen.
-2. Sendung anlegen und `order_delivery.trackingCodes` um neue Nummern ergänzen. Vorhandene Nummern bleiben, keine Duplikate.
+2. Sendung anlegen und `order_delivery.trackingCodes` um neue Nummern ergänzen. Vorhandene Nummern bleiben, keine Duplikate. Einzelne ungültige Nummern werden übersprungen und als Warnung gemeldet.
 3. Ereignis `ld_vectura.shipment.shipped` mit `origin = supplier_message` bzw. `manual` auslösen (Abschnitt 3).
 
-Antwort: `{ shipmentId, orderDeliveryId, groupKey, carrierKey, trackingCodes[], trackingUrls[], created: bool }`.
+Antwort: `{ shipmentId, orderDeliveryId, groupKey, carrierKey, trackingCodes[], trackingUrls[], created: bool, warnings[] }`.
 `created = false` heißt: Die Sendung war für diesen `externalId` schon da.
+
+`warnings[]` (die Sendung wird trotzdem angelegt; Ordo schreibt sie ins Protokoll):
+- `{ code: "quantity_exceeded", orderLineItemId, ordered, reported }`: Überlieferung (im Druck üblich, ±10 %)
+- `{ code: "tracking_code_invalid", trackingCode }`: einzelne Nummer übersprungen
+- `{ code: "carrier_unknown", trackingCode }`: Carrier nicht erkannt
 
 Fehler: Exception `ShipmentException` mit `getErrorCode()` aus dieser Liste:
 - `order_not_found`
 - `line_item_not_found`: Position gehört nicht zur Bestellung
-- `quantity_exceeded`: mehr als bestellt bzw. noch offen
-- `tracking_code_invalid`: leer oder ungültige Zeichen
 - `delivery_not_found`: Bestellung ohne Lieferung
 
 `getMessage()` ist ein lesbarer Grund auf Deutsch.
@@ -83,7 +86,7 @@ Inhalt, gleich für alle Schlüssel:
   "carrierKey": "dhl",
   "trackingCodes": ["00340434…"], "trackingUrls": ["https://…"],
   "occurredAt": "2026-12-03T14:05:00+00:00",
-  "origin": "supplier_message",
+  "origin": "supplier_message", "externalId": "ordo:4711",
   "actorType": "integration", "actorUserId": null, "actorName": "Ordo",
   "reasonCode": null, "reason": null, "customerActionRequired": null
 }
@@ -91,6 +94,7 @@ Inhalt, gleich für alle Schlüssel:
 
 Regeln für die Felder:
 - `eventId`: eindeutig je Meldung (UUID). Bei Wiederholung gleich, damit Empfänger Duplikate erkennen.
+- `externalId`: aus `registerExternal`, sonst `null`. Am Präfix `ordo:` erkennt Ordo die eigene Übergabe. Ordo ergänzt dann nur `shipmentId` und `trackingUrls` und schreibt keinen zweiten Statuseintrag.
 - Bei `exception` und `cancelled` sind `reasonCode` (z. B. `address_invalid`, `lost`, `refused`, `damaged`, `label_cancelled`), `reason` (Text) und `customerActionRequired` (bool) Pflicht, sonst `null`.
 - Bei `origin = manual` ist `actorType = user` und `actorUserId` gesetzt.
 
