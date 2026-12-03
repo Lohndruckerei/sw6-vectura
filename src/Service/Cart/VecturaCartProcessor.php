@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Vectura\Service\Cart;
 
 use Lohndruckerei\Vectura\Service\Price\Breakdown;
+use Lohndruckerei\Vectura\Service\Price\ShipmentMetrics;
 use Lohndruckerei\Vectura\Service\Price\TariffCalculator;
 use Lohndruckerei\Vectura\Service\Zone\ZoneMatcher;
 use Shopware\Core\Checkout\Cart\Cart;
@@ -31,7 +32,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Shopware-Anbindung der Vectura-Rechenbausteine (UMSETZUNG 3). Läuft nach dem Shopware-DeliveryProcessor (-5000):
  *
  * - ermittelt die Zone der Lieferanschrift und den Kundentarif für Zone × Versandart,
- * - ersetzt die Versandkosten der Lieferung durch den Tarif (Steuer wie Shopware je Steuerart der Versandart),
+ * - bildet die Kennzahlen der Sendungsgruppe (bis Schritt 3 = ganze Bestellung): Warenwert, längste Seite der
+ *   Plattenpositionen (PlateClassifier), Gesamtgewicht und daraus die Paketzahl,
+ * - ersetzt die Versandkosten der Lieferung durch den Tarif inkl. Gewichtsstufe, Paket- und Überlängen-Zuschlag
+ *   (Steuer wie Shopware je Steuerart der Versandart),
  * - hängt den Format-/Verpackungszuschlag als eigene, nicht entfernbare Position `lv-surcharge` an (Steuer anteilig
  *   wie die Waren),
  * - legt den Rechenweg als Cart-Extension `lvShipping` ab.
@@ -60,7 +64,7 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
     public function collect(CartDataCollection $data, Cart $original, SalesChannelContext $context, CartBehavior $behavior): void
     {
         if (!$data->has(ShippingDataLoader::DATA_KEY)) {
-            $data->set(ShippingDataLoader::DATA_KEY, $this->loader->load($context->getContext()));
+            $data->set(ShippingDataLoader::DATA_KEY, $this->loader->load($context->getContext(), $context->getSalesChannelId()));
         }
     }
 
@@ -98,7 +102,7 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
         $factor = $context->getCurrency()->getFactor() ?: 1.0;
         $goodsNetBase = $this->netAmount($goodsPrices->sum()->getTotalPrice(), $goodsPrices->getCalculatedTaxes(), $context) / $factor;
 
-        $breakdown = $this->tariffCalculator->calculate($tariff, $goodsNetBase, $this->longestSide($toCalculate));
+        $breakdown = $this->tariffCalculator->calculate($tariff, $this->metrics($toCalculate, $goodsNetBase, $shippingData->plates));
 
         $this->applyShipping($toCalculate, $delivery, $shippingMethod, $breakdown, $goods, $context);
         $this->applySurcharge($toCalculate, $breakdown, $goodsPrices->getCalculatedTaxes(), $goodsPrices->sum()->getTotalPrice(), $context);
@@ -114,21 +118,26 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
     }
 
     /**
-     * Längste Seite (mm) aller Positionen mit Lieferinformation; Mensura setzt Breite/Höhe aus der Konfiguration,
-     * sonst gelten die Maße des Produkts.
+     * Kennzahlen der Sendungsgruppe. Längste Seite (mm) nur aus Plattenpositionen; Gewicht (kg) = Gewicht je Stück der
+     * Lieferinformation × Menge über alle Positionen. Mensura setzt Breite/Höhe/Gewicht aus der Konfiguration, sonst
+     * gelten die Werte des Produkts.
      */
-    private function longestSide(Cart $cart): int
+    private function metrics(Cart $cart, float $goodsNetBase, PlateClassifier $plates): ShipmentMetrics
     {
         $longest = 0.0;
+        $weight = 0.0;
         foreach ($cart->getLineItems()->getFlat() as $lineItem) {
             $info = $lineItem->getDeliveryInformation();
             if ($info === null) {
                 continue;
             }
-            $longest = max($longest, (float) $info->getWidth(), (float) $info->getHeight(), (float) $info->getLength());
+            $weight += max(0.0, (float) $info->getWeight()) * max(1, $lineItem->getQuantity());
+            if ($plates->isPlate($lineItem->getPayload())) {
+                $longest = max($longest, (float) $info->getWidth(), (float) $info->getHeight(), (float) $info->getLength());
+            }
         }
 
-        return (int) ceil($longest);
+        return new ShipmentMetrics($goodsNetBase, (int) ceil($longest), $weight);
     }
 
     /**

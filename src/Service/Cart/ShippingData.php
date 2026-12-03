@@ -9,7 +9,7 @@ use Lohndruckerei\Vectura\Service\Zone\ZoneData;
 use Shopware\Core\Framework\Struct\Struct;
 
 /**
- * Für eine Warenkorbberechnung geladene Zonen und Tarife (nur aktive).
+ * Für eine Warenkorbberechnung geladene Zonen und Tarife (nur aktive) und die Platten-Erkennung.
  */
 final class ShippingData extends Struct
 {
@@ -20,6 +20,7 @@ final class ShippingData extends Struct
     public function __construct(
         public readonly array $zones,
         public readonly array $tariffs,
+        public readonly PlateClassifier $plates = new PlateClassifier(),
     ) {
     }
 

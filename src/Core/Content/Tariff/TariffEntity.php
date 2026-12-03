@@ -32,6 +32,18 @@ class TariffEntity extends Entity
 
     protected string $formatScope = TariffDefinition::SCOPE_ORDER;
 
+    protected ?int $oversizeFromMm = null;
+
+    protected ?float $oversizePrice = null;
+
+    protected ?float $weightFromKg = null;
+
+    protected ?float $weightBasePrice = null;
+
+    protected ?float $perAdditionalPackage = null;
+
+    protected ?float $packageMaxWeight = null;
+
     protected bool $active = true;
 
     protected ?string $notes = null;
@@ -156,5 +168,65 @@ class TariffEntity extends Entity
     public function setFormatTiers(FormatTierCollection $formatTiers): void
     {
         $this->formatTiers = $formatTiers;
+    }
+
+    public function getOversizeFromMm(): ?int
+    {
+        return $this->oversizeFromMm;
+    }
+
+    public function setOversizeFromMm(?int $oversizeFromMm): void
+    {
+        $this->oversizeFromMm = $oversizeFromMm;
+    }
+
+    public function getOversizePrice(): ?float
+    {
+        return $this->oversizePrice;
+    }
+
+    public function setOversizePrice(?float $oversizePrice): void
+    {
+        $this->oversizePrice = $oversizePrice;
+    }
+
+    public function getWeightFromKg(): ?float
+    {
+        return $this->weightFromKg;
+    }
+
+    public function setWeightFromKg(?float $weightFromKg): void
+    {
+        $this->weightFromKg = $weightFromKg;
+    }
+
+    public function getWeightBasePrice(): ?float
+    {
+        return $this->weightBasePrice;
+    }
+
+    public function setWeightBasePrice(?float $weightBasePrice): void
+    {
+        $this->weightBasePrice = $weightBasePrice;
+    }
+
+    public function getPerAdditionalPackage(): ?float
+    {
+        return $this->perAdditionalPackage;
+    }
+
+    public function setPerAdditionalPackage(?float $perAdditionalPackage): void
+    {
+        $this->perAdditionalPackage = $perAdditionalPackage;
+    }
+
+    public function getPackageMaxWeight(): ?float
+    {
+        return $this->packageMaxWeight;
+    }
+
+    public function setPackageMaxWeight(?float $packageMaxWeight): void
+    {
+        $this->packageMaxWeight = $packageMaxWeight;
     }
 }

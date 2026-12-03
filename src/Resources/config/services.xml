@@ -47,6 +47,7 @@
         <service id="Lohndruckerei\Vectura\Service\Cart\ShippingDataLoader">
             <argument type="service" id="ld_vectura_zone.repository"/>
             <argument type="service" id="ld_vectura_tariff.repository"/>
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
         </service>
         <service id="Lohndruckerei\Vectura\Service\Cart\VecturaCartProcessor">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Cart\ShippingDataLoader"/>

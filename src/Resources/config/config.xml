@@ -80,4 +80,27 @@
             <helpText lang="de-DE">Neutrale E-Mail für Benachrichtigungen des Paketdienstes, ohne Domain der Lohndruckerei. Beispiel: versand@example.org.</helpText>
         </input-field>
     </card>
+
+    <!-- Plattenmaterial (KONZEPT 9 Punkt 4, 9.2): nur Platten zählen für Verpackungs-Staffel und Überlänge.
+         Vectura liest dazu lose den Mensura-Payload der Position (ldMensura.calculation, ldMensura.material.key). -->
+    <card>
+        <title>Plate material (packaging tiers and oversize)</title>
+        <title lang="de-DE">Plattenmaterial (Verpackungs-Staffel und Überlänge)</title>
+
+        <input-field type="textarea">
+            <name>plateCalculations</name>
+            <label>Plate calculations</label>
+            <label lang="de-DE">Plattenkalkulationen</label>
+            <defaultValue>aluverbund, kaschiert, acryl, hartschaum*, pvc-ps, hohlkammer, displaykarton, reboard, stadur</defaultValue>
+            <helpText>Technical names of Mensura calculations whose positions count as plates; separated by comma, * at the end matches the beginning. Only plates get the packaging tier and the oversize surcharge. Example: aluverbund, hartschaum* – banners and films are left out.</helpText>
+            <helpText lang="de-DE">Technische Namen der Mensura-Kalkulationen, deren Positionen als Platte zählen; durch Komma getrennt, * am Ende passt auf den Anfang. Nur Platten bekommen Verpackungs-Staffel und Überlängen-Zuschlag. Beispiel: aluverbund, hartschaum* – Banner und Folien bleiben außen vor.</helpText>
+        </input-field>
+        <input-field type="textarea">
+            <name>plateMaterials</name>
+            <label>Additional plate materials (optional)</label>
+            <label lang="de-DE">Weitere Plattenmaterialien (optional)</label>
+            <helpText>Mensura material keys that count as plates even though their calculation is not listed above. Example: magnetfolie-starr, forex-*. A flag shippingClass in the Mensura payload always takes precedence.</helpText>
+            <helpText lang="de-DE">Mensura-Materialschlüssel, die als Platte zählen, obwohl ihre Kalkulation oben nicht steht. Beispiel: magnetfolie-starr, forex-*. Ein Kennzeichen shippingClass im Mensura-Payload hat immer Vorrang.</helpText>
+        </input-field>
+    </card>
 </config>

@@ -1,9 +1,9 @@
-import { FORMAT_SCOPES, formatMoney, tariffState, tierFor } from '../../constants';
+import { FORMAT_SCOPES, DEFAULT_PACKAGE_MAX_WEIGHT, formatMoney, shippingFor, tariffState, tierFor } from '../../constants';
 import detailPage from '../../detail-page';
 
 /**
- * Kundentarif je Zone × Versandart (KONZEPT 4.1, UMSETZUNG 2.1): Grundpreis, Freibetrag, Format-/Verpackungsstaffel
- * mit Live-Vorschau. Beträge netto in EUR; der Warenkorb rechnet sie serverseitig (VecturaCartProcessor).
+ * Kundentarif je Zone × Versandart (KONZEPT 4.1, UMSETZUNG 2.1): Grundpreis, Freibetrag, Zuschläge (Gewichtsstufe,
+ * weitere Pakete, Überlänge – KONZEPT 9.2), Format-/Verpackungsstaffel mit Live-Vorschau. Beträge netto in EUR; der Warenkorb rechnet sie serverseitig (VecturaCartProcessor).
  */
 export default {
     template: `
@@ -28,6 +28,8 @@ export default {
     <template #header-chips>
         <lv-chip color="c1" icon="regular-euro" :label="money(entity.basePrice)" />
         <lv-chip v-if="entity.freeFrom" color="c3" icon="regular-star" :label="$tc('ld-vectura.tariff.chipFreeFrom', { amount: money(entity.freeFrom) }, 0)" />
+        <lv-chip v-if="entity.oversizeFromMm && entity.oversizePrice" color="c2" icon="regular-crop" :label="$tc('ld-vectura.tariff.chipOversize', { from: mm(entity.oversizeFromMm), amount: money(entity.oversizePrice) }, 0)" />
+        <lv-chip v-if="entity.weightFromKg && entity.weightBasePrice !== null && entity.weightBasePrice !== undefined" color="c4" icon="regular-layer-group" :label="$tc('ld-vectura.tariff.chipWeight', { from: kg(entity.weightFromKg), amount: money(entity.weightBasePrice) }, 0)" />
     </template>
 
     <template #default="{ active }">
@@ -134,6 +136,107 @@ export default {
                     :help-text="$tc('ld-vectura.tariff.helpNotes')"
                     :disabled="!canEdit || undefined"
                 />
+            </mt-card>
+
+            <mt-card position-identifier="lv-tariff-detail-surcharges" :title="$tc('ld-vectura.tariff.surcharges.title')">
+                <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+                    <mt-number-field
+                        v-model="entity.weightFromKg"
+                        name="weightFromKg"
+                        number-type="float"
+                        :digits="2"
+                        :min="0"
+                        :label="$tc('ld-vectura.tariff.surcharges.labelWeightFrom')"
+                        :help-text="$tc('ld-vectura.tariff.surcharges.helpWeightFrom')"
+                        :disabled="!canEdit || undefined"
+                    />
+                    <mt-number-field
+                        v-model="entity.weightBasePrice"
+                        name="weightBasePrice"
+                        number-type="float"
+                        :digits="2"
+                        :min="0"
+                        :label="$tc('ld-vectura.tariff.surcharges.labelWeightBasePrice')"
+                        :help-text="$tc('ld-vectura.tariff.surcharges.helpWeightBasePrice')"
+                        :error="weightError"
+                        :disabled="!canEdit || undefined"
+                    />
+                    <mt-number-field
+                        v-model="entity.perAdditionalPackage"
+                        name="perAdditionalPackage"
+                        number-type="float"
+                        :digits="2"
+                        :min="0"
+                        :label="$tc('ld-vectura.tariff.surcharges.labelPerPackage')"
+                        :help-text="$tc('ld-vectura.tariff.surcharges.helpPerPackage')"
+                        :disabled="!canEdit || undefined"
+                    />
+                    <mt-number-field
+                        v-model="entity.packageMaxWeight"
+                        name="packageMaxWeight"
+                        number-type="float"
+                        :digits="1"
+                        :min="0"
+                        :placeholder="kg(defaultPackageMaxWeight)"
+                        :label="$tc('ld-vectura.tariff.surcharges.labelPackageMaxWeight')"
+                        :help-text="$tc('ld-vectura.tariff.surcharges.helpPackageMaxWeight')"
+                        :hint="$tc('ld-vectura.tariff.surcharges.hintPackageMaxWeight')"
+                        :disabled="!canEdit || undefined"
+                    />
+                    <mt-number-field
+                        v-model="entity.oversizeFromMm"
+                        name="oversizeFromMm"
+                        number-type="int"
+                        :min="0"
+                        :label="$tc('ld-vectura.tariff.surcharges.labelOversizeFrom')"
+                        :help-text="$tc('ld-vectura.tariff.surcharges.helpOversizeFrom')"
+                        :disabled="!canEdit || undefined"
+                    />
+                    <mt-number-field
+                        v-model="entity.oversizePrice"
+                        name="oversizePrice"
+                        number-type="float"
+                        :digits="2"
+                        :min="0"
+                        :label="$tc('ld-vectura.tariff.surcharges.labelOversizePrice')"
+                        :help-text="$tc('ld-vectura.tariff.surcharges.helpOversizePrice')"
+                        :hint="$tc('ld-vectura.tariff.surcharges.hintOversizePrice')"
+                        :error="oversizeError"
+                        :disabled="!canEdit || undefined"
+                    />
+                </sw-container>
+            </mt-card>
+
+            <mt-card position-identifier="lv-tariff-detail-simulator" :title="$tc('ld-vectura.tariff.simulator.title')">
+                <sw-container columns="repeat(auto-fit, minmax(180px, 1fr))" gap="0 30px">
+                    <mt-number-field
+                        v-model="simGoods"
+                        name="simGoods"
+                        number-type="float"
+                        :digits="2"
+                        :min="0"
+                        :label="$tc('ld-vectura.tariff.simulator.labelGoods')"
+                        :help-text="$tc('ld-vectura.tariff.simulator.helpGoods')"
+                    />
+                    <mt-number-field
+                        v-model="simLongest"
+                        name="simLongest"
+                        number-type="int"
+                        :min="0"
+                        :label="$tc('ld-vectura.tariff.simulator.labelLongest')"
+                        :help-text="$tc('ld-vectura.tariff.simulator.helpLongest')"
+                    />
+                    <mt-number-field
+                        v-model="simWeight"
+                        name="simWeight"
+                        number-type="float"
+                        :digits="1"
+                        :min="0"
+                        :label="$tc('ld-vectura.tariff.simulator.labelWeight')"
+                        :help-text="$tc('ld-vectura.tariff.simulator.helpWeight')"
+                    />
+                </sw-container>
+                <p class="lv-tariff-preview" aria-live="polite">{{ simulatorText }}</p>
             </mt-card>
         </template>
 
@@ -247,7 +350,19 @@ export default {
         detailRoute: 'ld.vectura.tariffDetail',
         headline: 'ld-vectura.tariff.newTitle',
         associations: ['zone', 'shippingMethod', 'formatTiers'],
-        defaults: { active: true, basePrice: 0, perAdditionalSource: 0, freeFrom: null, formatScope: 'order' },
+        defaults: {
+            active: true,
+            basePrice: 0,
+            perAdditionalSource: 0,
+            freeFrom: null,
+            formatScope: 'order',
+            oversizeFromMm: null,
+            oversizePrice: null,
+            weightFromKg: null,
+            weightBasePrice: null,
+            perAdditionalPackage: null,
+            packageMaxWeight: null,
+        },
         tabs: ['base', 'tiers'],
         duplicateMessage: 'ld-vectura.tariff.errorDuplicate',
     })],
@@ -257,7 +372,20 @@ export default {
     },
 
     data() {
-        return { previewMm: 1250, zoneError: null, methodError: null, tierErrors: {}, pickedZone: null, pickedMethod: null };
+        return {
+            previewMm: 1250,
+            simGoods: 150,
+            simLongest: 1250,
+            simWeight: 8,
+            zoneError: null,
+            methodError: null,
+            weightError: null,
+            oversizeError: null,
+            tierErrors: {},
+            pickedZone: null,
+            pickedMethod: null,
+            defaultPackageMaxWeight: DEFAULT_PACKAGE_MAX_WEIGHT,
+        };
     },
 
     computed: {
@@ -307,6 +435,38 @@ export default {
             }, 0);
         },
 
+        simulatorText() {
+            if (!this.entity) {
+                return '';
+            }
+            const result = shippingFor(this.entity, {
+                goodsNet: this.simGoods,
+                longestPlateMm: this.simLongest,
+                weightKg: this.simWeight,
+            });
+            const tier = tierFor(this.tiers, Number(this.simLongest) || 0);
+            const packaging = tier?.price ?? 0;
+            const parts = [
+                result.free
+                    ? this.$tc('ld-vectura.tariff.simulator.partFree')
+                    : this.$tc(result.weightTier ? 'ld-vectura.tariff.simulator.partWeightBase' : 'ld-vectura.tariff.simulator.partBase', { amount: this.money(result.base) }, 0),
+            ];
+            if (result.packageSurcharge > 0) {
+                parts.push(this.$tc('ld-vectura.tariff.simulator.partPackages', { count: result.packages - 1, amount: this.money(result.packageSurcharge) }, 0));
+            }
+            if (result.oversize) {
+                parts.push(this.$tc('ld-vectura.tariff.simulator.partOversize', { amount: this.money(result.oversizeSurcharge) }, 0));
+            }
+
+            return this.$tc('ld-vectura.tariff.simulator.result', {
+                packages: result.packages,
+                parts: parts.join(' + '),
+                shipping: this.money(result.shipping),
+                packaging: this.money(packaging),
+                total: this.money(result.shipping + packaging),
+            }, 0);
+        },
+
         tabItems() {
             return [
                 { name: 'base', label: this.$tc('ld-vectura.tariff.tabs.base'), icon: 'regular-euro' },
@@ -320,9 +480,19 @@ export default {
             return formatMoney(value);
         },
 
+        mm(value) {
+            return new Intl.NumberFormat('de-DE').format(Number(value) || 0);
+        },
+
+        kg(value) {
+            return `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(Number(value) || 0)} kg`;
+        },
+
         afterLoad() {
             this.zoneError = null;
             this.methodError = null;
+            this.weightError = null;
+            this.oversizeError = null;
             this.tierErrors = {};
         },
 
@@ -387,15 +557,31 @@ export default {
             this.tierErrors = errors;
             this.entity.basePrice = Math.max(0, Number(this.entity.basePrice) || 0);
             this.entity.freeFrom = Number(this.entity.freeFrom) > 0 ? Number(this.entity.freeFrom) : null;
+
+            // Zuschläge: leer oder 0 = aus; Schwelle und Betrag gehören zusammen
+            const positiveOrNull = (value) => (Number(value) > 0 ? Number(value) : null);
+            const amountOrNull = (value) => (value === null || value === undefined || value === '' ? null : Math.max(0, Number(value) || 0));
+            this.entity.weightFromKg = positiveOrNull(this.entity.weightFromKg);
+            this.entity.weightBasePrice = amountOrNull(this.entity.weightBasePrice);
+            this.entity.perAdditionalPackage = positiveOrNull(this.entity.perAdditionalPackage);
+            this.entity.packageMaxWeight = positiveOrNull(this.entity.packageMaxWeight);
+            this.entity.oversizeFromMm = Number(this.entity.oversizeFromMm) > 0 ? Math.round(Number(this.entity.oversizeFromMm)) : null;
+            this.entity.oversizePrice = positiveOrNull(this.entity.oversizePrice);
+            this.weightError = (this.entity.weightFromKg === null) === (this.entity.weightBasePrice === null)
+                ? null
+                : { detail: this.$tc('ld-vectura.tariff.surcharges.errorWeightPair') };
+            this.oversizeError = (this.entity.oversizeFromMm === null) === (this.entity.oversizePrice === null)
+                ? null
+                : { detail: this.$tc('ld-vectura.tariff.surcharges.errorOversizePair') };
             this.entity.formatScope = 'order';
 
             if (Object.keys(errors).length) {
                 this.activeTab = 'tiers';
-            } else if (this.zoneError || this.methodError) {
+            } else if (this.zoneError || this.methodError || this.weightError || this.oversizeError) {
                 this.activeTab = 'base';
             }
 
-            return !this.zoneError && !this.methodError && !Object.keys(errors).length;
+            return !this.zoneError && !this.methodError && !this.weightError && !this.oversizeError && !Object.keys(errors).length;
         },
     },
 };
