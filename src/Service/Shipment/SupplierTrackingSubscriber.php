@@ -16,6 +16,9 @@ use Shopware\Core\Framework\Uuid\Uuid;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
+ * NICHT AKTIV (Stand 03.12.2026): in services.xml auskommentiert, weil Ordo schon auf LieferLotse hört und zwei
+ * Hörer doppeln würden. Wer hört, entscheidet der Benutzer (Fragenkatalog Frage 7, KONZEPT 9 Punkt 15).
+ *
  * Sendungsnummern von Lieferanten (KONZEPT 9 Punkt 15): hört lose auf das LieferLotse-Event
  * `SupplierMessageReceivedEvent` (LieferLotse ≥ 0.19.0) und schreibt bei `getType() === 'shipment'` die
  * Sendungsnummern in `order_delivery.trackingCodes` der Bestellung.

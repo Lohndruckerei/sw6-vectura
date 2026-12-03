@@ -41,11 +41,13 @@
             <argument type="service" id="Lohndruckerei\Vectura\Service\Sender\SenderResolver"/>
         </service>
 
-        <!-- Sendungsnummern von Lieferanten (KONZEPT 9 Punkt 15): lose auf LieferLotse ≥ 0.19.0 -->
+        <!-- Sendungsnummern von Lieferanten (KONZEPT 9 Punkt 15): bewusst NICHT registriert. Ordo hört schon selbst auf
+             LieferLotse; wer hört, entscheidet der Benutzer noch (Fragenkatalog Frage 7). Zum Einschalten:
         <service id="Lohndruckerei\Vectura\Service\Shipment\SupplierTrackingSubscriber">
             <argument type="service" id="order_delivery.repository"/>
             <argument type="service" id="logger"/>
         </service>
+        -->
 
         <!-- Rechenbausteine (reine PHP-Klassen) und Warenkorb (Fahrplan Schritt 2) -->
         <service id="Lohndruckerei\Vectura\Service\Zone\ZoneMatcher"/>
