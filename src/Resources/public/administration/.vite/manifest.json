@@ -1,10 +1,10 @@
 {
-  "_detail-page-BUw2iGZ0.js": {
-    "file": "assets/detail-page-BUw2iGZ0.js",
+  "_detail-page-D2STNz4O.js": {
+    "file": "assets/detail-page-D2STNz4O.js",
     "name": "detail-page"
   },
   "ld-admin-design/component/chip/index.js": {
-    "file": "assets/index-Ds2GbT44.js",
+    "file": "assets/index-BxetWJEP.js",
     "name": "index",
     "src": "ld-admin-design/component/chip/index.js",
     "isDynamicEntry": true,
@@ -25,7 +25,7 @@
     "isDynamicEntry": true
   },
   "ld-admin-design/component/status/index.js": {
-    "file": "assets/index-BkJLVcCP.js",
+    "file": "assets/index-4_OZlwpY.js",
     "name": "index",
     "src": "ld-admin-design/component/status/index.js",
     "isDynamicEntry": true,
@@ -40,7 +40,7 @@
     "isDynamicEntry": true
   },
   "ld-admin-design/component/transport-chip/index.js": {
-    "file": "assets/index-Cp9L-YnY.js",
+    "file": "assets/index-B8MlXROc.js",
     "name": "index",
     "src": "ld-admin-design/component/transport-chip/index.js",
     "isDynamicEntry": true,
@@ -55,7 +55,7 @@
     "isDynamicEntry": true
   },
   "main.js": {
-    "file": "assets/ld-vectura-C65CO-le.js",
+    "file": "assets/ld-vectura-CZibK-sg.js",
     "name": "ld-vectura",
     "src": "main.js",
     "isEntry": true,
@@ -98,7 +98,7 @@
     "isDynamicEntry": true
   },
   "module/ld-vectura/component/lv-page/index.js": {
-    "file": "assets/index-THyYhm7R.js",
+    "file": "assets/index-DeF3VM1b.js",
     "name": "index",
     "src": "module/ld-vectura/component/lv-page/index.js",
     "isDynamicEntry": true,
@@ -113,17 +113,17 @@
     "isDynamicEntry": true
   },
   "module/ld-vectura/page/lv-carrier-detail/index.js": {
-    "file": "assets/index-BP4uBh6m.js",
+    "file": "assets/index-CJIjfDrc.js",
     "name": "index",
     "src": "module/ld-vectura/page/lv-carrier-detail/index.js",
     "isDynamicEntry": true,
     "imports": [
       "main.js",
-      "_detail-page-BUw2iGZ0.js"
+      "_detail-page-D2STNz4O.js"
     ]
   },
   "module/ld-vectura/page/lv-carrier-list/index.js": {
-    "file": "assets/index-BRFq7eXC.js",
+    "file": "assets/index-DPaZjZjc.js",
     "name": "index",
     "src": "module/ld-vectura/page/lv-carrier-list/index.js",
     "isDynamicEntry": true,
@@ -132,7 +132,7 @@
     ]
   },
   "module/ld-vectura/page/lv-overview/index.js": {
-    "file": "assets/index-BEh3wzM9.js",
+    "file": "assets/index-Cc5PRc73.js",
     "name": "index",
     "src": "module/ld-vectura/page/lv-overview/index.js",
     "isDynamicEntry": true,
@@ -141,17 +141,17 @@
     ]
   },
   "module/ld-vectura/page/lv-source-detail/index.js": {
-    "file": "assets/index-sHa5i6sa.js",
+    "file": "assets/index-DN6e0r0-.js",
     "name": "index",
     "src": "module/ld-vectura/page/lv-source-detail/index.js",
     "isDynamicEntry": true,
     "imports": [
       "main.js",
-      "_detail-page-BUw2iGZ0.js"
+      "_detail-page-D2STNz4O.js"
     ]
   },
   "module/ld-vectura/page/lv-source-list/index.js": {
-    "file": "assets/index-CMs5vLXP.js",
+    "file": "assets/index-B4xMHBYq.js",
     "name": "index",
     "src": "module/ld-vectura/page/lv-source-list/index.js",
     "isDynamicEntry": true,
@@ -160,17 +160,17 @@
     ]
   },
   "module/ld-vectura/page/lv-tariff-detail/index.js": {
-    "file": "assets/index-TFzAGXXl.js",
+    "file": "assets/index-BsmLM_cT.js",
     "name": "index",
     "src": "module/ld-vectura/page/lv-tariff-detail/index.js",
     "isDynamicEntry": true,
     "imports": [
       "main.js",
-      "_detail-page-BUw2iGZ0.js"
+      "_detail-page-D2STNz4O.js"
     ]
   },
   "module/ld-vectura/page/lv-tariff-list/index.js": {
-    "file": "assets/index-DowYyOjJ.js",
+    "file": "assets/index-bt9akNUq.js",
     "name": "index",
     "src": "module/ld-vectura/page/lv-tariff-list/index.js",
     "isDynamicEntry": true,
@@ -179,17 +179,17 @@
     ]
   },
   "module/ld-vectura/page/lv-zone-detail/index.js": {
-    "file": "assets/index-MRCgHWO_.js",
+    "file": "assets/index-BhqqI9NY.js",
     "name": "index",
     "src": "module/ld-vectura/page/lv-zone-detail/index.js",
     "isDynamicEntry": true,
     "imports": [
       "main.js",
-      "_detail-page-BUw2iGZ0.js"
+      "_detail-page-D2STNz4O.js"
     ]
   },
   "module/ld-vectura/page/lv-zone-list/index.js": {
-    "file": "assets/index-Cg33lRqW.js",
+    "file": "assets/index-BxeFDG78.js",
     "name": "index",
     "src": "module/ld-vectura/page/lv-zone-list/index.js",
     "isDynamicEntry": true,
