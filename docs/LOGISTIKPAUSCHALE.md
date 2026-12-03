@@ -360,3 +360,35 @@ Sichtbar kommen getrennt gerechnet hinzu, ohne Anrechnung:
    den Expressanteil als **€ je Position** (24h 15,61 €, 3.3 c) statt €/m² führen. E käme so auf 0,79 (Frage LP-3).
 5. **Im Schnitt** (Gewichtung nach Fallzahlen in 3.3): Mit V3 kommen rund 41 Überlängen-Fälle × 15 € = **615 €** in
    8 Monaten sichtbar herein. Um diesen Betrag sinkt der unsichtbare Bedarf, von 5.296 € auf etwa **4.680 €**.
+
+### 9.1 Nachrechnung mit echten VK aus Mensura (03.12.2026)
+
+Die Netto-VK stammen von Mensura, Stand Testdaten: Wiederverkäufer, Standard-Lieferzeit, über die Store-API gerechnet.
+Für E rechnet die Nachrechnung mit Express 3 AT, weil es 24h für Hartschaum nicht gibt; Lieferanten-Service Eil
+12 €, Expressanteil je Position 6,29 € (LP-3 a).
+
+| Bestellung | Netto-VK (Mensura) | Kosten Lieferant | Überlänge sichtbar | unsichtbar V1–V4 | Deckung | unsichtbar in % vom VK | heute schon im VK (Comdatek-Preisanteil) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A Aluverbund 3 mm, 1 × 1.000 × 700 | 25,24 € | 0,00 € | – | 0,11 € | – | 0,4 % | 0,50 € |
+| B Hartschaum 5 mm, 2 × 1.500 × 1.000 | 83,31 € | 34,85 € | 15,00 € | 25,23 € | 1,15 | 30,3 % | 18,78 € |
+| C Acryl 3 mm, 1 × 1.400 × 1.000 | 93,35 € | 29,72 € | 15,00 € | 20,64 € | 1,20 | 22,1 % | 18,28 € |
+| D Folie mit Druck, 10 m² Rolle | 132,80 € | 5,90 € | – | 4,30 € | 0,73 | 3,2 % | – |
+| E Hartschaum 5 mm, 1 × 1.500 × 1.000, Express 3 AT | 52,16 € | 46,85 € | 15,00 € | 18,91 € | 0,72 | 36,2 % | 9,39 € |
+| F Hartschaum 5 mm, 1 × 800 × 600 | 16,67 € | 5,90 € | – | 1,22 € | 0,21 | 7,3 % | nicht trennbar |
+
+**Neu erkannt:**
+1. **Die heutigen VK enthalten schon einen Logistikanteil.** Er ist bei Comdatek als Preisanteil eingerechnet,
+   bei B 18,78 € (6,26 €/m²) und bei C 18,28 € (13,06 €/m²). V1–V4 **ersetzen** diesen Anteil, sie kommen nicht
+   oben drauf. Der Preis steigt nur um die Differenz: B +6,45 € (+7,7 %), C +2,36 € (+2,5 %), E +9,52 € (+18 %).
+   A, D und F würden günstiger oder bleiben gleich.
+2. **Die Prozentwerte bleiben fast gleich**, weil die angenommenen VK nahe an den echten lagen. Das Urteil aus 9
+   gilt deshalb weiter: Große Platten kommen nahe ans Ziel, kleiner Express und kleine Aufträge liegen einzeln
+   darunter.
+3. **Express:** Der heutige Aufschlag für Express 3 AT liegt bei ≈ 10,50 € (`productionTimeSale`). Rechnete man ihn
+   als Logistik-Erlös an, käme E auf eine Deckung von (33,91 + 10,50) / 46,85 = **0,95**. Mensura rechnet ihn aber
+   bewusst getrennt (Mensura 7.2).
+4. **F** (Mindestpreis greift): Den Logistikanteil kann man dort nicht herausrechnen. Kleine Platten zahlen ihren
+   Anteil über den Mindestpreis.
+
+Alle Werte sind Testdaten. Endgültig gilt das erst mit den echten Gewerbe-Preisen aus dem Sortiment-Import und
+einer neuen Comdatek-Auswertung (Fragenkatalog F1).

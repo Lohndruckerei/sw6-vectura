@@ -57,7 +57,7 @@ Lesender Dienst zum Nachziehen, z. B. nach einem Ausfall.
 public function forOrder(string $orderId, Context $context): array
 ```
 
-Antwort je Sendung: `{ shipmentId, orderDeliveryId, groupKey, key (`shipped` | `cancelled`), lineItems[{ orderLineItemId, quantity }], carrierKey, trackingCodes[], trackingUrls[], occurredAt }`. Dabei ist `key` der letzte Status-Schlüssel (Abschnitt 3) und `occurredAt` sein Zeitpunkt. Hat die Bestellung keine Sendungen, ist die Antwort eine leere Liste.
+Antwort je Sendung: `{ shipmentId, orderDeliveryId, groupKey, key, status, lineItems[{ orderLineItemId, quantity }], carrierKey, trackingCodes[], trackingUrls[], occurredAt }`. Dabei ist `key` der letzte Status-Schlüssel als voller Ereignisname wie in Abschnitt 3 (`ld_vectura.shipment.shipped`; Ordo gleicht damit den Statuskatalog ab), `status` die Kurzform zur Anzeige (`shipped` | `cancelled`) und `occurredAt` der Zeitpunkt (abgestimmt mit Ordo 03.12.2026). Hat die Bestellung keine Sendungen, ist die Antwort eine leere Liste.
 
 ## 3. Ereignisse
 
