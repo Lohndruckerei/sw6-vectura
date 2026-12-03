@@ -392,3 +392,61 @@ Für E rechnet die Nachrechnung mit Express 3 AT, weil es 24h für Hartschaum ni
 
 Alle Werte sind Testdaten. Endgültig gilt das erst mit den echten Gewerbe-Preisen aus dem Sortiment-Import und
 einer neuen Comdatek-Auswertung (Fragenkatalog F1).
+
+### 9.2 Entscheidungen Runde 5 (03.12.2026)
+
+| Frage | Entscheidung | Wirkung |
+|---|---|---|
+| LP-1 Warnschwelle | **15 %** unsichtbarer Anteil am Netto-VK der Position | Mensura warnt in Vorschau und Rechenweg |
+| LP-2 über der Schwelle | **sichtbaren Sperrgutzuschlag erhöhen** (z. B. Überlänge 25 € statt 15 €) | Der unsichtbare Sperrgutanteil Hartschaum 1.200–2.449 mm sinkt auf (36,19 − 25) / 3,11 m² ≈ **3,60 €/m²**. Beispiel B: unsichtbar 4,80 + 10,80 = 15,60 € = 18,7 % vom VK (vorher 30 %) |
+| LP-3 Express | **fester Anteil je Position**: 24h 15,61 €, 48h 6,93 €, Eil 6,29 € | am Optionswert der Lieferzeit in Mensura, getrennt vom `productionTimeSale` |
+| LP-4 Zeitraum | **rollierend 3 Monate** | Vorschlags-API Vectura |
+| LP-5 Verpackung | **sichtbare Staffel um 10–20 % senken**, Rest unsichtbar | erst zusammen mit den Logistikanteilen in Mensura scharf schalten, damit die Erlöse nicht vorher fehlen |
+
+Abgestimmt mit Mensura (03.12.2026), dort ohne Codeänderung:
+- **LP-1:** Die Schwelle steht in `LdMensura.config.logisticsWarnPercent` (Vorgabe 15).
+- **LP-2:** Mensura übernimmt den niedrigeren Sperrgutanteil über die Vorschlagskarte.
+- **LP-3:** Der Expressanteil ist bei Mensura eine Logistikregel `costType = express`, `form = per_position` am
+  Optionswert der Lieferzeit. Die Vorschlags-API von Vectura liefert ihn so: `costType express`,
+  `proposal.form per_position`, `cause.deliveryKey`.
+- **LP-5:** Mensura-Schritt 3 ist umgesetzt, es fehlen nur die Daten.
+
+**Reihenfolge** (Vorschlag Mensura, Entscheidung des Benutzers offen):
+1. Sortiment-Import mit echten VK **ohne** Logistikanteil im Preisanteil. Sonst zählt die Pauschale doppelt, weil sie
+   heute in den Comdatek-Test-VK steckt.
+2. Vectura-Vorschläge in Mensura übernehmen.
+3. LP-5 und LP-2 bei Vectura scharf schalten. Die Tarifänderungen bei Vectura (Überlänge 25 €, Staffel −15 %) kommen gemeinsam
+mit Mensura-Schritt 3 (Logistikanteil) und nicht vorher.
+
+## 10. Versandkosten der internen Produktion – Vorschlag (für den Benutzer, 03.12.2026)
+
+Heute läuft alles über die Versandpauschale von 11,90 €. Der Benutzer fragt, wie man es am besten löst: mit einer
+Pauschale, einem Logistikzuschlag oder mit echten Carrier-Tarifen plus Verpackung. Hier sind drei Varianten mit
+Beispielrechnung.
+
+**Annahmen**, bis eure GLS/DPD-Verträge vorliegen (alle Werte netto):
+- **Paket:** 6,50 € je Paket. Bei DPD kommen 31 % Energie und 3,5 % Emergency hinzu, also × 1,345.
+- **Überlänge:** DPD berechnet ab 120 cm einen NC-Zuschlag von 7,50 €. Bei GLS beginnt die Überlänge ab 150 cm.
+- **Eigene Verpackung:** Karton 1,50 €, Rollenhülse 1,6 m 4,50 €, Plattenkarton mit Kantenschutz bis 1.000 mm 6,00 €.
+- **Packzeit:** 5 Minuten zu 40 €/h, also 3,33 €.
+
+| Beispiel (interne Produktion) | eigene Kosten | A heute: 11,90 € (+ Staffel bei Platten) | B: A + unsichtbarer Logistikanteil | C: echte Tarife + Verpackung + 25 % |
+|---|---:|---:|---:|---:|
+| 1 Folie 3 m² flach im Karton, 2 kg | 8,74 + 4,83 = **13,57 €** | 11,90 € → Deckung 0,88 | 11,90 + 5,06 € unsichtbar → 1,25 | **16,96 €** sichtbar |
+| 2 Banner 3 × 1 m gerollt (Rolle 1,6 m), 4 kg | 18,83 + 7,83 = **26,66 €** | 11,90 € → Deckung **0,45** | 11,90 + 21,43 € unsichtbar → 1,25 | **33,33 €** sichtbar |
+| 3 20 PVC-Schilder 1.000 × 700, 12 kg (2 Pakete) | 17,48 + 9,33 = **26,81 €** | 11,90 + 17,00 € Staffel → Deckung 1,08 | 28,90 + 4,61 € unsichtbar → 1,25 | **33,51 €** sichtbar |
+
+**Vor- und Nachteile:**
+
+| | A Pauschale (heute) | B Pauschale + Logistikanteil | C echte Tarife + Verpackung |
+|---|---|---|---|
+| Kunde sieht | 11,90 €, bei Platten die Staffel | dasselbe | je Bestellung einen anderen Betrag |
+| Deckung | Rollen und kleine Folienaufträge nicht gedeckt | jede Gruppe ≈ 1,25 | immer 1,25 |
+| Aufwand | keiner | Vectura misst die Ist-Kosten, Mensura übernimmt die Vorschläge (wie bei Comdatek) | Carrier-Tarife pflegen, Energiezuschläge monatlich nachziehen |
+| Risiko | Verlust bei langen Rollen | unsichtbarer Anteil über 15 % (dann sichtbar, LP-2) | Kunden vergleichen und brechen ab, die Preise schwanken |
+
+**Empfehlung: B**, also dasselbe Modell wie bei Comdatek.
+- Die Pauschale von 11,90 € und die Staffel bleiben sichtbar.
+- Den Rest holt ein unsichtbarer Logistikanteil je Material. Vectura schlägt ihn aus den echten GLS/DPD-Kosten vor, sobald die Rechnungen erfasst werden.
+- Die echten Carrier-Tarife (C) nutzt Vectura **intern** als EK-Regeln für die Deckung, nicht als Kundenpreis.
+- **Zusatz für lange Rollen** (Beispiel 2, Deckung 0,45): Die Überlänge gilt heute nur für Platten. Rollen über 1.200 mm lösen bei DPD aber genauso den NC-Zuschlag aus. Vorschlag: Der Überlängen-Zuschlag gilt auch für `roll` ab 1.200 mm Rollenbreite, oder der Anteil wird bei Banner unsichtbar über den Logistikanteil geholt.
