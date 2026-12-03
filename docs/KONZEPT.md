@@ -496,15 +496,12 @@ Antworten des Benutzers vom 03.12.2026 (zwei Runden) eingearbeitet; die Regeln d
 14. **Abholung** (offen, wieder aufnehmen): eigene Versandart, nur für Produkte bzw. Materialien aus der internen
     Produktion; nur dort lassen sich Versandkosten vermeiden. Heute Notlösung: Gutschein bei Abholung. Klären:
     Kennzeichen „abholbar“ (Versandquelle intern + Material), Termin, Anzeige im Warenkorb.
-15. ~~Sendungsnummern von Lieferanten~~ → **Vectura** (03.12.2026): hört lose auf
-    `Lohndruckerei\LieferLotse\Event\SupplierMessageReceivedEvent` (`getType() === 'shipment'`: Carrier,
-    Sendungsnummern, Positionen, orderId) aus LieferLotse ≥ 0.19.0, legt die Sendung an, ordnet sie der Sendungsgruppe
-    zu und schreibt `order_delivery.trackingCodes`. Ohne LieferLotse bleibt die manuelle Eingabe.
-    **Überschneidung, Entscheidung des Benutzers offen:** Ordo übernimmt die LieferLotse-Versandmeldungen schon
-    (Ordo main 5a27bc5: Position „versendet“, Sendungsnummern in Ordo). Vorschlag von Ordo: Ordo bleibt einziger
-    Hörer auf LieferLotse und ruft `Lohndruckerei\Vectura\Service\ShipmentService::registerExternal(orderId,
-    lineItems, carrierKey, trackingCodes, source = supplier)`; Vectura legt die Sendung an, schreibt
-    `order_delivery.trackingCodes` und löst `shipped` aus. Bis zur Entscheidung baut Vectura keinen eigenen Hörer.
+15. ~~Sendungsnummern von Lieferanten~~ → **Vectura** verwaltet die Sendung (03.12.2026), der Weg läuft über Ordo
+    (siehe unten). Ohne Ordo bleibt die manuelle Eingabe.
+    **Entschieden 7a (03.12.2026, Ordo KONZEPT E27):** Ordo bleibt einziger Hörer auf LieferLotse und ruft
+    `ShipmentService::registerExternal`; Vectura hört **nicht** selbst auf LieferLotse, legt die Sendung an, schreibt
+    `order_delivery.trackingCodes` und löst `shipped` mit `origin = supplier_message` aus. Vertrag:
+    [contract/sendungen.md](contract/sendungen.md).
 16. **Status je Position** (Idee des Benutzers, Vorschlag kommt von Ordo): „Versand: Verpackung (nur intern),
     Versendet → Sendungsnummer … per Event oder manuell änderbar, für Kunde (Partnerportal) und Mitarbeiter sichtbar.“
     Ordo-Statusmodell: Ordo KONZEPT E25 (main 983fd63) – fester technischer Status plus frei pflegbarer „Stand“ mit
