@@ -41,12 +41,19 @@
             <argument type="service" id="Lohndruckerei\Vectura\Service\Sender\SenderResolver"/>
         </service>
 
+        <!-- Sendungsnummern von Lieferanten (KONZEPT 9 Punkt 15): lose auf LieferLotse ≥ 0.19.0 -->
+        <service id="Lohndruckerei\Vectura\Service\Shipment\SupplierTrackingSubscriber">
+            <argument type="service" id="order_delivery.repository"/>
+            <argument type="service" id="logger"/>
+        </service>
+
         <!-- Rechenbausteine (reine PHP-Klassen) und Warenkorb (Fahrplan Schritt 2) -->
         <service id="Lohndruckerei\Vectura\Service\Zone\ZoneMatcher"/>
         <service id="Lohndruckerei\Vectura\Service\Price\TariffCalculator"/>
         <service id="Lohndruckerei\Vectura\Service\Cart\ShippingDataLoader">
             <argument type="service" id="ld_vectura_zone.repository"/>
             <argument type="service" id="ld_vectura_tariff.repository"/>
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
         </service>
         <service id="Lohndruckerei\Vectura\Service\Cart\VecturaCartProcessor">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Cart\ShippingDataLoader"/>

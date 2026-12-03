@@ -28,6 +28,41 @@ export function tierFor(tiers, longestMm) {
     return best;
 }
 
+export const DEFAULT_PACKAGE_MAX_WEIGHT = 31.5;
+
+/**
+ * Versand je Sendungsgruppe wie TariffCalculator in PHP (nur Vorschau, der Warenkorb rechnet serverseitig):
+ * Grundpreis bzw. Gewichtsstufe + Zuschlag je weiterem Paket + Überlänge (nie versandfrei).
+ */
+export function shippingFor(tariff, { goodsNet = 0, longestPlateMm = 0, weightKg = 0 } = {}) {
+    const num = (value) => (value === null || value === undefined || value === '' ? null : Number(value));
+    const weight = Math.max(0, Number(weightKg) || 0);
+    const longest = Math.max(0, Number(longestPlateMm) || 0);
+    const maxWeight = num(tariff.packageMaxWeight) > 0 ? num(tariff.packageMaxWeight) : DEFAULT_PACKAGE_MAX_WEIGHT;
+    const packages = weight > 0 ? Math.max(1, Math.ceil(Math.round((weight / maxWeight) * 1e6) / 1e6)) : 1;
+    const freeFrom = num(tariff.freeFrom);
+    const free = freeFrom !== null && freeFrom > 0 && Number(goodsNet) >= freeFrom;
+    const weightFrom = num(tariff.weightFromKg);
+    const weightTier = weightFrom !== null && weightFrom > 0 && num(tariff.weightBasePrice) !== null && weight >= weightFrom;
+    const oversizeFrom = num(tariff.oversizeFromMm);
+    const oversize = oversizeFrom !== null && oversizeFrom > 0 && num(tariff.oversizePrice) > 0 && longest >= oversizeFrom;
+
+    const base = free ? 0 : Math.max(0, weightTier ? num(tariff.weightBasePrice) : Number(tariff.basePrice) || 0);
+    const packageSurcharge = free ? 0 : Math.max(0, num(tariff.perAdditionalPackage) || 0) * (packages - 1);
+    const oversizeSurcharge = oversize ? num(tariff.oversizePrice) : 0;
+
+    return {
+        free,
+        weightTier,
+        packages,
+        base,
+        packageSurcharge,
+        oversize,
+        oversizeSurcharge,
+        shipping: Math.round((base + packageSurcharge + oversizeSurcharge) * 100) / 100,
+    };
+}
+
 export function tariffState(tariff) {
     if (!tariff.active) {
         return { state: 'off', key: 'lv-design.states.off' };

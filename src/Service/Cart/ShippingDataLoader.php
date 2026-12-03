@@ -12,14 +12,19 @@ use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
+use Shopware\Core\System\SystemConfig\SystemConfigService;
 
 /**
  * Lädt aktive Zonen und Tarife einmal je Warenkorbberechnung und übersetzt sie in die einfachen Eingabeobjekte der
- * Rechenbausteine.
+ * Rechenbausteine. Liest dazu die Listen „Plattenkalkulationen“ und „Plattenmaterialien“ aus der Konfiguration.
  */
 class ShippingDataLoader
 {
     public const DATA_KEY = 'lv-vectura-shipping-data';
+
+    public const CONFIG_PLATE_CALCULATIONS = 'LdVectura.config.plateCalculations';
+
+    public const CONFIG_PLATE_MATERIALS = 'LdVectura.config.plateMaterials';
 
     /**
      * @param EntityRepository<ZoneCollection> $zoneRepository
@@ -28,10 +33,11 @@ class ShippingDataLoader
     public function __construct(
         private readonly EntityRepository $zoneRepository,
         private readonly EntityRepository $tariffRepository,
+        private readonly SystemConfigService $systemConfig,
     ) {
     }
 
-    public function load(Context $context): ShippingData
+    public function load(Context $context, ?string $salesChannelId = null): ShippingData
     {
         $zoneCriteria = (new Criteria())
             ->addFilter(new EqualsFilter('active', true))
@@ -66,9 +72,20 @@ class ShippingDataLoader
                 $tariff->getBasePrice(),
                 $tariff->getFreeFrom(),
                 $tiers,
+                $tariff->getOversizeFromMm(),
+                (float) ($tariff->getOversizePrice() ?? 0.0),
+                $tariff->getWeightFromKg(),
+                $tariff->getWeightBasePrice(),
+                (float) ($tariff->getPerAdditionalPackage() ?? 0.0),
+                $tariff->getPackageMaxWeight(),
             );
         }
 
-        return new ShippingData($zones, $tariffs);
+        $plates = PlateClassifier::fromConfig(
+            $this->systemConfig->get(self::CONFIG_PLATE_CALCULATIONS, $salesChannelId),
+            $this->systemConfig->get(self::CONFIG_PLATE_MATERIALS, $salesChannelId),
+        );
+
+        return new ShippingData($zones, $tariffs, $plates);
     }
 }

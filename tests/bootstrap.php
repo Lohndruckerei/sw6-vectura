@@ -7,8 +7,9 @@ declare(strict_types=1);
  * (PHPUnit, Shopware-Klassen) und ergänzt die Namensräume des Plugins.
  *
  * Aufruf im Container: cd custom/plugins/LdVectura && ../../../vendor/bin/phpunit
+ * Aus einer Kopie außerhalb von custom/plugins (z. B. Worktree): SHOPWARE_ROOT=/var/www/html php …/tests/run.php
  */
-$root = dirname(__DIR__, 4);
+$root = getenv('SHOPWARE_ROOT') ?: dirname(__DIR__, 4);
 require $root . '/vendor/autoload.php';
 
 spl_autoload_register(static function (string $class): void {
