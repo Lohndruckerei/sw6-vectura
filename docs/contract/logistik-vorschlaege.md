@@ -33,7 +33,7 @@ ignorieren. Felder kommen nur dazu, bestehende ändern ihre Bedeutung nie; bei e
   "generatedAt": "2026-12-04T09:30:00+01:00",
   "targetMargin": 25,
   "corridor": { "min": 1.2, "max": 1.3 },
-  "expressDeliveryKeys": ["at-0", "at-1", "at-2"],
+  "expressDeliveryKeys": ["at-0", "at-05", "at-1", "at-2", "express"],
   "summary": { "costs": 100.0, "revenue": 90.0, "coverage": 0.9, "actualCostShare": 0.82, "cases": 40,
                "unassignedCosts": 3.0, "unassignedRevenue": 0.0, "otherCosts": 1.0 },
   "suggestions": [
@@ -158,18 +158,21 @@ Je Bestellung werden die Kosten auf die Positionen mit Mensura-Payload verteilt:
 
 Positionen ohne Mensura-Payload zählen nicht; ihr Anteil geht in `summary` als nicht zugeordnet ein.
 
-## 4. Express (Entscheidung und Vorschlag)
+## 4. Express (entschieden)
 
-- **Entschieden (Benutzer, 04.12.2026):** `at-0`, `at-1` und `at-2` zählen als Express.
-- **Vorschlag Vectura, zur Entscheidung:**
-  - **`express` zählt ebenfalls.** Er hängt an allen 13 Kalkulationen `cd-*` und an `folie`, hat 3 Arbeitstage und
-    entspricht dem Comdatek-Service „Eilproduktion (3 AT)“, den Comdatek berechnet (LP-3: Eil 6,29 € je Position).
-    Zählt er nicht, fallen diese Service-Kosten aus der Express-Deckung heraus und landen ohne Verursacher in `other`.
-  - **`at-05` zählt ebenfalls** (0,5 Arbeitstage, heute nur an `folie-druck-muster`): Er ist schneller als `at-1` und
-    fehlt in der Entscheidung nur, weil es ihn bisher nur an einer Kalkulation gibt.
-  - `at-3` und langsamer zählen nicht (Standard bzw. ohne Lieferanten-Service).
-- Umsetzung: Konfiguration `LdVectura.config.logisticsExpressKeys` (Liste), Vorgabe `at-0, at-1, at-2`; mit Zustimmung
-  zum Vorschlag `at-0, at-05, at-1, at-2, express`. Die Antwort meldet die aktive Liste in `expressDeliveryKeys`.
+**Entschieden (Benutzer, 04.12.2026):** Als Express zählen `at-0`, `at-05`, `at-1`, `at-2` und `express`.
+
+| Schlüssel | Arbeitstage | Kalkulationen (Stand LD-DEV, 04.12.2026) |
+|---|---:|---|
+| `at-0` | 0 | Etiketten (Bogen), Folien, Poster, Rollup |
+| `at-05` | 0,5 | `folie-druck-muster` |
+| `at-1`, `at-2` | 1, 2 | interne Kalkulationen |
+| `express` | 3 | alle `cd-*` und `folie`: Comdatek-Service „Eilproduktion (3 AT)“, den Comdatek berechnet (LP-3) |
+
+`at-3` und langsamer sowie `standard` zählen nicht. Konfiguration `LdVectura.config.logisticsExpressKeys` (Liste),
+Vorgabe `at-0, at-05, at-1, at-2, express`. Die Antwort meldet die aktive Liste in `expressDeliveryKeys`. Express-Kosten
+eines Auftrags ohne Position mit Express-Lieferzeit stehen in `summary.unassignedCosts`, Erlöse einer Express-Regel an
+einer anderen Lieferzeit in `summary.unassignedRevenue`.
 
 ## 5. Kosten-Tabelle und Erfassung
 
@@ -203,4 +206,4 @@ Material-Schlüssel und Comdatek-Service → Lieferzeit-Schlüssel steht in der 
 1. Antwortform gegen INTEGRATION §7.2 und die Ergänzungen (2.1, 2.2).
 2. Formen und Werte (2.3), besonders `bulky` mit Rampe auch für ≥ 2.450 mm und `express` als `per_position`.
 3. Lesen der Erlöse aus `ld_mensura_order_line_item_logistics` (Kostenart + Schlüssel der Zeile, nur `lines[].amount`).
-4. Vorschlag zu Express-Schlüsseln (Abschnitt 4), Entscheidung beim Benutzer.
+4. Express-Schlüssel (Abschnitt 4, vom Benutzer entschieden): Mensura legt Express-Regeln an genau diesen Lieferzeiten an.

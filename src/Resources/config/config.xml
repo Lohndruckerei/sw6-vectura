@@ -138,9 +138,9 @@
             <name>logisticsExpressKeys</name>
             <label>Delivery times that count as express</label>
             <label lang="de-DE">Lieferzeiten, die als Express zählen</label>
-            <defaultValue>at-0, at-1, at-2</defaultValue>
-            <helpText>Technical names of the Mensura delivery time values whose positions carry the express costs of the supplier; separated by comma. Example: at-0, at-1, at-2, express – express is the 3-day rush production of the cd-* calculations.</helpText>
-            <helpText lang="de-DE">Technische Namen der Mensura-Lieferzeiten, deren Positionen die Express-Kosten des Lieferanten tragen; durch Komma getrennt. Beispiel: at-0, at-1, at-2, express – express ist die Eilproduktion (3 Arbeitstage) der cd-*-Kalkulationen.</helpText>
+            <defaultValue>at-0, at-05, at-1, at-2, express</defaultValue>
+            <helpText>Technical names of the Mensura delivery time values whose positions carry the express costs of the supplier; separated by comma. Example: at-0, at-05, at-1, at-2, express – express is the 3-day rush production of the cd-* calculations.</helpText>
+            <helpText lang="de-DE">Technische Namen der Mensura-Lieferzeiten, deren Positionen die Express-Kosten des Lieferanten tragen; durch Komma getrennt. Beispiel: at-0, at-05, at-1, at-2, express – express ist die Eilproduktion (3 Arbeitstage) der cd-*-Kalkulationen.</helpText>
         </input-field>
     </card>
 </config>

@@ -183,14 +183,15 @@ final class LogisticsSuggestionTest extends TestCase
         self::assertSame(9.0, $result['summary']['unassignedCosts']);
 
         // Erlös einer Express-Regel an einer Lieferzeit außerhalb der Liste: nicht zugeordnet, aber ausgewiesen
-        $positions[0]['deliveryKey'] = 'express';
-        $positions[0]['lines'] = [['costType' => 'express', 'amount' => 5.0, 'form' => 'per_sqm', 'value' => 5.0, 'deliveryKey' => 'express']];
+        $positions[0]['deliveryKey'] = 'at-3';
+        $positions[0]['lines'] = [['costType' => 'express', 'amount' => 5.0, 'form' => 'per_sqm', 'value' => 5.0, 'deliveryKey' => 'at-3']];
         $result = (new LogisticsAggregator(new LogisticsConfig()))->aggregate($positions, []);
         self::assertSame(5.0, $result['summary']['unassignedRevenue']);
         unset($positions[0]['lines']);
 
-        // mit „express“ in der Liste zählt die Lieferzeit express (Vorschlag Vertrag Abschnitt 4)
-        $config = new LogisticsConfig(expressKeys: ['at-0', 'at-05', 'at-1', 'at-2', 'express']);
+        // Vorgabe (Entscheidung 04.12.2026): auch die Lieferzeit express (cd-*, folie) zählt
+        $config = new LogisticsConfig();
+        self::assertSame(['at-0', 'at-05', 'at-1', 'at-2', 'express'], $config->expressKeys);
         $positions[0]['deliveryKey'] = 'express';
         $result = (new LogisticsAggregator($config))->aggregate($positions, [['order' => 'A', 'costType' => 'express', 'amount' => 9.0, 'rank' => 2]]);
         self::assertSame(0.0, $result['summary']['unassignedCosts']);

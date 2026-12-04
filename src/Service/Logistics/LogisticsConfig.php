@@ -11,7 +11,8 @@ namespace Lohndruckerei\Vectura\Service\Logistics;
  */
 final class LogisticsConfig
 {
-    public const DEFAULT_EXPRESS_KEYS = ['at-0', 'at-1', 'at-2'];
+    /** Entscheidung des Benutzers vom 04.12.2026 (Vertrag Abschnitt 4) */
+    public const DEFAULT_EXPRESS_KEYS = ['at-0', 'at-05', 'at-1', 'at-2', 'express'];
 
     /** Mengenschwelle für `quantity` (m² je Position) */
     public const QUANTITY_THRESHOLD_SQM = 10.0;
