@@ -14,12 +14,13 @@ final class LogisticsConfig
     /** Entscheidung des Benutzers vom 04.12.2026 (Vertrag Abschnitt 4) */
     public const DEFAULT_EXPRESS_KEYS = ['at-0', 'at-05', 'at-1', 'at-2', 'express'];
 
-    /** Mengenschwelle für `quantity` (m² je Position) */
-    public const QUANTITY_THRESHOLD_SQM = 10.0;
+    /** Mengenschwelle für `quantity`: Rampe über die abgerechnete Fläche je Position (m², Mensura `total_area`) */
+    public const THRESHOLD_BASIS = 'total_area';
+    public const QUANTITY_THRESHOLD_FROM = 10.0;
+    public const QUANTITY_THRESHOLD_TO = 15.0;
 
-    /** Längenbereiche für `bulky` (mm, längste Seite), `null` = offen */
-    public const BULKY_BANDS = [[0, 1199], [1200, 2449], [2450, null]];
-
+    /** `bulky`: ein Vorschlag je Material ab 1.200 mm, Rampe über die längste Seite (mm) */
+    public const BULKY_FROM = 1200;
     public const RAMP_FROM = 1000;
     public const RAMP_TO = 1400;
 
@@ -78,6 +79,27 @@ final class LogisticsConfig
     public function coverageMax(): float
     {
         return round(1 + $this->corridorMax / 100, 4);
+    }
+
+    /**
+     * Faktor der Rampe über die längste Seite wie in Mensura (0 bis RAMP_FROM, linear bis 1 bei RAMP_TO).
+     */
+    public static function rampFactor(?int $longestSide): float
+    {
+        return $longestSide === null ? 0.0 : self::clamp(($longestSide - self::RAMP_FROM) / (self::RAMP_TO - self::RAMP_FROM));
+    }
+
+    /**
+     * Faktor der Mengenschwelle wie in Mensura (0 bis 10 m², linear bis 1 bei 15 m²).
+     */
+    public static function thresholdFactor(float $sqm): float
+    {
+        return self::clamp(($sqm - self::QUANTITY_THRESHOLD_FROM) / (self::QUANTITY_THRESHOLD_TO - self::QUANTITY_THRESHOLD_FROM));
+    }
+
+    private static function clamp(float $value): float
+    {
+        return max(0.0, min(1.0, $value));
     }
 
     public function isExpress(?string $deliveryKey): bool

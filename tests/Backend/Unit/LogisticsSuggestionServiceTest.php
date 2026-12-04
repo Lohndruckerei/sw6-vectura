@@ -84,6 +84,9 @@ final class LogisticsSuggestionServiceTest extends TestCase
         // ohne longestSide: längere Seite des Formats
         self::assertSame(1500.0, $position['longestSide']);
         self::assertSame(4.5, $position['sqm']);
+        // abgerechnete Fläche hat Vorrang (wie Mensura bei per_sqm)
+        $billed = LogisticsDataLoader::payloadPosition('o1', '2026-10-01', 'p1', ['area' => ['total' => 4.5, 'billed' => 5.0]] + $mensura, [], []);
+        self::assertSame(5.0, $billed['sqm']);
         self::assertSame(['s1'], $position['shipmentIds']);
 
         $position = LogisticsDataLoader::payloadPosition('o1', '2026-10-01', 'p1', ['longestSide' => 900] + $mensura, [], []);

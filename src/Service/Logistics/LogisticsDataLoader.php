@@ -174,7 +174,8 @@ class LogisticsDataLoader
             'calculationKey' => \is_string($mensura['calculation'] ?? null) ? $mensura['calculation'] : null,
             'deliveryKey' => \is_string($mensura['delivery'] ?? null) ? $mensura['delivery'] : null,
             'longestSide' => is_numeric($longest) ? (float) $longest : null,
-            'sqm' => is_numeric($mensura['area']['total'] ?? null) ? (float) $mensura['area']['total'] : 0.0,
+            // abgerechnete Fläche wie Mensura bei per_sqm und total_area, sonst Gesamtfläche
+            'sqm' => is_numeric($mensura['area']['billed'] ?? null) ? (float) $mensura['area']['billed'] : (is_numeric($mensura['area']['total'] ?? null) ? (float) $mensura['area']['total'] : 0.0),
             'count' => 1,
             'shipmentIds' => $shipmentIds,
             'lines' => $lines,

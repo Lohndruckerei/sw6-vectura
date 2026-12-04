@@ -137,16 +137,18 @@ final class SuggestionBuilder
             return null;
         }
 
-        $ramp = $entry['costType'] === 'bulky' && ($entry['cause']['lengthFrom'] ?? 0) >= 1200;
+        $ramp = $entry['costType'] === 'bulky';
+        $threshold = $entry['costType'] === 'quantity';
 
         return [
             'form' => $perPosition ? 'per_position' : 'per_sqm',
             'value' => round($costs * $this->config->targetCoverage() / $basis, 2),
             'rampFrom' => $ramp ? LogisticsConfig::RAMP_FROM : null,
             'rampTo' => $ramp ? LogisticsConfig::RAMP_TO : null,
-            'thresholdBasis' => $entry['cause']['thresholdBasis'] ?? null,
-            'thresholdFrom' => $entry['cause']['thresholdFrom'] ?? null,
-            'thresholdTo' => null,
+            // Mensura wendet die Schwelle nur mit thresholdTo > thresholdFrom an: immer beide
+            'thresholdBasis' => $threshold ? LogisticsConfig::THRESHOLD_BASIS : null,
+            'thresholdFrom' => $threshold ? LogisticsConfig::QUANTITY_THRESHOLD_FROM : null,
+            'thresholdTo' => $threshold ? LogisticsConfig::QUANTITY_THRESHOLD_TO : null,
             'minimumAmount' => null,
             'minimumScope' => null,
         ];

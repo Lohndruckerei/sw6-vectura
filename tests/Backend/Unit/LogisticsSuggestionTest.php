@@ -69,11 +69,11 @@ final class LogisticsSuggestionTest extends TestCase
         self::assertSame(4.5, round($causes['test-schaum-base']['costsByOrder']['A'], 2));
         self::assertSame(1.5, round($causes['test-folie-base']['costsByOrder']['A'], 2));
         // Sperrgut nur an der längsten Position, Express nur an der Position mit Express-Lieferzeit
-        self::assertSame(20.0, $causes['test-schaum-bulky-1200-2449']['costsByOrder']['A']);
+        self::assertSame(20.0, $causes['test-schaum-bulky']['costsByOrder']['A']);
         self::assertSame(10.0, $causes['express-at-1']['costsByOrder']['A']);
-        self::assertSame(15.0, $causes['test-schaum-bulky-1200-2449']['revenue']);
-        // die Folie (800 mm) gehört zum Bereich unter 1.200 mm, ohne Kosten
-        self::assertSame([], $causes['test-folie-bulky-0-1199']['costsByOrder']);
+        self::assertSame(15.0, $causes['test-schaum-bulky']['revenue']);
+        // die Folie (800 mm) liegt vor der Rampe (ab 1.000 mm): kein Sperrgut-Verursacher
+        self::assertFalse(isset($causes['test-folie-bulky']));
 
         self::assertSame(37.0, $result['summary']['costs']);
         self::assertSame(1.0, $result['summary']['otherCosts']);
@@ -89,7 +89,7 @@ final class LogisticsSuggestionTest extends TestCase
         $previous = $aggregator->aggregate(self::positions('V', '2026-07-01'), self::costs('V'));
         $result = (new SuggestionBuilder($config))->build($period, $previous);
 
-        $bulky = self::find($result['suggestions'], 'test-schaum-bulky-1200-2449');
+        $bulky = self::find($result['suggestions'], 'test-schaum-bulky');
         self::assertSame(20.0, $bulky['costs']);
         self::assertSame(0.75, $bulky['coverage']);
         self::assertSame(1.25, $bulky['targetCoverage']);
@@ -103,7 +103,8 @@ final class LogisticsSuggestionTest extends TestCase
         self::assertSame(['few_cases', 'step_limit_exceeded'], $bulky['warnings']);
         self::assertSame(['test-schaum'], $bulky['cause']['materialKeys']);
         self::assertSame(1200, $bulky['cause']['lengthFrom']);
-        self::assertSame(2449, $bulky['cause']['lengthTo']);
+        self::assertNull($bulky['cause']['lengthTo']);
+        self::assertNull($bulky['proposal']['thresholdBasis']);
 
         $express = self::find($result['suggestions'], 'express-at-1');
         self::assertSame('per_position', $express['proposal']['form']);
@@ -114,10 +115,10 @@ final class LogisticsSuggestionTest extends TestCase
         self::assertSame([], $express['cause']['materialKeys']);
         self::assertSame('at-1', $express['cause']['deliveryKey']);
 
-        // Folie unter 1.200 mm ohne Kosten und ohne Erlös: kein Vorschlag
-        self::assertSame([], array_values(array_filter($result['suggestions'], static fn (array $s): bool => $s['id'] === 'test-folie-bulky-0-1199')));
+        // Folie vor der Rampe: kein Sperrgut-Vorschlag
+        self::assertSame([], array_values(array_filter($result['suggestions'], static fn (array $s): bool => $s['id'] === 'test-folie-bulky')));
         // höchste Kosten zuerst
-        self::assertSame('test-schaum-bulky-1200-2449', $result['suggestions'][0]['id']);
+        self::assertSame('test-schaum-bulky', $result['suggestions'][0]['id']);
         self::assertSame(1.0, $result['summary']['actualCostShare']);
     }
 
@@ -127,7 +128,7 @@ final class LogisticsSuggestionTest extends TestCase
         $period = (new LogisticsAggregator($config))->aggregate(self::positions(), self::costs());
         $result = (new SuggestionBuilder($config))->build($period, ['causes' => [], 'summary' => []]);
 
-        $bulky = self::find($result['suggestions'], 'test-schaum-bulky-1200-2449');
+        $bulky = self::find($result['suggestions'], 'test-schaum-bulky');
         self::assertFalse($bulky['stable']);
         self::assertNull($bulky['previousCoverage']);
     }
@@ -168,7 +169,7 @@ final class LogisticsSuggestionTest extends TestCase
         $period = (new LogisticsAggregator($config))->aggregate(self::positions(), $costs);
         $result = (new SuggestionBuilder($config))->build($period, ['causes' => [], 'summary' => []]);
 
-        $bulky = self::find($result['suggestions'], 'test-schaum-bulky-1200-2449');
+        $bulky = self::find($result['suggestions'], 'test-schaum-bulky');
         self::assertTrue(\in_array('unmapped_key', $bulky['warnings'], true));
         self::assertTrue(\in_array('estimated_costs', $bulky['warnings'], true));
         self::assertSame(0.0, $bulky['actualCostShare']);
@@ -212,10 +213,73 @@ final class LogisticsSuggestionTest extends TestCase
         $express = self::find($result['suggestions'], 'express-at-1');
         self::assertSame(6.25, $express['proposal']['value']);
         self::assertSame(3, $express['basis']['positions']);
-        $bulky = self::find($result['suggestions'], 'test-platte-bulky-2450-max');
+        $bulky = self::find($result['suggestions'], 'test-platte-bulky');
         self::assertSame(2.5, $bulky['proposal']['value']);
         self::assertSame(1000, $bulky['proposal']['rampFrom']);
         self::assertNull($bulky['cause']['lengthTo']);
+    }
+
+    public function testOneBulkyPerMaterialWithRampBasis(): void
+    {
+        // drei Längen desselben Materials: ein Vorschlag; wirksame Fläche = Fläche × Rampenfaktor (1.000 → 1.400 mm)
+        $positions = [
+            ['order' => 'A', 'date' => '2026-10-01', 'id' => 'A1', 'materialKey' => 'test-platte', 'longestSide' => 1200, 'sqm' => 2.0],
+            ['order' => 'B', 'date' => '2026-10-01', 'id' => 'B1', 'materialKey' => 'test-platte', 'longestSide' => 3000, 'sqm' => 4.0],
+            ['order' => 'C', 'date' => '2026-10-01', 'id' => 'C1', 'materialKey' => 'test-platte', 'longestSide' => 900, 'sqm' => 1.0],
+        ];
+        $costs = [
+            ['order' => 'A', 'costType' => 'bulky', 'amount' => 6.0, 'rank' => 2],
+            ['order' => 'B', 'costType' => 'bulky', 'amount' => 14.0, 'rank' => 2],
+        ];
+        $config = new LogisticsConfig();
+        $result = (new SuggestionBuilder($config))->build((new LogisticsAggregator($config))->aggregate($positions, $costs), ['causes' => [], 'summary' => []]);
+
+        $bulky = array_values(array_filter($result['suggestions'], static fn (array $s): bool => $s['costType'] === 'bulky'));
+        self::assertSame(1, \count($bulky));
+        self::assertSame('test-platte-bulky', $bulky[0]['id']);
+        // 2 m² × 0,5 + 4 m² × 1 = 5 m²; 20 € × 1,25 ÷ 5 = 5,00 €/m²
+        self::assertSame(5.0, $bulky[0]['basis']['sqm']);
+        self::assertSame(5.0, $bulky[0]['proposal']['value']);
+        self::assertSame(2, $bulky[0]['cases']);
+        self::assertSame(1200, $bulky[0]['cause']['lengthFrom']);
+    }
+
+    public function testQuantityThresholdRamp(): void
+    {
+        // Mengenschwelle 10 → 15 m²: 12 m² zählen mit Faktor 0,4, 20 m² voll, 5 m² nicht
+        $positions = [
+            ['order' => 'A', 'date' => '2026-10-01', 'id' => 'A1', 'materialKey' => 'test-papier', 'longestSide' => 500, 'sqm' => 12.0],
+            ['order' => 'B', 'date' => '2026-10-01', 'id' => 'B1', 'materialKey' => 'test-papier', 'longestSide' => 500, 'sqm' => 20.0],
+            ['order' => 'C', 'date' => '2026-10-01', 'id' => 'C1', 'materialKey' => 'test-papier', 'longestSide' => 500, 'sqm' => 5.0],
+        ];
+        $costs = [['order' => 'B', 'costType' => 'quantity', 'amount' => 24.8, 'rank' => 2]];
+        $config = new LogisticsConfig();
+        $result = (new SuggestionBuilder($config))->build((new LogisticsAggregator($config))->aggregate($positions, $costs), ['causes' => [], 'summary' => []]);
+
+        $quantity = self::find($result['suggestions'], 'test-papier-quantity');
+        self::assertSame(24.8, $quantity['basis']['sqm']);
+        self::assertSame(1.25, $quantity['proposal']['value']);
+        self::assertSame('total_area', $quantity['proposal']['thresholdBasis']);
+        self::assertSame(10.0, $quantity['proposal']['thresholdFrom']);
+        self::assertSame(15.0, $quantity['proposal']['thresholdTo']);
+        self::assertSame('total_area', $quantity['cause']['thresholdBasis']);
+        self::assertNull($quantity['proposal']['rampFrom']);
+    }
+
+    public function testRevenueOfCalculationRuleCountsForMaterial(): void
+    {
+        // Regel an der Kalkulation: Zeile trägt nur calculationKey, gezählt wird für das Material der Position
+        $positions = [['order' => 'A', 'date' => '2026-10-01', 'id' => 'A1', 'materialKey' => 'test-platte', 'calculationKey' => 'test-kalk',
+            'longestSide' => 500, 'sqm' => 2.0, 'lines' => [['costType' => 'base', 'calculationKey' => 'test-kalk', 'form' => 'per_sqm', 'value' => 1.5, 'amount' => 3.0]]]];
+        $costs = [['order' => 'A', 'costType' => 'base', 'amount' => 2.0, 'rank' => 2]];
+        $config = new LogisticsConfig();
+        $result = (new SuggestionBuilder($config))->build((new LogisticsAggregator($config))->aggregate($positions, $costs), ['causes' => [], 'summary' => []]);
+
+        $base = self::find($result['suggestions'], 'test-platte-base');
+        self::assertSame(3.0, $base['revenue']);
+        self::assertSame(1.5, $base['coverage']);
+        self::assertSame(['form' => 'per_sqm', 'value' => 1.5], $base['current']);
+        self::assertSame(0.0, $result['summary']['unassignedRevenue']);
     }
 
     public function testConfigFromPluginSettings(): void

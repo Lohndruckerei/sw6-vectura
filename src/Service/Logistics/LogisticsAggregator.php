@@ -10,7 +10,10 @@ namespace Lohndruckerei\Vectura\Service\Logistics;
  *
  * Position (Bestellposition mit Mensura-Payload oder ein importierter Altauftrag):
  * `{ order, date, id, materialKey, calculationKey, deliveryKey, longestSide, sqm, count, shipmentIds, lines }`,
- * `lines` = Mensura-Logistikzeilen `{ costType, amount, form, value, deliveryKey? }`.
+ * `lines` = Mensura-Logistikzeilen `{ costType, amount, form, value, deliveryKey? }`; zugeordnet über die Position, nicht
+ * über die Schlüssel der Zeile (eine Regel an der Kalkulation trägt nur `calculationKey`). `sqm` = abgerechnete Fläche.
+ * Bezugsgröße je Verursacher = wirksame Fläche wie in Mensura: bei `bulky` × Rampenfaktor, bei `quantity` ×
+ * Schwellenfaktor.
  * Kosten: `{ order, costType, amount, rank, shipmentId? }`. Je Auftrag und Kostenart zählt nur der höchste Rang
  * (kleinste Zahl); mehrere Einträge desselben Rangs werden addiert.
  */
@@ -36,8 +39,8 @@ final class LogisticsAggregator
             $position = self::position($position);
             $byOrder[$position['order']][] = $position;
             $summary['orders'][$position['order']] = true;
-            foreach ($this->membership($position) as $costType) {
-                $this->member($causes, $position, $costType);
+            foreach ($this->membership($position) as $costType => $sqm) {
+                $this->member($causes, $position, $costType, $sqm);
             }
             foreach ($position['lines'] as $line) {
                 $amount = (float) ($line['amount'] ?? 0);
@@ -81,7 +84,7 @@ final class LogisticsAggregator
                     $entry['actualByOrder'][$order] = ($entry['actualByOrder'][$order] ?? 0.0) + ($cost['actual'] ? $amount : 0.0);
                     unset($entry);
                     if ($costType === 'multi_source') {
-                        $this->member($causes, $position, $costType);
+                        $this->member($causes, $position, $costType, $position['sqm']);
                     }
                 }
                 $summary['unassignedCosts'] += $cost['amount'] - $assigned;
@@ -131,47 +134,31 @@ final class LogisticsAggregator
 
         return match ($costType) {
             'base', 'multi_source' => ['id' => self::slug($material . '-' . $costType), 'costType' => $costType, 'cause' => $cause],
-            'quantity' => ['id' => self::slug($material . '-quantity'), 'costType' => 'quantity', 'cause' => ['thresholdBasis' => 'area', 'thresholdFrom' => LogisticsConfig::QUANTITY_THRESHOLD_SQM] + $cause],
-            'bulky' => self::bulkyCause($material, $position['longestSide'], $cause),
+            'quantity' => ['id' => self::slug($material . '-quantity'), 'costType' => 'quantity', 'cause' => ['thresholdBasis' => LogisticsConfig::THRESHOLD_BASIS, 'thresholdFrom' => LogisticsConfig::QUANTITY_THRESHOLD_FROM] + $cause],
+            // ein Vorschlag je Material, alle Längen ab 1.200 mm (eine Mensura-Regel kennt keinen Längenbereich)
+            'bulky' => ['id' => self::slug($material . '-bulky'), 'costType' => 'bulky', 'cause' => ['lengthFrom' => LogisticsConfig::BULKY_FROM, 'lengthTo' => null] + $cause],
             default => null,
         };
     }
 
     /**
-     * @param array<string, mixed> $cause
-     *
-     * @return array{id: string, costType: string, cause: array<string, mixed>}|null
-     */
-    private static function bulkyCause(string $material, ?int $longestSide, array $cause): ?array
-    {
-        if ($longestSide === null) {
-            return null;
-        }
-        foreach (LogisticsConfig::BULKY_BANDS as [$from, $to]) {
-            if ($longestSide >= $from && ($to === null || $longestSide <= $to)) {
-                return [
-                    'id' => self::slug(\sprintf('%s-bulky-%d-%s', $material, $from, $to ?? 'max')),
-                    'costType' => 'bulky',
-                    'cause' => ['lengthFrom' => $from, 'lengthTo' => $to] + $cause,
-                ];
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Kostenarten, zu deren Verursacher eine Position gehört (Bezugsgröße und Fallzahl), auch ohne Kosten.
+     * Kostenarten, zu deren Verursacher eine Position gehört, mit ihrer wirksamen Fläche (Kostenart => m²), auch ohne
+     * Kosten. `bulky` und `quantity` nur mit Faktor > 0, wie Mensura die Regel anwendet.
      *
      * @param array<string, mixed> $position
      *
-     * @return list<string>
+     * @return array<string, float>
      */
     private function membership(array $position): array
     {
-        $types = ['base', 'bulky', 'express'];
-        if ($position['sqm'] >= LogisticsConfig::QUANTITY_THRESHOLD_SQM) {
-            $types[] = 'quantity';
+        $types = ['base' => $position['sqm'], 'express' => $position['sqm']];
+        $ramp = LogisticsConfig::rampFactor($position['longestSide']);
+        if ($ramp > 0) {
+            $types['bulky'] = $position['sqm'] * $ramp;
+        }
+        $threshold = LogisticsConfig::thresholdFactor($position['sqm']);
+        if ($threshold > 0) {
+            $types['quantity'] = $position['sqm'] * $threshold;
         }
 
         return $types;
@@ -181,14 +168,14 @@ final class LogisticsAggregator
      * @param array<string, array<string, mixed>> $causes
      * @param array<string, mixed> $position
      */
-    private function member(array &$causes, array $position, string $costType): void
+    private function member(array &$causes, array $position, string $costType, float $sqm): void
     {
         $cause = $this->causeFor($position, $costType, null);
         if ($cause === null) {
             return;
         }
         $entry = &$this->entry($causes, $cause);
-        $entry['members'][$position['id']] = ['sqm' => $position['sqm'], 'count' => $position['count']];
+        $entry['members'][$position['id']] = ['sqm' => $sqm, 'count' => $position['count']];
         $entry['orders'][$position['order']] = true;
         unset($entry);
     }

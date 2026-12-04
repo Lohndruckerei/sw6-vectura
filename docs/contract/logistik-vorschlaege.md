@@ -38,10 +38,10 @@ ignorieren. Felder kommen nur dazu, bestehende ändern ihre Bedeutung nie; bei e
                "unassignedCosts": 3.0, "unassignedRevenue": 0.0, "otherCosts": 1.0 },
   "suggestions": [
     {
-      "id": "hartschaum-5mm-bulky-1200-2449",
+      "id": "hartschaum-5mm-bulky",
       "cause": {
         "materialKeys": ["hartschaum-5mm"], "calculationKey": "hartschaum-5-10", "deliveryKey": null,
-        "lengthFrom": 1200, "lengthTo": 2449, "thresholdBasis": null, "thresholdFrom": null
+        "lengthFrom": 1200, "lengthTo": null, "thresholdBasis": null, "thresholdFrom": null
       },
       "costType": "bulky",
       "costs": 40.0, "revenue": 30.0, "coverage": 0.75, "targetCoverage": 1.25, "cases": 12,
@@ -78,35 +78,40 @@ ignorieren. Felder kommen nur dazu, bestehende ändern ihre Bedeutung nie; bei e
 
 | Feld | Bedeutung |
 |---|---|
-| `id` | stabil über Zeiträume: `<materialKey>-<costType>` bzw. mit Längenbereich `…-<lengthFrom>-<lengthTo>` (offenes Ende `…-2450-max`), Express `express-<deliveryKey>`. Nur `a-z0-9-`. |
+| `id` | stabil über Zeiträume: `<materialKey>-<costType>` (z. B. `hartschaum-5mm-bulky`, `hartschaum-5mm-multi-source`), Express `express-<deliveryKey>`. Nur `a-z0-9-`. Je Material und Kostenart höchstens ein Vorschlag |
 | `cause.materialKeys` | Material-Schlüssel (`ld_mensura_material.technicalName`, Payload `ldMensura.material.key`), ohne Präfix. Express: `[]` |
 | `cause.calculationKey` | Kalkulation (`ld_mensura_calculation.technicalName`, Payload `ldMensura.calculation`), sonst `null` |
 | `cause.deliveryKey` | Lieferzeit (`technicalName` des Optionswerts, Payload `ldMensura.delivery`), nur bei `express` |
 | `cause.optionKey` | für andere Optionen; in apiVersion 1 nicht belegt (Feld fehlt) |
-| `cause.lengthFrom`/`lengthTo` | Längenbereich der längsten Seite in mm (einschließlich), `lengthTo: null` = offen |
-| `cause.thresholdBasis`/`thresholdFrom` | Mengenschwelle, nur bei `quantity`: `area` (m² der Position) ab Wert |
+| `cause.lengthFrom`/`lengthTo` | nur bei `bulky`: immer `1200` / `null` (alle Längen ab 1.200 mm zusammen; eine Mensura-Regel kennt keinen Längenbereich, die Länge wirkt über die Rampe) |
+| `cause.thresholdBasis`/`thresholdFrom` | Mengenschwelle, nur bei `quantity`: `total_area` (abgerechnete Fläche der Position, wie Mensura `LogisticsRuleDefinition::THRESHOLD_BASES`) ab Wert |
 | `costType` | `base`, `quantity`, `bulky`, `express`, `multi_source` (Kostenart, Abschnitt 3). `other` und Ausland erscheinen nur in `summary` |
 | `costs` | Ist-Kosten der Lieferanten netto (EUR), nach Rang (3.2), Ausreißer gekappt (2.4) |
-| `revenue` | **nur Logistikanteil**: Summe der Mensura-Logistikzeilen gleicher Kostenart und gleichen Schlüssels (`ld_mensura_order_line_item_logistics.lines[].amount`). Versandpauschale, Verpackungszuschlag, Überlänge und Produktionszeit-Aufschlag (`productionTimeSale`) zählen nicht (getrennte Rechnung) |
+| `revenue` | **nur Logistikanteil**: Summe der Mensura-Logistikzeilen gleicher Kostenart (`ld_mensura_order_line_item_logistics.lines[].amount`) an Positionen dieses Verursachers. Zugeordnet wird über die **Position** (Payload `ldMensura.material.key`, `calculation`, `delivery`), nicht über die Schlüssel der Zeile: Eine Zeile einer Regel an der Kalkulation (nur `calculationKey`, kein `materialKey`) zählt für das Material der Position. Bei `express` gilt `deliveryKey` der Zeile, sonst der Position. Versandpauschale, Verpackungszuschlag, Überlänge und Produktionszeit-Aufschlag (`productionTimeSale`) zählen nicht (getrennte Rechnung) |
 | `coverage` | `revenue / costs`, 2 Nachkommastellen; `costs = 0` → `null` |
 | `targetCoverage` | `1 + targetMargin / 100` |
 | `cases` | Anzahl Aufträge (Bestellungen bzw. importierte Aufträge) mit Positionen dieses Verursachers im Zeitraum, auch ohne Kosten (Datenmenge) |
 | `proposal` | Vorschlag (2.3); `null`, wenn es keine Bezugsgröße gibt (z. B. Fläche 0) |
-| `current` | zuletzt in Mensura-Schnappschüssen des Zeitraums gesehene Regel des Verursachers `{ form, value }`, sonst `null` |
+| `current` | zuletzt in Mensura-Schnappschüssen des Zeitraums gesehene Regel des Verursachers `{ form, value }` (Zeile gleicher Kostenart an einer seiner Positionen, auch eine Regel an der Kalkulation), sonst `null` |
 | `stable` | Hysterese erfüllt (2.4). Nur stabile Vorschläge darf Mensura übernehmen |
 | `warnings` | feste Codes: `few_cases`, `step_limit_exceeded`, `outliers_capped`, `unmapped_key`; **Ergänzung** `estimated_costs` (unter 50 % Ist-Kosten) |
 | `corridorStatus` | **Ergänzung.** `below`, `within`, `above` (Deckung zum Korridor). LP-8 b: Gruppen `below` werden gemeldet, auch wenn der Vorschlag nicht stabil ist |
 | `previousCoverage` | **Ergänzung.** Deckung im Vorzeitraum, `null` ohne Daten |
 | `actualCostShare` | **Ergänzung.** Anteil Ist-Kosten (Rang 1–3) an `costs`, 0–1 („82 % Ist, 18 % geschätzt“) |
-| `basis` | **Ergänzung.** Bezugsgrößen: `sqm` (Fläche der verursachenden Positionen), `positions`, `orders` |
+| `basis` | **Ergänzung.** Bezugsgrößen: `sqm` (wirksame Fläche: Fläche × Faktor der Rampe bzw. Mengenschwelle wie in Mensura, 2.3), `positions`, `orders` |
 
 ### 2.3 Form und Wert
 
 | Kostenart | Form | Wert | Rampe / Schwelle |
 |---|---|---|---|
 | `base` | `per_sqm` | `costs × targetCoverage ÷ sqm` | – |
-| `quantity` | `per_sqm` | dito | `thresholdBasis: area`, `thresholdFrom` 10 (m² je Position), `thresholdTo: null` |
-| `bulky` | `per_sqm` | dito | Bereich 1.200–2.449 mm: Rampe 1.000 → 1.400 mm; ≥ 2.450 mm: dieselbe Rampe (kein zweiter Sprung); < 1.200 mm ohne Rampe |
+| `quantity` | `per_sqm` | dito | `thresholdBasis: total_area`, Rampe `thresholdFrom` 10 → `thresholdTo` 15 m² je Position (immer beide; Mensura kennt keine harte Stufe) |
+| `bulky` | `per_sqm` | dito | ein Vorschlag je Material für alle Längen ab 1.200 mm, Rampe 1.000 → 1.400 mm (`rampFrom`/`rampTo`) |
+
+Die Fläche als Bezugsgröße (`sqm` in `basis`) ist die **wirksame** Fläche, so wie Mensura die Regel anwendet: bei
+`bulky` Fläche × Rampenfaktor (0 bis 1.000 mm, linear bis 1 bei 1.400 mm), bei `quantity` Fläche × Schwellenfaktor
+(0 bis 10 m², linear bis 1 bei 15 m²), jeweils mit der abgerechneten Fläche (`area.billed`). So bringt der Vorschlag nach
+Übernahme `costs × targetCoverage` ein (Mensura `Service/Calculation/Logistics::line`).
 | `express` | `per_position` (LP-3) | `costs × targetCoverage ÷ positions` | `minimumAmount: null` (Mindestbeträge entfallen, LOGISTIKPAUSCHALE §7 Frage 7) |
 | `multi_source` | `per_position` | dito | – |
 
@@ -151,8 +156,8 @@ kommen (z. B. Comdatek „Zusatzkosten“), zerlegt Vectura nach Lieferantenrege
 ### 3.3 Zuordnung zur Position
 
 Je Bestellung werden die Kosten auf die Positionen mit Mensura-Payload verteilt:
-- `base`, `quantity`: nach Fläche (`ldMensura.area.total`); ohne Fläche gleichmäßig.
-- `bulky`: nur die Position mit der längsten Seite (`ldMensura.longestSide`).
+- `base`, `quantity`: nach abgerechneter Fläche (`ldMensura.area.billed`, ohne Wert `area.total`, wie Mensura bei `per_sqm` und `total_area`); ohne Fläche gleichmäßig.
+- `bulky`: nur die Position mit der längsten Seite (`ldMensura.longestSide`), zum Vorschlag `<materialKey>-bulky` ihres Materials.
 - `express`: gleichmäßig auf die Positionen, deren `ldMensura.delivery` in `expressDeliveryKeys` steht.
 - `multi_source`: auf die Positionen der zweiten und weiteren Sendung.
 
@@ -204,6 +209,6 @@ Material-Schlüssel und Comdatek-Service → Lieferzeit-Schlüssel steht in der 
 ## 6. Was Mensura prüft
 
 1. Antwortform gegen INTEGRATION §7.2 und die Ergänzungen (2.1, 2.2).
-2. Formen und Werte (2.3), besonders `bulky` mit Rampe auch für ≥ 2.450 mm und `express` als `per_position`.
+2. Formen und Werte (2.3): `bulky` ein Vorschlag je Material mit Rampe 1.000 → 1.400, `quantity` mit `total_area` 10 → 15, `express` als `per_position`.
 3. Lesen der Erlöse aus `ld_mensura_order_line_item_logistics` (Kostenart + Schlüssel der Zeile, nur `lines[].amount`).
 4. Express-Schlüssel (Abschnitt 4, vom Benutzer entschieden): Mensura legt Express-Regeln an genau diesen Lieferzeiten an.
