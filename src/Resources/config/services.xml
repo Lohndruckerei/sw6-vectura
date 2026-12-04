@@ -74,6 +74,34 @@
             <tag name="shopware.cart.collector" priority="-5100"/>
         </service>
 
+        <!-- Logistik-Vorschläge (docs/contract/logistik-vorschlaege.md): Ist-Kosten der Lieferanten -->
+        <service id="Lohndruckerei\Vectura\Core\Content\ShippingCost\ShippingCostDefinition">
+            <tag name="shopware.entity.definition" entity="ld_vectura_shipping_cost"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Logistics\ShippingCostService" public="true">
+            <argument type="service" id="ld_vectura_shipping_cost.repository"/>
+            <argument type="service" id="order.repository"/>
+        </service>
+        <!-- Mensura lose: Repositories nur, wenn Mensura installiert ist (Erlöse und bekannte Schlüssel) -->
+        <service id="Lohndruckerei\Vectura\Service\Logistics\LogisticsDataLoader">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="ld_mensura_order_line_item_logistics.repository" on-invalid="null"/>
+            <argument type="service" id="ld_mensura_material.repository" on-invalid="null"/>
+            <argument type="service" id="ld_mensura_calculation.repository" on-invalid="null"/>
+            <argument type="service" id="ld_mensura_option_group.repository" on-invalid="null"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Logistics\LogisticsSuggestionService">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Logistics\LogisticsDataLoader"/>
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Command\ShippingCostImportCommand">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Logistics\ShippingCostService"/>
+            <!-- Befehl über #[AsCommand] (autoconfigure) -->
+        </service>
+        <service id="Lohndruckerei\Vectura\Controller\LogisticsController" public="true">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Logistics\LogisticsSuggestionService"/>
+        </service>
+
         <!-- Sendungen, schlank (docs/contract/sendungen.md, schema 1) -->
         <service id="Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentDefinition">
             <tag name="shopware.entity.definition" entity="ld_vectura_shipment"/>

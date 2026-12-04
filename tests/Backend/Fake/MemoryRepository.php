@@ -85,6 +85,19 @@ class MemoryRepository extends EntityRepository
         return new EntityWrittenContainerEvent($context, new NestedEventCollection(), []);
     }
 
+    public function upsert(array $data, Context $context): EntityWrittenContainerEvent
+    {
+        $this->writes[] = ['upsert', $data];
+        foreach ($data as $row) {
+            $entity = $this->entities[(string) $row['id']] ?? new ($this->entityClass)();
+            $entity->setUniqueIdentifier((string) $row['id']);
+            $this->apply($entity, $row);
+            $this->entities[(string) $row['id']] = $entity;
+        }
+
+        return new EntityWrittenContainerEvent($context, new NestedEventCollection(), []);
+    }
+
     /**
      * @param array<string, mixed> $row
      */
@@ -93,6 +106,11 @@ class MemoryRepository extends EntityRepository
         foreach ($row as $field => $value) {
             $setter = 'set' . ucfirst($field);
             if (method_exists($entity, $setter)) {
+                // Datumsfelder kommen wie bei der DAL als Text und werden als Datum gesetzt
+                $type = (new \ReflectionMethod($entity, $setter))->getParameters()[0]->getType();
+                if (\is_string($value) && $type instanceof \ReflectionNamedType && $type->getName() === \DateTimeInterface::class) {
+                    $value = new \DateTimeImmutable($value);
+                }
                 $entity->$setter($value);
             }
         }

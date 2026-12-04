@@ -103,4 +103,44 @@
             <helpText lang="de-DE">Mensura-Materialschlüssel, die als Platte zählen, obwohl ihre Kalkulation oben nicht steht. Beispiel: magnetfolie-starr, forex-*. Ein Kennzeichen shippingClass im Mensura-Payload hat immer Vorrang.</helpText>
         </input-field>
     </card>
+
+    <!-- Logistik-Vorschläge für Mensura (docs/contract/logistik-vorschlaege.md, LOGISTIKPAUSCHALE §3–§5).
+         Nur Einstellungen der Auswertung; Kosten und Deckung sieht nur, wer das Recht ld_vectura.cost hat. -->
+    <card>
+        <title>Logistics suggestions (for Mensura)</title>
+        <title lang="de-DE">Logistik-Vorschläge (für Mensura)</title>
+
+        <input-field type="float">
+            <name>logisticsTargetMargin</name>
+            <label>Target margin on supplier shipping and service costs (%)</label>
+            <label lang="de-DE">Zielmarge auf Versand- und Servicekosten der Lieferanten (%)</label>
+            <defaultValue>25</defaultValue>
+            <helpText>The invisible logistics share in Mensura should cover the supplier costs plus this margin. Example: 25 means 100 € costs need 125 € logistics revenue (coverage 1.25).</helpText>
+            <helpText lang="de-DE">Der unsichtbare Logistikanteil in Mensura soll die Lieferantenkosten plus diese Marge decken. Beispiel: 25 heißt, 100 € Kosten brauchen 125 € Logistikerlös (Deckung 1,25).</helpText>
+        </input-field>
+        <input-field type="float">
+            <name>logisticsCorridorMin</name>
+            <label>Corridor from (%)</label>
+            <label lang="de-DE">Korridor von (%)</label>
+            <defaultValue>20</defaultValue>
+            <helpText>Lower limit of the margin corridor. A group below it twice in a row gets a stable suggestion. Example: 20 = coverage 1.20.</helpText>
+            <helpText lang="de-DE">Untere Grenze des Margen-Korridors. Liegt eine Gruppe zwei Zeiträume hintereinander darunter, wird ihr Vorschlag stabil. Beispiel: 20 = Deckung 1,20.</helpText>
+        </input-field>
+        <input-field type="float">
+            <name>logisticsCorridorMax</name>
+            <label>Corridor to (%)</label>
+            <label lang="de-DE">Korridor bis (%)</label>
+            <defaultValue>30</defaultValue>
+            <helpText>Upper limit of the margin corridor. Above it twice in a row, Vectura suggests a lower share. Example: 30 = coverage 1.30.</helpText>
+            <helpText lang="de-DE">Obere Grenze des Margen-Korridors. Liegt eine Gruppe zwei Zeiträume hintereinander darüber, schlägt Vectura einen niedrigeren Anteil vor. Beispiel: 30 = Deckung 1,30.</helpText>
+        </input-field>
+        <input-field type="textarea">
+            <name>logisticsExpressKeys</name>
+            <label>Delivery times that count as express</label>
+            <label lang="de-DE">Lieferzeiten, die als Express zählen</label>
+            <defaultValue>at-0, at-05, at-1, at-2, express</defaultValue>
+            <helpText>Technical names of the Mensura delivery time values whose positions carry the express costs of the supplier; separated by comma. Example: at-0, at-05, at-1, at-2, express – express is the 3-day rush production of the cd-* calculations.</helpText>
+            <helpText lang="de-DE">Technische Namen der Mensura-Lieferzeiten, deren Positionen die Express-Kosten des Lieferanten tragen; durch Komma getrennt. Beispiel: at-0, at-05, at-1, at-2, express – express ist die Eilproduktion (3 Arbeitstage) der cd-*-Kalkulationen.</helpText>
+        </input-field>
+    </card>
 </config>
