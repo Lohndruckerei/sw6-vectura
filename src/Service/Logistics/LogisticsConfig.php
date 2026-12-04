@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Lohndruckerei\Vectura\Service\Logistics;
+
+/**
+ * Einstellungen der Logistik-Vorschläge (docs/contract/logistik-vorschlaege.md 2.1, 2.4, 4).
+ * `knownKeys` = Schlüssel, die Mensura kennt (`materials`, `calculations`, `deliveries`); null = Mensura fehlt, dann
+ * keine Warnung `unmapped_key`.
+ */
+final class LogisticsConfig
+{
+    public const DEFAULT_EXPRESS_KEYS = ['at-0', 'at-1', 'at-2'];
+
+    /** Mengenschwelle für `quantity` (m² je Position) */
+    public const QUANTITY_THRESHOLD_SQM = 10.0;
+
+    /** Längenbereiche für `bulky` (mm, längste Seite), `null` = offen */
+    public const BULKY_BANDS = [[0, 1199], [1200, 2449], [2450, null]];
+
+    public const RAMP_FROM = 1000;
+    public const RAMP_TO = 1400;
+
+    public const FEW_CASES = 10;
+    public const CAP_MIN_CASES = 20;
+    public const CAP_PERCENTILE = 95;
+    public const STEP_LIMIT_SQM = 1.0;
+    public const STEP_LIMIT_PERCENT = 2.0;
+    public const ESTIMATED_SHARE = 0.5;
+
+    /**
+     * @param list<string> $expressKeys
+     * @param array{materials: list<string>, calculations: list<string>, deliveries: list<string>}|null $knownKeys
+     */
+    public function __construct(
+        public readonly float $targetMargin = 25.0,
+        public readonly float $corridorMin = 20.0,
+        public readonly float $corridorMax = 30.0,
+        public readonly array $expressKeys = self::DEFAULT_EXPRESS_KEYS,
+        public readonly ?array $knownKeys = null,
+    ) {
+    }
+
+    /**
+     * Aus der Plugin-Konfiguration (`LdVectura.config.logistics*`); leere oder ungültige Werte = Vorgabe.
+     *
+     * @param array<string, mixed> $config
+     * @param array{materials: list<string>, calculations: list<string>, deliveries: list<string>}|null $knownKeys
+     */
+    public static function fromConfig(array $config, ?array $knownKeys = null): self
+    {
+        $number = static fn (string $key, float $default): float => is_numeric($config[$key] ?? null) && (float) $config[$key] >= 0 ? (float) $config[$key] : $default;
+        $keys = self::parseKeys($config['logisticsExpressKeys'] ?? null);
+        $min = $number('logisticsCorridorMin', 20.0);
+        $max = $number('logisticsCorridorMax', 30.0);
+
+        return new self(
+            $number('logisticsTargetMargin', 25.0),
+            min($min, $max),
+            max($min, $max),
+            $keys === [] ? self::DEFAULT_EXPRESS_KEYS : $keys,
+            $knownKeys,
+        );
+    }
+
+    public function targetCoverage(): float
+    {
+        return round(1 + $this->targetMargin / 100, 4);
+    }
+
+    public function coverageMin(): float
+    {
+        return round(1 + $this->corridorMin / 100, 4);
+    }
+
+    public function coverageMax(): float
+    {
+        return round(1 + $this->corridorMax / 100, 4);
+    }
+
+    public function isExpress(?string $deliveryKey): bool
+    {
+        return $deliveryKey !== null && \in_array($deliveryKey, $this->expressKeys, true);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function parseKeys(mixed $value): array
+    {
+        if (\is_array($value)) {
+            $value = implode(',', array_filter($value, 'is_string'));
+        }
+        if (!\is_string($value)) {
+            return [];
+        }
+        $items = array_map('trim', preg_split('/[,;\r\n]+/', strtolower($value)) ?: []);
+
+        return array_values(array_unique(array_filter($items, static fn (string $item): bool => $item !== '')));
+    }
+}
