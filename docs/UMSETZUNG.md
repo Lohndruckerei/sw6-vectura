@@ -166,6 +166,10 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
   - Bei Abholung: Versand 0 €, kein Verpackungszuschlag; `lvShipping.status = pickup` mit `pickupAddress` (neues Feld
     „Abholadresse“ an der Versandquelle, Typ intern) und `pickupDate = null` – bis Termine die Fertigstellung liefern,
     gilt der Hinweis `ldVectura.cart.pickupHint` („Abholung nach Fertigstellung, wir melden uns.“).
+  - Abholung an der Bestellung (`kern/abholung-bestellung`): `Pickup\PickupSnapshotSubscriber` hält beim
+    `CartConvertedEvent` `order.customFields.ld_vectura_pickup` fest (nur Versandart Abholung, Form `Pickup\PickupSnapshot`,
+    schema 1) und legt die Page-Extension `lvPickup` auf „Bestellung abschließen“ und „Vielen Dank“ an. Vertrag:
+    contract/README.md, Abschnitt Abholung. Getestet in `PickupSnapshotTest`.
 - **Neutraler Versand** (KONZEPT 7.1):
   - Standardabsender als Plugin-Konfiguration `LdVectura.config.senderCompany`, `senderDepartment`, `senderName`, `senderStreet`,
     `senderAdditionalAddressLine1`, `senderZipcode`, `senderCity`, `senderCountryIso`, `senderPhoneNumber`,

@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Lohndruckerei\Vectura\Service\Pickup;
+
+use Lohndruckerei\Vectura\Service\Cart\VecturaCartProcessor;
+use Shopware\Core\Checkout\Cart\Cart;
+use Shopware\Core\Checkout\Cart\Order\CartConvertedEvent;
+use Shopware\Core\Framework\Struct\ArrayStruct;
+use Shopware\Core\Framework\Struct\Struct;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * Abholung an der Bestellung und auf den Checkout-Seiten (PickupSnapshot, Vertrag docs/contract/README.md):
+ * - beim Umwandeln des Warenkorbs in die Bestellung (CartConvertedEvent) `order.customFields.ld_vectura_pickup`,
+ *   nur bei der Versandart „Abholung“. So steht der Wert schon beim Anlegen in der Bestellung und damit auch in der
+ *   Bestellbestätigung (Flow `checkout.order.placed`), ohne eigene Mail;
+ * - Page-Extension `lvPickup` auf „Bestellung abschließen“ (aus dem Warenkorb) und „Vielen Dank“ (aus der Bestellung).
+ *
+ * Storefront-Ereignisse als Klassennamen-Zeichenketten: Vectura hängt nur von shopware/core ab; ohne Storefront
+ * werden sie nie ausgelöst.
+ */
+class PickupSnapshotSubscriber implements EventSubscriberInterface
+{
+    private const CONFIRM_PAGE_LOADED = 'Shopware\Storefront\Page\Checkout\Confirm\CheckoutConfirmPageLoadedEvent';
+
+    private const FINISH_PAGE_LOADED = 'Shopware\Storefront\Page\Checkout\Finish\CheckoutFinishPageLoadedEvent';
+
+    public function __construct(private readonly TranslatorInterface $translator)
+    {
+    }
+
+    public static function getSubscribedEvents(): array
+    {
+        return [
+            CartConvertedEvent::class => 'onCartConverted',
+            self::CONFIRM_PAGE_LOADED => 'onConfirmPageLoaded',
+            self::FINISH_PAGE_LOADED => 'onFinishPageLoaded',
+        ];
+    }
+
+    public function onCartConverted(CartConvertedEvent $event): void
+    {
+        $snapshot = $this->fromCart($event->getCart(), $event->getSalesChannelContext()->getShippingMethod()->getId());
+        if ($snapshot !== null) {
+            $event->setConvertedCart(PickupSnapshot::intoConvertedCart($event->getConvertedCart(), $snapshot));
+        }
+    }
+
+    /**
+     * @param object $event CheckoutConfirmPageLoadedEvent
+     */
+    public function onConfirmPageLoaded(object $event): void
+    {
+        $page = $event->getPage();
+        $snapshot = $this->fromCart($page->getCart(), $event->getSalesChannelContext()->getShippingMethod()->getId());
+        if ($snapshot !== null) {
+            $page->addArrayExtension(PickupSnapshot::PAGE_EXTENSION, $snapshot);
+        }
+    }
+
+    /**
+     * @param object $event CheckoutFinishPageLoadedEvent
+     */
+    public function onFinishPageLoaded(object $event): void
+    {
+        $page = $event->getPage();
+        $snapshot = PickupSnapshot::fromCustomFields($page->getOrder()->getCustomFields());
+        if ($snapshot !== null) {
+            $page->addArrayExtension(PickupSnapshot::PAGE_EXTENSION, $snapshot);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function fromCart(Cart $cart, string $contextShippingMethodId): ?array
+    {
+        $shippingMethodId = $cart->getDeliveries()->first()?->getShippingMethod()->getId() ?? $contextShippingMethodId;
+        if (!PickupSnapshot::isPickupMethod($shippingMethodId)) {
+            return null;
+        }
+
+        return PickupSnapshot::fromCart(
+            $shippingMethodId,
+            self::extension($cart->getExtension(VecturaCartProcessor::PICKUP_EXTENSION)),
+            $this->translator->trans(PickupSnapshot::HINT_KEY),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function extension(?Struct $extension): array
+    {
+        return $extension instanceof ArrayStruct ? $extension->all() : [];
+    }
+}
