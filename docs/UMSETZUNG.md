@@ -186,7 +186,9 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
       im Testshop ist er eingeschaltet.
     - **Wiederholungen (6 a):** Stecken alle gemeldeten, gültigen Nummern schon in einer nicht stornierten Sendung
       derselben Bestellung (`ShipmentService::duplicateOf`), gibt es keine neue Sendung und kein Ereignis, sondern die
-      vorhandene mit `created = false` und Warnung `duplicate_tracking`. Ohne Nummern zählt nur `externalId`.
+      vorhandene mit `created = false` und Warnung `duplicate_tracking` (`shipmentId`, `externalId`, `trackingCodes`,
+      `addedLineItems`). Fehlende Positionen bzw. Mengen trägt Vectura dabei still nach (`ShipmentPlanner::supplement`,
+      Hinweis Ordo). Ohne Nummern zählt nur `externalId`.
   - Flow aktivieren: im Admin (Einstellungen › Flow Builder) oder per Admin-API (`PATCH /api/flow/{id}` mit
     `active: true`). Dabei baut Shopware den Flow-Payload sofort. **Nicht per SQL umschalten**: Shopware baut den
     Payload nur für aktive Flows (`FlowPayloadUpdater`), ein inaktiv ausgelieferter Flow hat daher keinen, und ein

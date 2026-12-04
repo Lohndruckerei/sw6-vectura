@@ -56,7 +56,8 @@ class ShipmentService
      * Sendung anlegen, die außerhalb von Vectura entstanden ist (Versandmeldung über Ordo, Eingabe von Hand).
      * Idempotent über `externalId`: derselbe Schlüssel liefert dieselbe Sendung mit `created = false`, ohne Ereignis.
      * Wiederholung (Vertrag 5.3): stecken alle gemeldeten Nummern schon in einer nicht stornierten Sendung derselben
-     * Bestellung, ebenso `created = false` mit Warnung `duplicate_tracking`, ohne Ereignis.
+     * Bestellung, ebenso `created = false` mit Warnung `duplicate_tracking`, ohne Ereignis; fehlende Positionen bzw.
+     * Mengen werden still an der vorhandenen Sendung nachgetragen.
      * Kunde benachrichtigen (Vertrag 5.1): `notifyCustomer`, Vorgabe true bei `supplier`, false bei `manual`.
      *
      * @param array<string, mixed> $input siehe Vertrag Abschnitt 1
@@ -88,17 +89,6 @@ class ShipmentService
             throw ShipmentException::orderNotFound($orderId);
         }
 
-        $shipments = $this->statusProvider->shipmentsOfOrder($order->getId(), $context);
-        $cleaned = CarrierResolver::cleanCodes(\is_array($input['trackingCodes'] ?? null) ? array_values($input['trackingCodes']) : []);
-        $duplicate = self::duplicateOf($shipments, $cleaned['codes']);
-        if ($duplicate !== null) {
-            return $this->response($duplicate, false, [[
-                'code' => 'duplicate_tracking',
-                'shipmentId' => $duplicate->getId(),
-                'trackingCodes' => $cleaned['codes'],
-            ]], $context);
-        }
-
         $ordered = [];
         foreach ($order->getLineItems() ?? [] as $lineItem) {
             $ordered[$lineItem->getId()] = $lineItem->getQuantity();
@@ -107,6 +97,13 @@ class ShipmentService
             if (!isset($ordered[$item['orderLineItemId']])) {
                 throw ShipmentException::lineItemNotFound($item['orderLineItemId']);
             }
+        }
+
+        $shipments = $this->statusProvider->shipmentsOfOrder($order->getId(), $context);
+        $cleaned = CarrierResolver::cleanCodes(\is_array($input['trackingCodes'] ?? null) ? array_values($input['trackingCodes']) : []);
+        $duplicate = self::duplicateOf($shipments, $cleaned['codes']);
+        if ($duplicate !== null) {
+            return $this->repeated($duplicate, $requested, $ordered, $shipments, $cleaned['codes'], $context);
         }
         $delivery = self::deliveryFor($order, array_column($requested, 'orderLineItemId'));
         if ($delivery === null) {
@@ -223,6 +220,42 @@ class ShipmentService
         }
 
         return ['shipmentId' => $shipment->getId(), 'cancelled' => true, 'status' => $shipment->getStatus()];
+    }
+
+    /**
+     * Wiederholung (Vertrag 5.3): keine neue Sendung, kein Ereignis; fehlende Positionen bzw. Mengen still an der
+     * vorhandenen Sendung nachtragen.
+     *
+     * @param list<array{orderLineItemId: string, quantity: int|null}> $requested
+     * @param array<string, int> $ordered
+     * @param list<string> $codes
+     *
+     * @return array{shipmentId: string, orderDeliveryId: ?string, groupKey: string, carrierKey: ?string,
+     *     trackingCodes: list<string>, trackingUrls: list<string>, created: bool, warnings: list<array<string, mixed>>}
+     */
+    private function repeated(ShipmentEntity $shipment, array $requested, array $ordered, ShipmentCollection $shipments, array $codes, Context $context): array
+    {
+        $supplement = ShipmentPlanner::supplement(
+            $requested,
+            $shipment->getLineItems(),
+            $ordered,
+            ShipmentPlanner::shippedQuantities(self::rows($shipments)),
+        );
+        if ($supplement['added'] !== []) {
+            $this->system($context, fn (Context $system) => $this->shipmentRepository->update([[
+                'id' => $shipment->getId(),
+                'lineItems' => $supplement['lineItems'],
+            ]], $system));
+            $shipment = $this->load($shipment->getId(), $context);
+        }
+
+        return $this->response($shipment, false, [[
+            'code' => 'duplicate_tracking',
+            'shipmentId' => $shipment->getId(),
+            'externalId' => $shipment->getExternalId(),
+            'trackingCodes' => $codes,
+            'addedLineItems' => $supplement['added'],
+        ], ...$supplement['warnings']], $context);
     }
 
     /**
