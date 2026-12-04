@@ -47,8 +47,8 @@ Antwort: `{ shipmentId, orderDeliveryId, groupKey, carrierKey, trackingCodes[], 
 - `{ code: "quantity_exceeded", orderLineItemId, ordered, reported }`: Überlieferung (im Druck üblich, ±10 %)
 - `{ code: "tracking_code_invalid", trackingCode }`: einzelne Nummer übersprungen
 - `{ code: "carrier_unknown", trackingCode }`: Carrier nicht erkannt
-- `{ code: "duplicate_tracking", shipmentId, trackingCodes[] }`: alle Nummern stecken schon in dieser Sendung; keine
-  neue Sendung, kein Ereignis (Abschnitt 5.3)
+- `{ code: "duplicate_tracking", shipmentId, externalId, trackingCodes[], addedLineItems[] }`: Wiederholung, alle
+  Nummern stecken schon in dieser Sendung; keine neue Sendung, kein Ereignis (Abschnitt 5.3, Felder dort)
 
 Fehler: Exception `ShipmentException` mit `getErrorCode()` aus dieser Liste:
 - `order_not_found`
@@ -162,7 +162,28 @@ bleiben, wie sie sind (Variable `positions` steht dort trotzdem bereit).
 
 Im Fall 2 ist die Antwort die vorhandene Sendung mit `created = false` und der Warnung `duplicate_tracking`. Ohne
 Nummern (Spedition, Abholung) greift Fall 2 nicht, dann zählt nur der `externalId`. Ist mindestens eine Nummer neu,
-entsteht eine Sendung wie bisher. Positionen und Mengen spielen für Fall 2 keine Rolle.
+entsteht eine Sendung wie bisher. Ob Fall 2 vorliegt, hängt nur an den Nummern, nicht an Positionen und Mengen.
+
+**Positionen nachtragen (Hinweis Ordo, 04.12.2026):** Meldet der Lieferant zum selben Paket eine weitere Position
+(getrennte Mail, dieselben Nummern), trägt Vectura in Fall 2 die fehlenden Positionen bzw. Mengen still an der
+vorhandenen Sendung nach, **ohne Ereignis und ohne Mail**. Regeln: Eine neue Position bekommt die gemeldete Menge
+(`null` = offene Menge); eine Position, die schon in der Sendung steht, wächst nur, wenn eine größere Menge gemeldet
+wird (`null` = unverändert). Dieselbe Meldung zweimal ändert also nichts. Überlieferung meldet wie sonst
+`quantity_exceeded`. Positionen der Bestellung, die es nicht gibt, sind wie sonst ein Fehler `line_item_not_found`.
+`ShipmentStatusProvider::forOrder` zeigt danach die ergänzten Positionen.
+
+Warnung `duplicate_tracking`, Felder:
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `code` | `"duplicate_tracking"` | Wiederholung erkannt |
+| `shipmentId` | string | vorhandene Sendung (dieselbe wie `shipmentId` der Antwort) |
+| `externalId` | string \| null | `externalId` der vorhandenen Sendung (z. B. `ordo:4711` oder `manual:…`) |
+| `trackingCodes` | string[] | gemeldete gültige Nummern, wie gemeldet (Vergleich ohne Leerzeichen und Groß-/Kleinschreibung) |
+| `addedLineItems` | `[{ orderLineItemId, quantity }]` | nachgetragene Positionen bzw. Mengen (zusätzliche Menge), sonst leer |
+
+Lesbarer Text für Ordo, z. B.: „Wiederholte Versandmeldung: Sendung schon vorhanden (Sendungsnummer …), keine neue
+Sendung und keine Mail.“ und bei `addedLineItems` „… Positionen ergänzt.“
 
 ### 5.4 Auslieferung des Flows (Entscheidung 5 b)
 
