@@ -29,7 +29,7 @@ final class LogisticsAggregator
     public function aggregate(array $positions, array $costs): array
     {
         $causes = [];
-        $summary = ['costs' => 0.0, 'actual' => 0.0, 'revenue' => 0.0, 'unassignedCosts' => 0.0, 'otherCosts' => 0.0, 'orders' => []];
+        $summary = ['costs' => 0.0, 'actual' => 0.0, 'revenue' => 0.0, 'unassignedCosts' => 0.0, 'unassignedRevenue' => 0.0, 'otherCosts' => 0.0, 'orders' => []];
 
         $byOrder = [];
         foreach ($positions as $position) {
@@ -45,6 +45,8 @@ final class LogisticsAggregator
                 $summary['revenue'] += $amount;
                 $cause = $this->causeFor($position, $costType, \is_string($line['deliveryKey'] ?? null) ? $line['deliveryKey'] : null);
                 if ($cause === null) {
+                    // z. B. Express-Regel an einer Lieferzeit, die nicht als Express zählt
+                    $summary['unassignedRevenue'] += $amount;
                     continue;
                 }
                 $entry = &$this->entry($causes, $cause);
@@ -88,7 +90,7 @@ final class LogisticsAggregator
 
         $summary['cases'] = \count($summary['orders']);
         unset($summary['orders']);
-        foreach (['costs', 'actual', 'revenue', 'unassignedCosts', 'otherCosts'] as $key) {
+        foreach (['costs', 'actual', 'revenue', 'unassignedCosts', 'unassignedRevenue', 'otherCosts'] as $key) {
             $summary[$key] = round($summary[$key], 2);
         }
 

@@ -43,6 +43,7 @@ final class SuggestionBuilder
                 'actualCostShare' => $costs > 0 ? round((float) $summary['actual'] / $costs, 2) : null,
                 'cases' => (int) $summary['cases'],
                 'unassignedCosts' => (float) $summary['unassignedCosts'],
+                'unassignedRevenue' => (float) ($summary['unassignedRevenue'] ?? 0.0),
                 'otherCosts' => (float) $summary['otherCosts'],
             ],
             'suggestions' => $suggestions,
