@@ -7,8 +7,10 @@ namespace Lohndruckerei\Vectura\Service\Pickup;
 use Lohndruckerei\Vectura\Service\Cart\VecturaCartProcessor;
 use Shopware\Core\Checkout\Cart\Cart;
 use Shopware\Core\Checkout\Cart\Order\CartConvertedEvent;
+use Shopware\Core\Framework\Adapter\Translation\AbstractTranslator;
 use Shopware\Core\Framework\Struct\ArrayStruct;
 use Shopware\Core\Framework\Struct\Struct;
+use Shopware\Core\System\SalesChannel\SalesChannelContext;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -18,6 +20,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   nur bei der Versandart „Abholung“. So steht der Wert schon beim Anlegen in der Bestellung und damit auch in der
  *   Bestellbestätigung (Flow `checkout.order.placed`), ohne eigene Mail;
  * - Page-Extension `lvPickup` auf „Bestellung abschließen“ (aus dem Warenkorb) und „Vielen Dank“ (aus der Bestellung).
+ *
+ * Der Hinweis wird in der Sprache des Verkaufskanal-Kontexts übersetzt: Bei Store-API-Aufrufen stellt Shopware den
+ * Translator nicht auf die Kundensprache, deshalb wird er dafür kurz eingestellt (wie Shopwares MailService).
  *
  * Storefront-Ereignisse als Klassennamen-Zeichenketten: Vectura hängt nur von shopware/core ab; ohne Storefront
  * werden sie nie ausgelöst.
@@ -43,7 +48,7 @@ class PickupSnapshotSubscriber implements EventSubscriberInterface
 
     public function onCartConverted(CartConvertedEvent $event): void
     {
-        $snapshot = $this->fromCart($event->getCart(), $event->getSalesChannelContext()->getShippingMethod()->getId());
+        $snapshot = $this->fromCart($event->getCart(), $event->getSalesChannelContext());
         if ($snapshot !== null) {
             $event->setConvertedCart(PickupSnapshot::intoConvertedCart($event->getConvertedCart(), $snapshot));
         }
@@ -55,7 +60,7 @@ class PickupSnapshotSubscriber implements EventSubscriberInterface
     public function onConfirmPageLoaded(object $event): void
     {
         $page = $event->getPage();
-        $snapshot = $this->fromCart($page->getCart(), $event->getSalesChannelContext()->getShippingMethod()->getId());
+        $snapshot = $this->fromCart($page->getCart(), $event->getSalesChannelContext());
         if ($snapshot !== null) {
             $page->addArrayExtension(PickupSnapshot::PAGE_EXTENSION, $snapshot);
         }
@@ -76,9 +81,9 @@ class PickupSnapshotSubscriber implements EventSubscriberInterface
     /**
      * @return array<string, mixed>|null
      */
-    public function fromCart(Cart $cart, string $contextShippingMethodId): ?array
+    public function fromCart(Cart $cart, SalesChannelContext $context): ?array
     {
-        $shippingMethodId = $cart->getDeliveries()->first()?->getShippingMethod()->getId() ?? $contextShippingMethodId;
+        $shippingMethodId = $cart->getDeliveries()->first()?->getShippingMethod()->getId() ?? $context->getShippingMethod()->getId();
         if (!PickupSnapshot::isPickupMethod($shippingMethodId)) {
             return null;
         }
@@ -86,8 +91,34 @@ class PickupSnapshotSubscriber implements EventSubscriberInterface
         return PickupSnapshot::fromCart(
             $shippingMethodId,
             self::extension($cart->getExtension(VecturaCartProcessor::PICKUP_EXTENSION)),
-            $this->translator->trans(PickupSnapshot::HINT_KEY),
+            $this->hint($context),
         );
+    }
+
+    /**
+     * Hinweis in der Sprache des Kontexts. Der Translator wird immer kurz auf sie gestellt: Nach der ersten Übersetzung
+     * im selben Aufruf (z. B. Verpackungszuschlag im Cart-Processor) hat er schon ein Snippet-Set, bei der Store-API das
+     * der Systemsprache. In der Storefront ist die Kontextsprache ohnehin die der Anfrage.
+     */
+    private function hint(SalesChannelContext $context): string
+    {
+        $translator = $this->translator;
+        if (!$translator instanceof AbstractTranslator) {
+            return $translator->trans(PickupSnapshot::HINT_KEY);
+        }
+
+        try {
+            $translator->injectSettings(
+                $context->getSalesChannelId(),
+                $context->getLanguageId(),
+                $context->getLanguageInfo()->localeCode,
+                $context->getContext(),
+            );
+
+            return $translator->trans(PickupSnapshot::HINT_KEY);
+        } finally {
+            $translator->resetInjection();
+        }
     }
 
     /**

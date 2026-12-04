@@ -14,8 +14,15 @@ use Shopware\Core\Checkout\Cart\Order\CartConvertedEvent;
 use Shopware\Core\Checkout\Cart\Order\OrderConversionContext;
 use Shopware\Core\Checkout\Order\OrderEntity;
 use Shopware\Core\Checkout\Shipping\ShippingMethodEntity;
+use Shopware\Core\Defaults;
+use Shopware\Core\Framework\Adapter\Translation\AbstractTranslator;
+use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\Struct\Struct;
+use Shopware\Core\System\SalesChannel\Context\LanguageInfo;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
+use Shopware\Core\System\SalesChannel\SalesChannelEntity;
+use Symfony\Component\Translation\MessageCatalogue;
+use Symfony\Component\Translation\MessageCatalogueInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -54,15 +61,141 @@ final class PickupSnapshotTest extends TestCase
         return $cart;
     }
 
-    private static function context(string $shippingMethodId): SalesChannelContext
+    private const GERMAN = '0190a0b0c0d0e0f000000000000000de';
+
+    private const CHANNEL = '0190a0b0c0d0e0f00000000000000006';
+
+    private static function context(string $shippingMethodId, string $locale = 'de-DE'): SalesChannelContext
     {
         $method = new ShippingMethodEntity();
         $method->setId($shippingMethodId);
+        $channel = new SalesChannelEntity();
+        $channel->setId(self::CHANNEL);
         $context = (new \ReflectionClass(SalesChannelContext::class))->newInstanceWithoutConstructor();
-        $property = new \ReflectionProperty(SalesChannelContext::class, 'shippingMethod');
-        $property->setValue($context, $method);
+        foreach ([
+            'shippingMethod' => $method,
+            'salesChannel' => $channel,
+            'context' => new Context(new \Shopware\Core\Framework\Api\Context\SalesChannelApiSource(self::CHANNEL), [], Defaults::CURRENCY, [self::GERMAN, Defaults::LANGUAGE_SYSTEM]),
+        ] as $name => $value) {
+            (new \ReflectionProperty(SalesChannelContext::class, $name))->setValue($context, $value);
+        }
+        $context->setLanguageInfo(new LanguageInfo('Deutsch', $locale));
 
         return $context;
+    }
+
+    /**
+     * Translator wie Shopwares: ohne Einstellung Englisch (System), nach injectSettings in der Sprache des Kanals.
+     */
+    private static function shopwareTranslator(): AbstractTranslator
+    {
+        return new class extends AbstractTranslator {
+            private string $locale = 'en-GB';
+
+            private ?string $snippetSetId = null;
+
+            /** @var list<array{string, string, string}> */
+            public array $injected = [];
+
+            public bool $reset = false;
+
+            public function trans(string $id, array $parameters = [], ?string $domain = null, ?string $locale = null): string
+            {
+                $texts = [
+                    'de-DE' => 'Abholung nach Fertigstellung, wir melden uns.',
+                    'en-GB' => 'Pickup after completion, we will contact you.',
+                ];
+
+                return $id === PickupSnapshot::HINT_KEY ? ($texts[$locale ?? $this->locale] ?? $id) : $id;
+            }
+
+            public function injectSettings(string $salesChannelId, string $languageId, string $locale, Context $context): void
+            {
+                $this->injected[] = [$salesChannelId, $languageId, $locale];
+                $this->locale = $locale;
+                $this->snippetSetId = 'de-set';
+            }
+
+            public function resetInjection(): void
+            {
+                $this->reset = true;
+                $this->locale = 'en-GB';
+                $this->snippetSetId = null;
+            }
+
+            public function getSnippetSetId(?string $locale = null): ?string
+            {
+                return $this->snippetSetId;
+            }
+
+            public function presetSnippetSet(string $locale): void
+            {
+                $this->locale = $locale;
+                $this->snippetSetId = 'request-set';
+            }
+
+            public function getLocale(): string
+            {
+                return $this->locale;
+            }
+
+            public function setLocale(string $locale): void
+            {
+                $this->locale = $locale;
+            }
+
+            public function getCatalogue(?string $locale = null): MessageCatalogueInterface
+            {
+                return new MessageCatalogue($locale ?? $this->locale);
+            }
+
+            public function getCatalogues(): array
+            {
+                return [];
+            }
+
+            public function getDecorated(): AbstractTranslator
+            {
+                return $this;
+            }
+
+            public function trace(string $key, \Closure $param)
+            {
+                return $param();
+            }
+
+            public function getTrace(string $key): array
+            {
+                return [];
+            }
+        };
+    }
+
+    public function testHintInChannelLanguage(): void
+    {
+        $translator = self::shopwareTranslator();
+        $subscriber = new PickupSnapshotSubscriber($translator);
+
+        // Store-API: Kanal Deutsch, Translator ohne Einstellung Englisch → deutscher Hinweis
+        $snapshot = $subscriber->fromCart(self::cart(self::ADDRESS), self::context(Migration1796428800PickupAndShipmentMail::shippingMethodId()));
+        self::assertSame('Abholung nach Fertigstellung, wir melden uns.', $snapshot['hint'] ?? null);
+        self::assertSame([[self::CHANNEL, self::GERMAN, 'de-DE']], $translator->injected);
+        // danach wieder zurückgestellt
+        self::assertTrue($translator->reset);
+        self::assertSame('en-GB', $translator->getLocale());
+
+        // Translator hat im selben Aufruf schon übersetzt (Snippet-Set der Systemsprache Englisch): trotzdem Deutsch
+        $translator = self::shopwareTranslator();
+        $translator->presetSnippetSet('en-GB');
+        $snapshot = (new PickupSnapshotSubscriber($translator))->fromCart(self::cart(self::ADDRESS), self::context(Migration1796428800PickupAndShipmentMail::shippingMethodId()));
+        self::assertSame('Abholung nach Fertigstellung, wir melden uns.', $snapshot['hint'] ?? null);
+        self::assertSame([[self::CHANNEL, self::GERMAN, 'de-DE']], $translator->injected);
+        self::assertTrue($translator->reset);
+
+        // Kanal Englisch bleibt Englisch
+        $translator = self::shopwareTranslator();
+        $snapshot = (new PickupSnapshotSubscriber($translator))->fromCart(self::cart(self::ADDRESS), self::context(Migration1796428800PickupAndShipmentMail::shippingMethodId(), 'en-GB'));
+        self::assertSame('Pickup after completion, we will contact you.', $snapshot['hint'] ?? null);
     }
 
     public function testSnapshotOnlyForPickup(): void
