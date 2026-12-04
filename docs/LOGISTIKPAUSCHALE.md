@@ -411,12 +411,26 @@ Abgestimmt mit Mensura (03.12.2026), dort ohne Codeänderung:
   `proposal.form per_position`, `cause.deliveryKey`.
 - **LP-5:** Mensura-Schritt 3 ist umgesetzt, es fehlen nur die Daten.
 
-**Reihenfolge** (Vorschlag Mensura, Entscheidung des Benutzers offen):
+**Reihenfolge** (Vorschlag Mensura, **entschieden 04.12.2026: so**, LP-10 a):
 1. Sortiment-Import mit echten VK **ohne** Logistikanteil im Preisanteil. Sonst zählt die Pauschale doppelt, weil sie
    heute in den Comdatek-Test-VK steckt.
 2. Vectura-Vorschläge in Mensura übernehmen.
 3. LP-5 und LP-2 bei Vectura scharf schalten. Die Tarifänderungen bei Vectura (Überlänge 25 €, Staffel −15 %) kommen gemeinsam
 mit Mensura-Schritt 3 (Logistikanteil) und nicht vorher.
+
+### 9.3 Entscheidungen Runde 6 (04.12.2026)
+
+Grundlage ist die Auswertung echter Comdatek-Bestellungen. Die Einzelzahlen liegen nur lokal und nicht im Repository
+(F3 a).
+- **LP-7 b:** Die Überlänge gilt **auch für Aluverbund**. Die Überdeckung bei Alu ist gewollt, sie gleicht Gruppen
+  unter dem Ziel aus.
+- **LP-8 b:** Der Grundanteil V1 für kleine Platten und Folie **bleibt**, weil er im Schnitt gedeckt ist. Die
+  Vorschlags-API meldet einzelne Gruppen unter dem Ziel weiterhin, ändert aber nichts von selbst.
+- **LP-9 b:** Für die interne Produktion bleibt es bei **Pauschale und Staffel wie heute** (Variante A in §10). Es gibt
+  keinen unsichtbaren Logistikanteil und keine Überlänge für Rollen. Die Unterdeckung bei langen Rollen wird bewusst
+  hingenommen. Vectura misst die Ist-Kosten trotzdem, sobald GLS-/DPD-Rechnungen erfasst werden.
+- **LP-10 a:** Reihenfolge wie in §9.2. Vectura ändert die Tarife (Überlänge 25 €, Staffel −15 %) erst, wenn der
+  Sortiment-Import und Mensura-Schritt 3 stehen.
 
 ## 10. Versandkosten der internen Produktion – Vorschlag (für den Benutzer, 03.12.2026)
 
@@ -445,7 +459,7 @@ Beispielrechnung.
 | Aufwand | keiner | Vectura misst die Ist-Kosten, Mensura übernimmt die Vorschläge (wie bei Comdatek) | Carrier-Tarife pflegen, Energiezuschläge monatlich nachziehen |
 | Risiko | Verlust bei langen Rollen | unsichtbarer Anteil über 15 % (dann sichtbar, LP-2) | Kunden vergleichen und brechen ab, die Preise schwanken |
 
-**Empfehlung: B**, also dasselbe Modell wie bei Comdatek.
+**Empfehlung: B**, also dasselbe Modell wie bei Comdatek. **Entschieden 04.12.2026: A** (LP-9 b, §9.3).
 - Die Pauschale von 11,90 € und die Staffel bleiben sichtbar.
 - Den Rest holt ein unsichtbarer Logistikanteil je Material. Vectura schlägt ihn aus den echten GLS/DPD-Kosten vor, sobald die Rechnungen erfasst werden.
 - Die echten Carrier-Tarife (C) nutzt Vectura **intern** als EK-Regeln für die Deckung, nicht als Kundenpreis.
