@@ -182,7 +182,7 @@ Positionen ohne Mensura-Payload zählen nicht; ihr Anteil geht in `summary` als 
 | `supplierKey` / `sourceKey` | Lieferant (LieferLotse-ID) bzw. Versandquelle, ohne Fremdschlüssel |
 | `costType` | Abschnitt 3.1 (`base`, `quantity`, `bulky`, `express`, `multi_source`, `other`) |
 | `amount` | netto EUR |
-| `origin`, `rank` | Abschnitt 3.2 |
+| `origin`, `rank` | Abschnitt 3.2 (Spalte `cost_rank`) |
 | `orderDate` | Datum für die Zeitraum-Auswahl |
 | `cause` | JSON, nur bei Altaufträgen ohne Bestellung: `{ materialKey, calculationKey, deliveryKey, longestSide, sqm, positions }` |
 | `document` | Beleg (Dateiname, Rechnungsnummer), Freitext |

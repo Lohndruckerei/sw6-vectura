@@ -74,6 +74,15 @@
             <tag name="shopware.cart.collector" priority="-5100"/>
         </service>
 
+        <!-- Logistik-Vorschläge (docs/contract/logistik-vorschlaege.md): Ist-Kosten der Lieferanten -->
+        <service id="Lohndruckerei\Vectura\Core\Content\ShippingCost\ShippingCostDefinition">
+            <tag name="shopware.entity.definition" entity="ld_vectura_shipping_cost"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Logistics\ShippingCostService" public="true">
+            <argument type="service" id="ld_vectura_shipping_cost.repository"/>
+            <argument type="service" id="order.repository"/>
+        </service>
+
         <!-- Sendungen, schlank (docs/contract/sendungen.md, schema 1) -->
         <service id="Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentDefinition">
             <tag name="shopware.entity.definition" entity="ld_vectura_shipment"/>
