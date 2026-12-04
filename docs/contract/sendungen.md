@@ -1,6 +1,7 @@
 # Vertrag Sendungen: Dienste und Ereignisse (Vectura ↔ Ordo, Opus, Partnerportal)
 
-**Stand 03.12.2026, schema 1, von Ordo gegengelesen, umgesetzt in v0.5.0.** Admin-API für Eingabe und Storno von Hand: `POST /api/_action/ld-vectura/order/{orderId}/shipments` (optional `externalId`), `POST /api/_action/ld-vectura/shipment/{id}/cancel`.
+**Stand 04.12.2026, schema 1, von Ordo gegengelesen, umgesetzt in v0.5.0. Ergänzung Runde 9 (04.12.2026, KONZEPT §9 Punkt 14): Kundenbenachrichtigung, Positionen in der Mail, Wiederholungen (Abschnitt 5). Entwurf, Prüfung Ordo.**
+Admin-API für Eingabe und Storno von Hand: `POST /api/_action/ld-vectura/order/{orderId}/shipments` (optional `externalId`, `notifyCustomer`), `POST /api/_action/ld-vectura/shipment/{id}/cancel`.
 
 Grundlage:
 - Benutzerentscheidung 7a vom 03.12.2026: Ordo ist der einzige Hörer auf LieferLotse und übergibt an Vectura. Siehe Ordo KONZEPT E27 (main ebd989b).
@@ -28,19 +29,26 @@ public function registerExternal(array $input, Context $context): array
 | `externalId` | string | ja | **Idempotenz-Schlüssel**, z. B. `ordo:<supplierReplyId>`, bei mehreren Sendungen aus einer Antwort `ordo:<supplierReplyId>:<n>`. Derselbe Schlüssel liefert dieselbe Sendung, ohne neues Ereignis. |
 | `occurredAt` | string (ISO 8601) \| null | nein | Zeitpunkt der Meldung; ohne Angabe gilt die aktuelle Zeit |
 | `actor` | `{ type: user\|system\|integration, userId?: string, name?: string }` | ja | Auslöser, für das Ordo-Protokoll |
+| `notifyCustomer` | bool \| null | nein | Kunden per Mail benachrichtigen (Abschnitt 5.1). Ohne Angabe: `true` bei `source = supplier`, `false` bei `manual`. |
 
 Ablauf:
 1. Positionen der Lieferung (`order_delivery`) zuordnen.
 2. Sendung anlegen und `order_delivery.trackingCodes` um neue Nummern ergänzen. Vorhandene Nummern bleiben, keine Duplikate. Einzelne ungültige Nummern werden übersprungen und als Warnung gemeldet.
-3. Ereignis `ld_vectura.shipment.shipped` mit `origin = supplier_message` bzw. `manual` auslösen (Abschnitt 3).
+3. Ereignis `ld_vectura.shipment.shipped` mit `origin = supplier_message` bzw. `manual` auslösen (Abschnitt 3); das
+   Flow-Ereignis nur mit `notifyCustomer` (Abschnitt 5.1).
+
+Vor Schritt 1 prüft Vectura Wiederholungen (Abschnitt 5.3): erst `externalId`, dann die Sendungsnummern.
 
 Antwort: `{ shipmentId, orderDeliveryId, groupKey, carrierKey, trackingCodes[], trackingUrls[], created: bool, warnings[] }`.
-`created = false` heißt: Die Sendung war für diesen `externalId` schon da.
+`created = false` heißt: Die Sendung war schon da, für diesen `externalId` oder mit allen gemeldeten Sendungsnummern
+(dann mit Warnung `duplicate_tracking`, Abschnitt 5.3). In beiden Fällen gibt es kein Ereignis.
 
 `warnings[]` (die Sendung wird trotzdem angelegt; Ordo schreibt sie ins Protokoll):
 - `{ code: "quantity_exceeded", orderLineItemId, ordered, reported }`: Überlieferung (im Druck üblich, ±10 %)
 - `{ code: "tracking_code_invalid", trackingCode }`: einzelne Nummer übersprungen
 - `{ code: "carrier_unknown", trackingCode }`: Carrier nicht erkannt
+- `{ code: "duplicate_tracking", shipmentId, trackingCodes[] }`: alle Nummern stecken schon in dieser Sendung; keine
+  neue Sendung, kein Ereignis (Abschnitt 5.3)
 
 Fehler: Exception `ShipmentException` mit `getErrorCode()` aus dieser Liste:
 - `order_not_found`
@@ -90,6 +98,7 @@ Inhalt, gleich für alle Schlüssel:
   "occurredAt": "2026-12-03T14:05:00+00:00",
   "origin": "supplier_message", "externalId": "ordo:4711",
   "actorType": "integration", "actorUserId": null, "actorName": "Ordo",
+  "notifyCustomer": true,
   "reasonCode": null, "reason": null, "customerActionRequired": null
 }
 ```
@@ -99,9 +108,63 @@ Regeln für die Felder:
 - `externalId`: aus `registerExternal`, sonst `null`. Am Präfix `ordo:` erkennt Ordo die eigene Übergabe. Ordo ergänzt dann nur `shipmentId` und `trackingUrls` und schreibt keinen zweiten Statuseintrag.
 - Bei `cancelled` sind `reasonCode` (z. B. `label_cancelled`, `wrong_address`, `duplicate`), `reason` (Text) und `customerActionRequired` (bool) Pflicht, sonst `null`.
 - Bei `origin = manual` ist `actorType = user` und `actorUserId` gesetzt.
+- `notifyCustomer` (seit Runde 9, Feld kommt nur dazu): ob der Kunde benachrichtigt wird (Abschnitt 5.1). Bei
+  `cancelled` immer `null`.
 
 Wie Ordo die Schlüssel abbildet: `shipped` → „Versendet“; `cancelled` → Stand und Protokoll.
 
 ## 4. Ausblick (nicht Teil von schema 1)
 
 Paketschein-Dienst (`LabelService::packaging`, `createLabel`, `cancelLabel`): Er steht in KONZEPT.md §9 Punkt 10 und wird mit dem Opus-Vertrag `contract/paketschein` verbindlich.
+
+## 5. Versandmail und Wiederholungen (Runde 9, 04.12.2026)
+
+### 5.1 Kunden benachrichtigen (Entscheidung 3 c)
+
+Die Mail „Ihre Sendung ist unterwegs“ hängt am Flow-Ereignis `ld_vectura.shipment.shipped`. Technisch getrennt:
+
+| Ereignis | wann | für wen |
+|---|---|---|
+| PHP `ShipmentStatusEvent` (`shipped`, `cancelled`) | **immer**, bei jeder neuen Sendung und jedem Storno | Ordo, Opus, Partnerportal usw.: sehen weiter jede Sendung |
+| Flow `ld_vectura.shipment.shipped` (`ShipmentFlowEvent`) | **nur mit Benachrichtigung** (`notifyCustomer = true`) | Flow Builder, Mail an den Kunden |
+| Flow `ld_vectura.shipment.cancelled` | immer (keine Mail ausgeliefert) | Flow Builder |
+
+`notifyCustomer` je Auslöser:
+
+| `origin` | Vorgabe | änderbar |
+|---|---|---|
+| `supplier_message` (Ordo, `registerExternal` mit `source = supplier`) | `true` (wie bisher) | ja, über `notifyCustomer` |
+| `label` (Paketschein über Opus, noch nicht gebaut) | `true` (wie bisher geplant) | – |
+| `manual` (Admin-API, `registerExternal` mit `source = manual`) | `false` | ja: Häkchen „Kunden benachrichtigen“, Feld `notifyCustomer` |
+
+Admin-API: `POST /api/_action/ld-vectura/order/{orderId}/shipments` nimmt `notifyCustomer` (bool, Vorgabe `false`).
+Das Häkchen in der Oberfläche baut später der Bereich Arbeitsplatz.
+
+Flows auf `ld_vectura.shipment.shipped` bedeuten damit „Kunde soll benachrichtigt werden“. Wer **jede** Sendung braucht,
+hört auf `ShipmentStatusEvent`, nicht auf den Flow. Eine Flow-Bedingung auf `notifyCustomer` gibt es nicht
+(Regeln im Flow Builder prüfen Bestellung und Warenkorb, keine Ereigniswerte).
+
+### 5.2 Positionen in der Mail (Entscheidung 4 a)
+
+Das Flow-Ereignis liefert zusätzlich den Wert `positions`: die Positionen **dieser** Sendung in Bestellreihenfolge,
+`[{ orderLineItemId, label, productNumber, quantity }]` (`label` = Name der Bestellposition, `productNumber` aus dem
+Payload, sonst `null`; `quantity` = versandte Menge). Die Vorlage `ld_vectura_shipment_shipped` (de und en) zeigt Name
+und Menge. Vorhandene Vorlagen aktualisiert eine Migration nur, wenn sie noch unverändert ausgeliefert sind; geänderte
+bleiben, wie sie sind (Variable `positions` steht dort trotzdem bereit).
+
+### 5.3 Wiederholungen (Entscheidung 6 a)
+
+`registerExternal` legt keine neue Sendung an und löst kein Ereignis aus, wenn
+
+1. derselbe `externalId` schon eine Sendung hat (wie bisher), oder
+2. es dieselbe Bestellung ist und **alle** gemeldeten, gültigen Sendungsnummern schon in **einer** nicht stornierten
+   Sendung dieser Bestellung stecken (Vergleich ohne Leerzeichen, Groß-/Kleinschreibung egal).
+
+Im Fall 2 ist die Antwort die vorhandene Sendung mit `created = false` und der Warnung `duplicate_tracking`. Ohne
+Nummern (Spedition, Abholung) greift Fall 2 nicht, dann zählt nur der `externalId`. Ist mindestens eine Nummer neu,
+entsteht eine Sendung wie bisher. Positionen und Mengen spielen für Fall 2 keine Rolle.
+
+### 5.4 Auslieferung des Flows (Entscheidung 5 b)
+
+Der Flow „Vectura: Versandmail …“ wird weiter **ausgeschaltet** ausgeliefert und im Live-Shop von Hand eingeschaltet.
+Im Testshop LD-DEV ist er eingeschaltet.
