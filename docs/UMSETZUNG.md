@@ -162,7 +162,7 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     (kurz), Positionen, Nummern, Tracking-Links, `occurredAt`.
   - Ereignisse: `Event\ShipmentStatusEvent` (`getKey()`, `getPayload()` nach Vertrag, `Shipment\ShipmentPayload`) und je
     Schlüssel ein Flow-Ereignis `Event\ShipmentFlowEvent` mit Bestellung (Mail an den Kunden möglich, Werte
-    `shipment`, `trackingCodes`, `trackingUrls`, `carrierKey`).
+    `shipment`, `trackingCodes`, `trackingUrls`, `carrierKey`, `positions`; `shipped` nur mit Benachrichtigung).
   - Admin-API: `GET|POST /api/_action/ld-vectura/order/{orderId}/shipments`, `POST /api/_action/ld-vectura/shipment/{id}/cancel`
     (Rechte `order:read` bzw. `order:update`). Die Oberfläche an der Bestellung ist noch offen (Bereich Arbeitsplatz).
   - Versandmail (gebaut auf `kern/abholung`): Mail-Template-Typ `ld_vectura_shipment_shipped` mit Vorlage „Ihre Sendung
@@ -172,6 +172,21 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     trägt einen Kontext mit der Bestellsprache vorn in der Sprachkette, Kopie des Auslöser-Kontexts (Quelle, Scope,
     Zustände bleiben). Shopware wählt die Übersetzung der Vorlage nach diesem Kontext; vorher kam sie in der Sprache des
     Admins.
+  - Versandmail Runde 9 (`kern/versandmail-sendung`, Vertrag sendungen.md Abschnitt 5, KONZEPT §9 Punkt 14):
+    - **Häkchen (3 c):** `notifyCustomer` in `registerExternal` und `POST …/order/{orderId}/shipments` (Vorgabe: von
+      Hand `false`, Lieferant `true`). `ShipmentStatusEvent` kommt immer (Ordo usw. sehen jede Sendung), das
+      Flow-Ereignis `shipped` nur mit Benachrichtigung; `notifyCustomer` steht im Payload. Das Häkchen in der
+      Oberfläche baut der Bereich Arbeitsplatz.
+    - **Positionen (4 a):** Flow-Wert `positions` (`ShipmentFlowEvent::positions`: Name, Artikelnummer, versandte
+      Menge, Bestellreihenfolge); die Vorlage zeigt Name und Menge. `Migration1796601600ShipmentMailPositions`
+      ersetzt nur Übersetzungen, deren Betreff und Texte einer ausgelieferten Fassung entsprechen (Prüfsummen in
+      `ShipmentMailContent::PREVIOUS_VERSIONS`); angepasste Vorlagen bleiben. Bei jeder künftigen Textänderung die
+      Prüfsumme der alten Fassung dort ergänzen und eine eigene Migration anlegen.
+    - **Auslieferung (5 b):** Der Flow bleibt ausgeschaltet ausgeliefert und wird im Live-Shop von Hand eingeschaltet;
+      im Testshop ist er eingeschaltet.
+    - **Wiederholungen (6 a):** Stecken alle gemeldeten, gültigen Nummern schon in einer nicht stornierten Sendung
+      derselben Bestellung (`ShipmentService::duplicateOf`), gibt es keine neue Sendung und kein Ereignis, sondern die
+      vorhandene mit `created = false` und Warnung `duplicate_tracking`. Ohne Nummern zählt nur `externalId`.
   - Flow aktivieren: im Admin (Einstellungen › Flow Builder) oder per Admin-API (`PATCH /api/flow/{id}` mit
     `active: true`). Dabei baut Shopware den Flow-Payload sofort. **Nicht per SQL umschalten**: Shopware baut den
     Payload nur für aktive Flows (`FlowPayloadUpdater`), ein inaktiv ausgelieferter Flow hat daher keinen, und ein
