@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Lohndruckerei\Vectura\Service\Pickup;
 
 use Lohndruckerei\Vectura\Service\Cart\VecturaCartProcessor;
+use Lohndruckerei\Vectura\Service\Translation\ContextTranslator;
 use Shopware\Core\Checkout\Cart\Cart;
 use Shopware\Core\Checkout\Cart\Order\CartConvertedEvent;
-use Shopware\Core\Framework\Adapter\Translation\AbstractTranslator;
 use Shopware\Core\Framework\Struct\ArrayStruct;
 use Shopware\Core\Framework\Struct\Struct;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
@@ -22,7 +22,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * - Page-Extension `lvPickup` auf „Bestellung abschließen“ (aus dem Warenkorb) und „Vielen Dank“ (aus der Bestellung).
  *
  * Der Hinweis wird in der Sprache des Verkaufskanal-Kontexts übersetzt: Bei Store-API-Aufrufen stellt Shopware den
- * Translator nicht auf die Kundensprache, deshalb wird er dafür kurz eingestellt (wie Shopwares MailService).
+ * Translator nicht auf die Kundensprache, deshalb über ContextTranslator.
  *
  * Storefront-Ereignisse als Klassennamen-Zeichenketten: Vectura hängt nur von shopware/core ab; ohne Storefront
  * werden sie nie ausgelöst.
@@ -91,34 +91,8 @@ class PickupSnapshotSubscriber implements EventSubscriberInterface
         return PickupSnapshot::fromCart(
             $shippingMethodId,
             self::extension($cart->getExtension(VecturaCartProcessor::PICKUP_EXTENSION)),
-            $this->hint($context),
+            ContextTranslator::trans($this->translator, $context, PickupSnapshot::HINT_KEY),
         );
-    }
-
-    /**
-     * Hinweis in der Sprache des Kontexts. Der Translator wird immer kurz auf sie gestellt: Nach der ersten Übersetzung
-     * im selben Aufruf (z. B. Verpackungszuschlag im Cart-Processor) hat er schon ein Snippet-Set, bei der Store-API das
-     * der Systemsprache. In der Storefront ist die Kontextsprache ohnehin die der Anfrage.
-     */
-    private function hint(SalesChannelContext $context): string
-    {
-        $translator = $this->translator;
-        if (!$translator instanceof AbstractTranslator) {
-            return $translator->trans(PickupSnapshot::HINT_KEY);
-        }
-
-        try {
-            $translator->injectSettings(
-                $context->getSalesChannelId(),
-                $context->getLanguageId(),
-                $context->getLanguageInfo()->localeCode,
-                $context->getContext(),
-            );
-
-            return $translator->trans(PickupSnapshot::HINT_KEY);
-        } finally {
-            $translator->resetInjection();
-        }
     }
 
     /**
