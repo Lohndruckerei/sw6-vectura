@@ -14,7 +14,8 @@ use Lohndruckerei\Vectura\Event\ShipmentStatusEvent;
  *     shipmentId: string, orderId: string, orderNumber: ?string, orderDeliveryId: ?string, groupKey: string,
  *     sourceKey: ?string, lineItems: list<array{orderLineItemId: string, quantity: int}>, carrierKey: ?string,
  *     trackingCodes: list<string>, trackingUrls: list<string>, origin: string, externalId: ?string,
- *     actor: ?array<string, mixed>, reasonCode?: ?string, reason?: ?string, customerActionRequired?: ?bool
+ *     actor: ?array<string, mixed>, reasonCode?: ?string, reason?: ?string, customerActionRequired?: ?bool,
+ *     notifyCustomer?: ?bool
  * }
  */
 final class ShipmentPayload
@@ -52,6 +53,8 @@ final class ShipmentPayload
             'reasonCode' => $cancelled ? ($row['reasonCode'] ?? null) : null,
             'reason' => $cancelled ? ($row['reason'] ?? null) : null,
             'customerActionRequired' => $cancelled ? (bool) ($row['customerActionRequired'] ?? false) : null,
+            // Runde 9 (Vertrag 5.1): Kunde benachrichtigt? Bei `cancelled` immer null
+            'notifyCustomer' => $cancelled ? null : (bool) ($row['notifyCustomer'] ?? true),
         ];
     }
 

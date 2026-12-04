@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Event;
 
+use Shopware\Core\Checkout\Order\Aggregate\OrderLineItem\OrderLineItemEntity;
 use Shopware\Core\Checkout\Order\OrderDefinition;
 use Shopware\Core\Checkout\Order\OrderEntity;
 use Shopware\Core\Content\Flow\Dispatching\Aware\ScalarValuesAware;
@@ -21,7 +22,8 @@ use Symfony\Contracts\EventDispatcher\Event;
 /**
  * Flow-Ereignis je Sendungs-Schlüssel (`ld_vectura.shipment.shipped`, `ld_vectura.shipment.cancelled`) mit Bestellung,
  * damit Flows und Mails möglich sind. In Mails stehen zusätzlich die Werte `shipment` (Vertrags-Inhalt),
- * `trackingCodes`, `trackingUrls` und `carrierKey` bereit.
+ * `trackingCodes`, `trackingUrls`, `carrierKey` und `positions` (Positionen dieser Sendung mit Name und Menge,
+ * Vertrag 5.2) bereit. `shipped` kommt nur mit Kundenbenachrichtigung (Vertrag 5.1).
  *
  * Sprache: Die Mail geht in der Sprache der Bestellung, nicht in der des Auslösers (Admin, API). Dafür trägt das
  * Ereignis einen Kontext mit der Bestellsprache vorn in der Sprachkette (wie Shopware bei Statuswechseln der Bestellung,
@@ -35,12 +37,14 @@ class ShipmentFlowEvent extends Event implements FlowEventAware, OrderAware, Mai
 
     /**
      * @param array<string, mixed> $payload
+     * @param list<array{orderLineItemId: string, label: string, productNumber: ?string, quantity: int}> $positions
      */
     public function __construct(
         string $name,
         private readonly OrderEntity $order,
         private readonly array $payload,
         Context $context,
+        private readonly array $positions = [],
     ) {
         $this->name = $name;
         $this->context = self::orderContext($context, $order);
@@ -132,7 +136,54 @@ class ShipmentFlowEvent extends Event implements FlowEventAware, OrderAware, Mai
             'trackingCodes' => $this->payload['trackingCodes'] ?? [],
             'trackingUrls' => $this->payload['trackingUrls'] ?? [],
             'carrierKey' => $this->payload['carrierKey'] ?? null,
+            'positions' => $this->positions,
         ];
+    }
+
+    /**
+     * Positionen der Sendung für die Mail, in Bestellreihenfolge: Name der Bestellposition, Artikelnummer (Payload) und
+     * versandte Menge. Positionen, die die Bestellung nicht (mehr) kennt, entfallen.
+     *
+     * @param list<array{orderLineItemId: string, quantity: int|null}>|mixed $lineItems
+     *
+     * @return list<array{orderLineItemId: string, label: string, productNumber: ?string, quantity: int}>
+     */
+    public static function positions(OrderEntity $order, mixed $lineItems): array
+    {
+        $quantities = [];
+        foreach (\is_array($lineItems) ? $lineItems : [] as $item) {
+            if (\is_array($item) && \is_string($item['orderLineItemId'] ?? null)) {
+                $quantities[$item['orderLineItemId']] = ($quantities[$item['orderLineItemId']] ?? 0) + (int) ($item['quantity'] ?? 0);
+            }
+        }
+        $orderLineItems = $order->getVars()['lineItems'] ?? null;
+        if ($quantities === [] || !is_iterable($orderLineItems)) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($orderLineItems as $lineItem) {
+            if (!$lineItem instanceof OrderLineItemEntity || !isset($quantities[$lineItem->getId()])) {
+                continue;
+            }
+            // getVars: nicht gesetzte Felder fehlen statt Fehler
+            $vars = $lineItem->getVars();
+            $payload = \is_array($vars['payload'] ?? null) ? $vars['payload'] : [];
+            $result[] = [
+                'position' => (int) ($vars['position'] ?? 0),
+                'orderLineItemId' => $lineItem->getId(),
+                'label' => \is_string($vars['label'] ?? null) ? $vars['label'] : '',
+                'productNumber' => \is_string($payload['productNumber'] ?? null) && $payload['productNumber'] !== '' ? $payload['productNumber'] : null,
+                'quantity' => $quantities[$lineItem->getId()],
+            ];
+        }
+        usort($result, static fn (array $a, array $b): int => $a['position'] <=> $b['position']);
+
+        return array_map(static function (array $row): array {
+            unset($row['position']);
+
+            return $row;
+        }, $result);
     }
 
     /**

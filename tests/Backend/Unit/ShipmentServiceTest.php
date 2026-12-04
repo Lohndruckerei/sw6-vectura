@@ -8,6 +8,7 @@ use Lohndruckerei\Vectura\Core\Content\Carrier\CarrierCollection;
 use Lohndruckerei\Vectura\Core\Content\Carrier\CarrierEntity;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentCollection;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentEntity;
+use Lohndruckerei\Vectura\Event\ShipmentFlowEvent;
 use Lohndruckerei\Vectura\Event\ShipmentStatusEvent;
 use Lohndruckerei\Vectura\Service\ShipmentException;
 use Lohndruckerei\Vectura\Service\ShipmentService;
@@ -36,6 +37,7 @@ final class ShipmentServiceTest extends TestCase
     private const DELIVERY = '0190a0b0c0d0e0f00000000000000002';
     private const ITEM = '0190a0b0c0d0e0f00000000000000003';
     private const USER = '0190a0b0c0d0e0f00000000000000004';
+    private const ITEM2 = '0190a0b0c0d0e0f00000000000000008';
 
     private MemoryRepository $shipments;
     private MemoryRepository $deliveries;
@@ -46,6 +48,15 @@ final class ShipmentServiceTest extends TestCase
         $item = new OrderLineItemEntity();
         $item->setId(self::ITEM);
         $item->setQuantity(2);
+        $item->setLabel('Testplakat A1');
+        $item->setPosition(1);
+        $item->setPayload(['productNumber' => 'TEST-1']);
+
+        $item2 = new OrderLineItemEntity();
+        $item2->setId(self::ITEM2);
+        $item2->setQuantity(1);
+        $item2->setLabel('Testbanner');
+        $item2->setPosition(2);
 
         $position = new OrderDeliveryPositionEntity();
         $position->setId('0190a0b0c0d0e0f00000000000000005');
@@ -61,7 +72,7 @@ final class ShipmentServiceTest extends TestCase
         $order->setVersionId('0fa91ce3e96a4bc2be4bd9ce752c3425');
         $order->setOrderNumber('10323');
         $order->setSalesChannelId('0190a0b0c0d0e0f00000000000000006');
-        $order->setLineItems(new OrderLineItemCollection([$item]));
+        $order->setLineItems(new OrderLineItemCollection([$item, $item2]));
         $order->setDeliveries(new OrderDeliveryCollection([$delivery]));
 
         $carrier = new CarrierEntity();
@@ -130,19 +141,151 @@ final class ShipmentServiceTest extends TestCase
         self::assertSame([['orderLineItemId' => self::ITEM, 'quantity' => 2]], $event->getPayload()['lineItems']);
     }
 
-    public function testOtherExternalIdCreatesSecondShipment(): void
+    public function testOtherExternalIdWithSameCodesIsDuplicate(): void
+    {
+        $service = $this->service();
+        $context = Context::createDefaultContext();
+
+        $first = $service->registerExternal(self::input('ordo:4711:1'), $context);
+        // gleiche Nummer, anders geschrieben (Leerzeichen, klein) und anderer externalId → Wiederholung
+        $second = $service->registerExternal(['trackingCodes' => ['0034 0434 1610 9404 2557']] + self::input('ordo:4712'), $context);
+
+        self::assertFalse($second['created']);
+        self::assertSame($first['shipmentId'], $second['shipmentId']);
+        self::assertSame('duplicate_tracking', $second['warnings'][0]['code']);
+        self::assertSame($first['shipmentId'], $second['warnings'][0]['shipmentId']);
+        self::assertSame('ordo:4711:1', $second['warnings'][0]['externalId']);
+        self::assertSame(['0034 0434 1610 9404 2557'], $second['warnings'][0]['trackingCodes']);
+        // ganze Menge schon in der Sendung → nichts nachzutragen
+        self::assertSame([], $second['warnings'][0]['addedLineItems']);
+        self::assertSame(1, \count($this->shipments->entities));
+        self::assertSame(2, \count($this->dispatcher->events));
+        self::assertSame(1, \count($this->deliveries->writes));
+    }
+
+    public function testRepeatAddsMissingPositionSilently(): void
+    {
+        $service = $this->service();
+        $context = Context::createDefaultContext();
+
+        $first = $service->registerExternal(self::input('ordo:1'), $context);
+        // gleiches Paket, getrennte Mail: weitere Position mit denselben Nummern
+        $second = $service->registerExternal(['lineItems' => [['orderLineItemId' => self::ITEM2, 'quantity' => null]]] + self::input('ordo:2'), $context);
+
+        self::assertFalse($second['created']);
+        self::assertSame($first['shipmentId'], $second['shipmentId']);
+        self::assertSame([['orderLineItemId' => self::ITEM2, 'quantity' => 1]], $second['warnings'][0]['addedLineItems']);
+        self::assertSame(
+            [['orderLineItemId' => self::ITEM, 'quantity' => 2], ['orderLineItemId' => self::ITEM2, 'quantity' => 1]],
+            $this->shipments->entities[$first['shipmentId']]->getLineItems(),
+        );
+        // kein Ereignis, keine Mail, keine zweite Sendung
+        self::assertSame(2, \count($this->dispatcher->events));
+        self::assertSame(1, \count($this->shipments->entities));
+
+        // dieselbe Meldung noch einmal: nichts mehr nachzutragen
+        $third = $service->registerExternal(['lineItems' => [['orderLineItemId' => self::ITEM2, 'quantity' => null]]] + self::input('ordo:3'), $context);
+        self::assertSame([], $third['warnings'][0]['addedLineItems']);
+    }
+
+    public function testPartlyNewCodesCreateShipment(): void
     {
         $service = $this->service();
         $context = Context::createDefaultContext();
 
         $service->registerExternal(self::input('ordo:4711:1'), $context);
-        $second = $service->registerExternal(self::input('ordo:4711:2'), $context);
+        $second = $service->registerExternal(['trackingCodes' => ['00340434161094042557', '00340434161094042564']] + self::input('ordo:4711:2'), $context);
 
         self::assertTrue($second['created']);
         self::assertSame(2, \count($this->shipments->entities));
-        // ganze offene Menge schon versendet → 0, keine Warnung; dieselbe Nummer nicht doppelt an der Lieferung
+        // ganze offene Menge schon versendet → 0, keine Warnung; vorhandene Nummer nicht doppelt an der Lieferung
         self::assertSame([], $second['warnings']);
-        self::assertSame(['ALT12345', '00340434161094042557'], $this->deliveries->entities[self::DELIVERY]->getTrackingCodes());
+        self::assertSame(['ALT12345', '00340434161094042557', '00340434161094042564'], $this->deliveries->entities[self::DELIVERY]->getTrackingCodes());
+    }
+
+    public function testWithoutCodesOnlyExternalIdCounts(): void
+    {
+        $service = $this->service();
+        $context = Context::createDefaultContext();
+
+        $service->registerExternal(['trackingCodes' => []] + self::input('ordo:1'), $context);
+        $second = $service->registerExternal(['trackingCodes' => []] + self::input('ordo:2'), $context);
+
+        self::assertTrue($second['created']);
+        self::assertSame(2, \count($this->shipments->entities));
+    }
+
+    public function testCancelledShipmentIsNoDuplicate(): void
+    {
+        $service = $this->service();
+        $context = Context::createDefaultContext();
+
+        $first = $service->registerExternal(self::input('ordo:1'), $context);
+        $service->cancel($first['shipmentId'], ['reasonCode' => 'wrong_address'], $context);
+        $second = $service->registerExternal(self::input('ordo:2'), $context);
+
+        self::assertTrue($second['created']);
+        self::assertSame([], $second['warnings']);
+    }
+
+    public function testSupplierNotifiesWithPositions(): void
+    {
+        $service = $this->service();
+        $service->registerExternal(self::input(), Context::createDefaultContext());
+
+        self::assertSame(2, \count($this->dispatcher->events));
+        self::assertTrue($this->dispatcher->events[0]->getPayload()['notifyCustomer']);
+        $flow = $this->dispatcher->events[1];
+        self::assertTrue($flow instanceof ShipmentFlowEvent);
+        self::assertSame(
+            [['orderLineItemId' => self::ITEM, 'label' => 'Testplakat A1', 'productNumber' => 'TEST-1', 'quantity' => 2]],
+            $flow->getValues()['positions'],
+        );
+    }
+
+    public function testManualWithoutTickSendsNoMail(): void
+    {
+        $service = $this->service();
+        $input = ['source' => 'manual', 'externalId' => 'manual:1'] + self::input();
+        $service->registerExternal($input, Context::createDefaultContext());
+
+        // Ordo usw. sehen die Sendung, der Flow (Mail) kommt nicht
+        self::assertSame(1, \count($this->dispatcher->events));
+        self::assertTrue($this->dispatcher->events[0] instanceof ShipmentStatusEvent);
+        self::assertFalse($this->dispatcher->events[0]->getPayload()['notifyCustomer']);
+    }
+
+    public function testManualWithTickSendsMail(): void
+    {
+        $service = $this->service();
+        $input = ['source' => 'manual', 'externalId' => 'manual:1', 'notifyCustomer' => true] + self::input();
+        $service->registerExternal($input, Context::createDefaultContext());
+
+        self::assertSame(2, \count($this->dispatcher->events));
+        self::assertTrue($this->dispatcher->events[1] instanceof ShipmentFlowEvent);
+    }
+
+    public function testCancelStillReachesFlow(): void
+    {
+        $service = $this->service();
+        $context = Context::createDefaultContext();
+        $input = ['source' => 'manual', 'externalId' => 'manual:1'] + self::input();
+        $first = $service->registerExternal($input, $context);
+        $service->cancel($first['shipmentId'], [], $context);
+
+        self::assertSame(3, \count($this->dispatcher->events));
+        self::assertTrue($this->dispatcher->events[2] instanceof ShipmentFlowEvent);
+        self::assertNull($this->dispatcher->events[1]->getPayload()['notifyCustomer']);
+    }
+
+    public function testNotifyDefaults(): void
+    {
+        self::assertTrue(ShipmentService::notifyCustomer(null, 'supplier'));
+        self::assertFalse(ShipmentService::notifyCustomer(null, 'manual'));
+        self::assertFalse(ShipmentService::notifyCustomer(false, 'supplier'));
+        self::assertTrue(ShipmentService::notifyCustomer('true', 'manual'));
+        self::assertTrue(ShipmentService::notifyCustomer(1, 'manual'));
+        self::assertFalse(ShipmentService::notifyCustomer('0', 'supplier'));
     }
 
     public function testManualTakesUserFromAdminSource(): void

@@ -73,4 +73,41 @@ final class ShipmentPlannerTest extends TestCase
 
         self::assertSame(['a' => 3, 'b' => 1], $shipped);
     }
+    public function testSupplementAddsMissingPositionsOnce(): void
+    {
+        $existing = [['orderLineItemId' => 'a', 'quantity' => 2]];
+        $ordered = ['a' => 5, 'b' => 3];
+        $shipped = ['a' => 2];
+
+        // weitere Position b (offene Menge), a ohne Menge bleibt
+        $result = ShipmentPlanner::supplement([
+            ['orderLineItemId' => 'a', 'quantity' => null],
+            ['orderLineItemId' => 'b', 'quantity' => null],
+        ], $existing, $ordered, $shipped);
+        self::assertSame([['orderLineItemId' => 'b', 'quantity' => 3]], $result['added']);
+        self::assertSame([['orderLineItemId' => 'a', 'quantity' => 2], ['orderLineItemId' => 'b', 'quantity' => 3]], $result['lineItems']);
+        self::assertSame([], $result['warnings']);
+
+        // dieselbe Meldung noch einmal auf dem neuen Stand: nichts
+        $again = ShipmentPlanner::supplement([
+            ['orderLineItemId' => 'a', 'quantity' => null],
+            ['orderLineItemId' => 'b', 'quantity' => null],
+        ], $result['lineItems'], $ordered, ['a' => 2, 'b' => 3]);
+        self::assertSame([], $again['added']);
+    }
+
+    public function testSupplementRaisesOnlyLargerQuantity(): void
+    {
+        $existing = [['orderLineItemId' => 'a', 'quantity' => 2]];
+
+        self::assertSame([], ShipmentPlanner::supplement([['orderLineItemId' => 'a', 'quantity' => 2]], $existing, ['a' => 5], ['a' => 2])['added']);
+        self::assertSame([], ShipmentPlanner::supplement([['orderLineItemId' => 'a', 'quantity' => 1]], $existing, ['a' => 5], ['a' => 2])['added']);
+
+        $result = ShipmentPlanner::supplement([['orderLineItemId' => 'a', 'quantity' => 6]], $existing, ['a' => 5], ['a' => 2]);
+        self::assertSame([['orderLineItemId' => 'a', 'quantity' => 4]], $result['added']);
+        self::assertSame([['orderLineItemId' => 'a', 'quantity' => 6]], $result['lineItems']);
+        // Überlieferung wie sonst gemeldet
+        self::assertSame('quantity_exceeded', $result['warnings'][0]['code']);
+        self::assertSame(6, $result['warnings'][0]['reported']);
+    }
 }
