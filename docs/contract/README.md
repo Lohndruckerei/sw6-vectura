@@ -63,7 +63,7 @@ folgenden Werte; das Template prüft deshalb nur, ob der Wert da ist.
   "address": "Lohndruckerei Produktion\nMusterstraße 1\n12345 Musterstadt",
   "hint": "Abholung nach Fertigstellung, wir melden uns.",
   "hintKey": "ldVectura.cart.pickupHint",
-  "date": null
+  "date": "2026-12-14"
 }
 ```
 
@@ -72,7 +72,7 @@ folgenden Werte; das Template prüft deshalb nur, ob der Wert da ist.
 | `address` | Abholadresse der internen Versandquelle (Admin › Vectura › Quellen › „Abholung“), mehrzeilig mit `\n` (im Template `\|nl2br`), `null` = nicht gepflegt |
 | `hint` | Hinweis in der Sprache der Bestellung bzw. des Kunden, `null` = kein Text vorhanden |
 | `hintKey` | Snippet-Schlüssel des Hinweises, falls das Theme selbst übersetzt |
-| `date` | Abholtermin `Y-m-d`; bleibt `null`, bis die Termine eine Fertigstellung liefern (dann kommt die Mail „Abholbereit“, eigener Auftrag) |
+| `date` | „abholbereit ab“ `Y-m-d` = **spätestes** `payload.ldDeliveryDate` der Warenpositionen (abgeholt wird erst, wenn alles fertig ist); `null`, wenn keine Position einen Termin hat. Festgehalten beim Bestellabschluss wie der Rest. Seit `contract/abholung-datum` (vorher immer `null`), `schema` bleibt 1. Die Mail „Abholbereit“ ist ein eigener Auftrag |
 
 **Wo der Wert steht:**
 
