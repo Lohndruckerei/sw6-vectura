@@ -146,6 +146,15 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
   - Versandmail (gebaut auf `kern/abholung`): Mail-Template-Typ `ld_vectura_shipment_shipped` mit Vorlage „Ihre Sendung
     ist unterwegs“ (de/en, Absendername „Versand Logistik“, Sendungsnummern mit Tracking-Links, ohne Nummer ein
     Spedition-Hinweis) und Flow „Vectura: Versandmail …“ auf `ld_vectura.shipment.shipped`, **inaktiv** ausgeliefert.
+  - Sprache der Mail (`kern/versandmail-sprache`): `ShipmentFlowEvent` ist `LanguageAware` (Sprache der Bestellung) und
+    trägt einen Kontext mit der Bestellsprache vorn in der Sprachkette, Kopie des Auslöser-Kontexts (Quelle, Scope,
+    Zustände bleiben). Shopware wählt die Übersetzung der Vorlage nach diesem Kontext; vorher kam sie in der Sprache des
+    Admins.
+  - Flow aktivieren: im Admin (Einstellungen › Flow Builder) oder per Admin-API (`PATCH /api/flow/{id}` mit
+    `active: true`). Dabei baut Shopware den Flow-Payload sofort. **Nicht per SQL umschalten**: Shopware baut den
+    Payload nur für aktive Flows (`FlowPayloadUpdater`), ein inaktiv ausgelieferter Flow hat daher keinen, und ein
+    `UPDATE flow SET active = 1` stößt keinen Indexer an. Wer doch per SQL schaltet, führt danach
+    `docker/sw "bin/console dal:refresh:index --only=flow.indexer && bin/console cache:clear"` aus.
 - **Abholung** (gebaut auf `kern/abholung`, KONZEPT 9 Punkt 14):
   - Versandart „Abholung“ (`ld_vectura_pickup`, 0 €, alle Storefront-Kanäle) mit der Regel „Vectura: Abholung möglich“
     als Verfügbarkeit. Bedingung `ldVecturaPickupAllowed` (Rule Builder, Gruppe Warenkorb) liest die Cart-Extension

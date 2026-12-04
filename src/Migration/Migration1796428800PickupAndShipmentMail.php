@@ -20,6 +20,8 @@ use Shopware\Core\Migration\Traits\Translations;
  *   Versandart „Abholung“ (`ld_vectura_pickup`, 0 €) mit dieser Regel als Verfügbarkeit, in allen Storefront-Kanälen;
  * - Mail-Template-Typ `ld_vectura_shipment_shipped` mit Vorlage „Ihre Sendung ist unterwegs“ (de/en, neutraler
  *   Absendername) und Flow auf `ld_vectura.shipment.shipped`, **inaktiv** (aktiviert wird nach Rücksprache).
+ *   Ohne Payload: Shopware baut ihn nur für aktive Flows. Aktivieren im Admin oder per Admin-API baut ihn sofort,
+ *   ein Umschalten per SQL braucht danach `dal:refresh:index --only=flow.indexer` (UMSETZUNG Abschnitt 4).
  *
  * Alles nur neu anlegen, nie überschreiben (feste IDs, INSERT IGNORE bzw. nur wenn neu).
  */
