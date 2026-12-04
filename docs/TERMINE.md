@@ -8,6 +8,13 @@ Stand: 07.11.2026 · Status: **Ort entschieden: Modul „Termine“ in Vectura**
   Bis wann müssen Bestellung **und Druckdaten** da sein, damit dieser Termin gilt?
 - Nach einer bestimmten Uhrzeit (Annahmeschluss) zählt automatisch der **nächste Werktag** als erster
   Produktionstag. Das soll sichtbar sein.
+- **Abgestimmt mit Mensura (04.12.2026, Mensura INTEGRATION.md §9, main de93ea1):** Der Benutzer hat den
+  Annahmeschluss auf **11:30 Uhr** gesetzt, er ist einstellbar. Shopweiter Standard ist
+  `LdMensura.config.orderCutoff` (HH:MM, Zeitzone des Shops) mit `workingDays` (ISO 1–7) und `holidays` (ein
+  Datum YYYY-MM-DD je Zeile). Vectura liest das ohne harte Abhängigkeit über SystemConfigService; ohne Mensura
+  gilt 11:30 und Mo–Fr. Ist `ld_vectura_source.cutoff` oder der Annahmeschluss des Produktionsprofils gefüllt,
+  gilt dieser Wert, sonst der von Mensura. Den quellabhängigen Countdown im Frontend liefert Vectura. Mensuras
+  Hinweis im Konfigurator bleibt vorerst; wer ihn zeigt, wird abgestimmt, sobald der Vectura-Countdown im Shop ist.
 - Produktionszeiten von **10 bis 0,5 Arbeitstagen** + Laufzeit. Welche davon möglich sind, bestimmt der
   **Lieferant bzw. die interne Produktion**, z. B. intern 0,5 AT bei Eingang bis 11:00 Uhr mit Versand am selben Tag.
   Nicht jeder Lieferant bietet das an.
