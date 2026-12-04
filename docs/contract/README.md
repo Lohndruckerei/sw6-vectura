@@ -8,6 +8,7 @@ Einkaufspreise, EK-Regeln und Deckung kommen im Vertrag nie vor.
 | `schema/cart-extension.schema.json` | Cart-Extension `lvShipping` (Rechenweg ohne Einkaufspreise) | ✅ Schritt 2 |
 | `store-api.yaml` | `POST /store-api/ld-vectura/estimate`, `GET /store-api/ld-vectura/order/{id}/shipments` | geplant (2F, 5F) |
 | `sendungen.md` | Dienste `ShipmentService::registerExternal`, `ShipmentStatusProvider::forOrder`, Ereignisse `ld_vectura.shipment.*` | ✅ umgesetzt in v0.5.0 (schema 1, nur `shipped`/`cancelled`) |
+| `logistik-vorschlaege.md` | `GET /api/_action/ld-vectura/logistics/suggestions` (Vectura → Mensura), Kosten-Tabelle `ld_vectura_shipping_cost`, Rang, Express-Schlüssel | Entwurf 04.12.2026, Prüfung Mensura |
 | `fixtures/cart/` | Beispielfälle mit Sollwerten | Schritt 2: als PHPUnit-Fälle in `tests/Backend/Unit/TariffCalculatorTest.php` |
 
 ## Warenkorb (Schritt 2)
