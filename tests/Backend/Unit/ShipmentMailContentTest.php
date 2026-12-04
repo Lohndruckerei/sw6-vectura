@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Lohndruckerei\Vectura\Tests\Backend\Unit;
+
+use Lohndruckerei\Vectura\Migration\Migration1796601600ShipmentMailPositions;
+use Lohndruckerei\Vectura\Service\Mail\ShipmentMailContent;
+use PHPUnit\Framework\TestCase;
+use Twig\Environment;
+use Twig\Loader\ArrayLoader;
+
+/**
+ * Versandmail mit Positionen (Vertrag sendungen.md 5.2) und Aktualisierung nur unveränderter Vorlagen.
+ */
+final class ShipmentMailContentTest extends TestCase
+{
+    /**
+     * @param array<string, mixed> $values
+     */
+    private static function render(string $template, array $values): string
+    {
+        return (new Environment(new ArrayLoader(['t' => $template])))->render('t', $values);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function values(bool $withPositions = true): array
+    {
+        $values = [
+            'order' => ['orderNumber' => '10001', 'orderCustomer' => ['firstName' => 'Test', 'lastName' => 'Kunde', 'salutation' => null]],
+            'trackingCodes' => ['TEST0001'],
+            'trackingUrls' => ['https://carrier.example/TEST0001'],
+        ];
+        if ($withPositions) {
+            $values['positions'] = [
+                ['orderLineItemId' => 'a', 'label' => 'Testplakat A1', 'productNumber' => 'TEST-1', 'quantity' => 2],
+                ['orderLineItemId' => 'b', 'label' => 'Testbanner', 'productNumber' => null, 'quantity' => 1],
+            ];
+        }
+
+        return $values;
+    }
+
+    public function testGermanListsPositions(): void
+    {
+        $content = ShipmentMailContent::german();
+        $html = self::render($content['content_html'], self::values());
+        $plain = self::render($content['content_plain'], self::values());
+
+        self::assertTrue(str_contains($html, 'In dieser Sendung:'));
+        self::assertTrue(str_contains($html, '<li>2 × Testplakat A1</li>'));
+        self::assertTrue(str_contains($plain, "- 2 × Testplakat A1\n- 1 × Testbanner\n"));
+        self::assertTrue(str_contains($plain, '- TEST0001: https://carrier.example/TEST0001'));
+    }
+
+    public function testEnglishListsPositions(): void
+    {
+        $content = ShipmentMailContent::english();
+        $plain = self::render($content['content_plain'], self::values());
+
+        self::assertTrue(str_contains($plain, "In this shipment:\n- 2 × Testplakat A1\n- 1 × Testbanner\n"));
+    }
+
+    public function testWithoutPositionsBlockIsLeftOut(): void
+    {
+        // z. B. ein Flow, der vor dem Update verzögert gespeichert wurde
+        $plain = self::render(ShipmentMailContent::german()['content_plain'], self::values(false));
+
+        self::assertFalse(str_contains($plain, 'In dieser Sendung'));
+        self::assertTrue(str_contains($plain, 'TEST0001'));
+    }
+
+    public function testOnlyUnchangedTemplatesAreReplaced(): void
+    {
+        // aktuelle Fassung ist keine alte (sonst liefe die Migration jedes Mal)
+        foreach ([ShipmentMailContent::german(), ShipmentMailContent::english()] as $content) {
+            self::assertFalse(\in_array(ShipmentMailContent::fingerprint($content), [...ShipmentMailContent::PREVIOUS_VERSIONS['de-DE'], ...ShipmentMailContent::PREVIOUS_VERSIONS['en-GB']], true));
+            self::assertNull(Migration1796601600ShipmentMailPositions::replacementFor($content));
+        }
+
+        $changed = ShipmentMailContent::german();
+        $changed['subject'] .= ' (angepasst)';
+        self::assertNull(Migration1796601600ShipmentMailPositions::replacementFor($changed));
+    }
+}

@@ -7,10 +7,31 @@ namespace Lohndruckerei\Vectura\Service\Mail;
 /**
  * Inhalt der Versandmail „Ihre Sendung ist unterwegs“ (Mail-Template-Typ `ld_vectura_shipment_shipped`). Variablen aus
  * dem Flow-Ereignis `ld_vectura.shipment.shipped`: `order`, `trackingCodes`, `trackingUrls`, `carrierKey`, `shipment`
- * (Vertrags-Inhalt). Ohne Sendungsnummer (Spedition) entfällt die Liste.
+ * (Vertrags-Inhalt) und `positions` (Positionen dieser Sendung mit Name und Menge, Vertrag sendungen.md 5.2). Ohne
+ * Sendungsnummer (Spedition) entfällt die Liste der Nummern.
+ *
+ * Bei jeder Textänderung die Prüfsumme der bisherigen Fassung in `PREVIOUS_VERSIONS` aufnehmen und eine Migration
+ * anlegen, die nur unveränderte Vorlagen aktualisiert (wie Migration1796601600ShipmentMailPositions).
  */
 final class ShipmentMailContent
 {
+    /**
+     * SHA-1 über `subject + "\0" + content_html + "\0" + content_plain` der ausgelieferten Fassungen je Sprache.
+     */
+    public const PREVIOUS_VERSIONS = [
+        // v0.6.0 (kern/abholung), ohne Positionen
+        'de-DE' => ['658368e82f293a7bd7e3d98b9ca74aed2f20f252'],
+        'en-GB' => ['a99ea99321784e36709c18fb654b0a6fea9a842e'],
+    ];
+
+    /**
+     * @param array{subject: string, content_html: string, content_plain: string} $content
+     */
+    public static function fingerprint(array $content): string
+    {
+        return sha1($content['subject'] . "\0" . $content['content_html'] . "\0" . $content['content_plain']);
+    }
+
     /**
      * @return array{subject: string, description: string, content_html: string, content_plain: string}
      */
@@ -23,6 +44,14 @@ final class ShipmentMailContent
 <div style="font-family:Arial, Helvetica, sans-serif; font-size:12px;">
     <p>{% if order.orderCustomer.salutation %}{{ order.orderCustomer.salutation.translated.letterName ~ ' ' }}{% endif %}{{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }},</p>
     <p>Ihre Bestellung {{ order.orderNumber }} ist ganz oder teilweise unterwegs.</p>
+    {% if positions is defined and positions is not empty %}
+        <p>In dieser Sendung:</p>
+        <ul>
+            {% for position in positions %}
+                <li>{{ position.quantity }} × {{ position.label }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
     {% if trackingCodes is not empty %}
         <p>Sendungsnummer{% if trackingCodes|length > 1 %}n{% endif %}:</p>
         <ul>
@@ -41,6 +70,11 @@ TWIG,
 {% if order.orderCustomer.salutation %}{{ order.orderCustomer.salutation.translated.letterName ~ ' ' }}{% endif %}{{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }},
 
 Ihre Bestellung {{ order.orderNumber }} ist ganz oder teilweise unterwegs.
+{% if positions is defined and positions is not empty %}
+In dieser Sendung:
+{% for position in positions %}- {{ position.quantity }} × {{ position.label }}{{ '' }}
+{% endfor %}
+{% endif %}
 {% if trackingCodes is not empty %}
 Sendungsnummer{% if trackingCodes|length > 1 %}n{% endif %}:
 {% for code in trackingCodes %}- {{ code }}{% if trackingUrls[loop.index0] is defined %}: {{ trackingUrls[loop.index0] }}{% endif %}{{ '' }}
@@ -67,6 +101,14 @@ TWIG,
 <div style="font-family:Arial, Helvetica, sans-serif; font-size:12px;">
     <p>Dear {{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }},</p>
     <p>Your order {{ order.orderNumber }} has been shipped in full or in part.</p>
+    {% if positions is defined and positions is not empty %}
+        <p>In this shipment:</p>
+        <ul>
+            {% for position in positions %}
+                <li>{{ position.quantity }} × {{ position.label }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
     {% if trackingCodes is not empty %}
         <p>Tracking number{% if trackingCodes|length > 1 %}s{% endif %}:</p>
         <ul>
@@ -85,6 +127,11 @@ TWIG,
 Dear {{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }},
 
 Your order {{ order.orderNumber }} has been shipped in full or in part.
+{% if positions is defined and positions is not empty %}
+In this shipment:
+{% for position in positions %}- {{ position.quantity }} × {{ position.label }}{{ '' }}
+{% endfor %}
+{% endif %}
 {% if trackingCodes is not empty %}
 Tracking number{% if trackingCodes|length > 1 %}s{% endif %}:
 {% for code in trackingCodes %}- {{ code }}{% if trackingUrls[loop.index0] is defined %}: {{ trackingUrls[loop.index0] }}{% endif %}{{ '' }}
