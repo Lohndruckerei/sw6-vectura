@@ -32,8 +32,11 @@ final class ShipmentPayloadTest extends TestCase
         self::assertSame([
             'schema', 'eventId', 'key', 'orderId', 'orderNumber', 'orderDeliveryId', 'shipmentId', 'groupKey', 'sourceKey',
             'lineItems', 'carrierKey', 'trackingCodes', 'trackingUrls', 'occurredAt', 'origin', 'externalId',
-            'actorType', 'actorUserId', 'actorName', 'reasonCode', 'reason', 'customerActionRequired',
+            'actorType', 'actorUserId', 'actorName', 'reasonCode', 'reason', 'customerActionRequired', 'notifyCustomer',
         ], array_keys($payload));
+        // ohne Angabe gilt benachrichtigt (Lieferant, Paketschein), bei cancelled null
+        self::assertTrue($payload['notifyCustomer']);
+        self::assertFalse(ShipmentPayload::build('ld_vectura.shipment.shipped', 'e3', new \DateTimeImmutable(), ['notifyCustomer' => false] + self::row())['notifyCustomer']);
         self::assertSame(1, $payload['schema']);
         self::assertSame('2026-12-03T14:05:00+00:00', $payload['occurredAt']);
         self::assertSame('integration', $payload['actorType']);
@@ -51,6 +54,7 @@ final class ShipmentPayloadTest extends TestCase
         self::assertSame('duplicate', $payload['reasonCode']);
         self::assertSame('doppelt', $payload['reason']);
         self::assertTrue($payload['customerActionRequired']);
+        self::assertNull($payload['notifyCustomer']);
     }
 
     public function testActorIsNormalized(): void

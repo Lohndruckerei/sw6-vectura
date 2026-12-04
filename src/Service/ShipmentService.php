@@ -55,6 +55,9 @@ class ShipmentService
     /**
      * Sendung anlegen, die außerhalb von Vectura entstanden ist (Versandmeldung über Ordo, Eingabe von Hand).
      * Idempotent über `externalId`: derselbe Schlüssel liefert dieselbe Sendung mit `created = false`, ohne Ereignis.
+     * Wiederholung (Vertrag 5.3): stecken alle gemeldeten Nummern schon in einer nicht stornierten Sendung derselben
+     * Bestellung, ebenso `created = false` mit Warnung `duplicate_tracking`, ohne Ereignis.
+     * Kunde benachrichtigen (Vertrag 5.1): `notifyCustomer`, Vorgabe true bei `supplier`, false bei `manual`.
      *
      * @param array<string, mixed> $input siehe Vertrag Abschnitt 1
      *
@@ -72,6 +75,7 @@ class ShipmentService
             throw ShipmentException::invalidInput('source muss „supplier“ oder „manual“ sein.');
         }
         $requested = self::requestedLineItems($input['lineItems'] ?? null);
+        $notify = self::notifyCustomer($input['notifyCustomer'] ?? null, $source);
 
         $existing = $this->findByExternalId($externalId, $context);
         if ($existing !== null) {
@@ -82,6 +86,17 @@ class ShipmentService
         $order = Uuid::isValid($orderId) ? $this->loadOrder($orderId, $context) : null;
         if ($order === null) {
             throw ShipmentException::orderNotFound($orderId);
+        }
+
+        $shipments = $this->statusProvider->shipmentsOfOrder($order->getId(), $context);
+        $cleaned = CarrierResolver::cleanCodes(\is_array($input['trackingCodes'] ?? null) ? array_values($input['trackingCodes']) : []);
+        $duplicate = self::duplicateOf($shipments, $cleaned['codes']);
+        if ($duplicate !== null) {
+            return $this->response($duplicate, false, [[
+                'code' => 'duplicate_tracking',
+                'shipmentId' => $duplicate->getId(),
+                'trackingCodes' => $cleaned['codes'],
+            ]], $context);
         }
 
         $ordered = [];
@@ -98,10 +113,8 @@ class ShipmentService
             throw ShipmentException::deliveryNotFound($order->getId());
         }
 
-        $shipments = $this->statusProvider->shipmentsOfOrder($order->getId(), $context);
         $plan = ShipmentPlanner::plan($requested, $ordered, ShipmentPlanner::shippedQuantities(self::rows($shipments)));
 
-        $cleaned = CarrierResolver::cleanCodes(\is_array($input['trackingCodes'] ?? null) ? array_values($input['trackingCodes']) : []);
         $resolver = $this->statusProvider->carrierResolver($context);
         $carrier = $resolver->resolve(\is_string($input['carrierKey'] ?? null) ? $input['carrierKey'] : null, $cleaned['codes']);
         $warnings = [...$plan['warnings'], ...$cleaned['warnings'], ...$carrier['warnings']];
@@ -142,7 +155,7 @@ class ShipmentService
         $this->mergeDeliveryCodes($delivery, $cleaned['codes'], [], $context);
 
         $shipment = $this->load($shipmentId, $context);
-        $this->dispatch(ShipmentStatusEvent::SHIPPED, $eventId, $occurredAt, $shipment, $order, $resolver, $context);
+        $this->dispatch(ShipmentStatusEvent::SHIPPED, $eventId, $occurredAt, $shipment, $order, $resolver, $context, $notify);
 
         return $this->response($shipment, true, $warnings, $context);
     }
@@ -210,6 +223,48 @@ class ShipmentService
         }
 
         return ['shipmentId' => $shipment->getId(), 'cancelled' => true, 'status' => $shipment->getStatus()];
+    }
+
+    /**
+     * Vorgabe nach Herkunft (Vertrag 5.1): Lieferant benachrichtigt, Eingabe von Hand nur mit Häkchen.
+     */
+    public static function notifyCustomer(mixed $value, string $source): bool
+    {
+        if (\is_bool($value)) {
+            return $value;
+        }
+        if (\is_string($value) && \in_array(strtolower(trim($value)), ['1', 'true', '0', 'false'], true)) {
+            return \in_array(strtolower(trim($value)), ['1', 'true'], true);
+        }
+        if (\is_int($value) && \in_array($value, [0, 1], true)) {
+            return $value === 1;
+        }
+
+        return $source === self::SOURCE_SUPPLIER;
+    }
+
+    /**
+     * Nicht stornierte Sendung, in der alle Nummern schon stecken (Vertrag 5.3); ohne Nummern nie.
+     *
+     * @param iterable<ShipmentEntity> $shipments
+     * @param list<string> $codes bereinigte, gültige Nummern
+     */
+    public static function duplicateOf(iterable $shipments, array $codes): ?ShipmentEntity
+    {
+        if ($codes === []) {
+            return null;
+        }
+        $wanted = self::keys($codes);
+        foreach ($shipments as $shipment) {
+            if ($shipment->getStatus() === ShipmentDefinition::STATUS_CANCELLED) {
+                continue;
+            }
+            if (array_diff($wanted, self::keys(array_values($shipment->getTrackingCodes() ?? []))) === []) {
+                return $shipment;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -399,6 +454,7 @@ class ShipmentService
         OrderEntity $order,
         CarrierResolver $resolver,
         Context $context,
+        ?bool $notifyCustomer = null,
     ): void {
         $codes = array_values($shipment->getTrackingCodes() ?? []);
         $cancelled = $key === ShipmentStatusEvent::CANCELLED;
@@ -419,9 +475,14 @@ class ShipmentService
             'reasonCode' => $shipment->getReasonCode(),
             'reason' => $shipment->getReason(),
             'customerActionRequired' => $shipment->getCustomerActionRequired(),
+            'notifyCustomer' => $notifyCustomer,
         ]);
 
+        // Andere Plugins sehen jede Sendung; Flow (Mail) bei `shipped` nur mit Benachrichtigung (Vertrag 5.1)
         $this->eventDispatcher->dispatch(new ShipmentStatusEvent($key, $payload, $context));
-        $this->eventDispatcher->dispatch(new ShipmentFlowEvent($key, $order, $payload, $context), $key);
+        if ($key !== ShipmentStatusEvent::SHIPPED || $notifyCustomer === true) {
+            $positions = ShipmentFlowEvent::positions($order, $payload['lineItems']);
+            $this->eventDispatcher->dispatch(new ShipmentFlowEvent($key, $order, $payload, $context, $positions), $key);
+        }
     }
 }
