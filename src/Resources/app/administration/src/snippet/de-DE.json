@@ -62,14 +62,46 @@
             },
             "entries": "1 Eintrag | {count} Einträge",
             "attention": "{count} unvollständig",
-            "nextTitle": "Nächste Ausbaustufen",
-            "next": {
-                "neutral": "Neutraler Versand: Standardabsender, neutraler Lieferschein mit Kommission und Referenz, Paketscheine",
-                "grouping": "Gruppierung nach Versandquelle, Zustelltermin und Mehrquellen-Zuschlag",
-                "cost": "Einkaufsregeln, Bestell-Schnappschuss, Deckung und Simulator",
-                "shipments": "Sendungen aus Comdatek-XML, Tracking in der Shopware-Lieferung, Versandmitteilung per Flow",
-                "mailbox": "Versandmails von GLS, UPS, DHL und DPD mit Prüfliste",
-                "logistics": "Logistikpauschale je Materialgruppe"
+            "header": {
+                "title": "Versand im Überblick",
+                "subline": "Tarife, Versandquellen, Sendungen und Abholungen auf einen Blick",
+                "complete": "Einrichtung vollständig",
+                "incomplete": "1 Eintrag unvollständig | {count} Einträge unvollständig"
+            },
+            "kpi": {
+                "tariffs": "Tarife aktiv (von {total})",
+                "tariffsHelp": "Aktive Kundentarife, die der Warenkorb rechnen kann, z. B. „Deutschland · Standard“. Klick öffnet die Kundentarife.",
+                "sources": "Versandquellen aktiv (von {total})",
+                "sourcesHelp": "Aktive Orte, von denen versendet wird, z. B. „Eigene Produktion“ oder ein Lieferant. Klick öffnet die Versandquellen.",
+                "shipments": "Sendungen (7 Tage)",
+                "shipmentsHelp": "Versandte Sendungen der letzten 7 Tage ohne Stornos, z. B. ein GLS-Paket, das Ordo gemeldet hat.",
+                "openDeliveries": "Lieferungen offen",
+                "openDeliveriesHelp": "Shopware-Lieferungen im Status „Offen“ an laufenden Bestellungen, ohne Abholung – also noch ohne Versand. Klick öffnet die Bestellungen.",
+                "openPickups": "Abholungen offen",
+                "openPickupsHelp": "Bestellungen mit Versandart „Abholung“, deren Lieferung noch „Offen“ ist, z. B. Ware liegt bereit oder ist noch in Produktion. Klick öffnet die Bestellungen.",
+                "coverage": "Deckung Logistik (3 Monate)",
+                "coverageHelp": "Logistik-Erlös geteilt durch Lieferanten-Versandkosten der letzten 3 Monate, z. B. 125 % = 25 % Marge. Orange unter dem Zielkorridor. Nur mit dem Recht „Einkaufskosten“."
+            },
+            "roadmap": {
+                "title": "Ausbaustand",
+                "text": "Was Vectura heute schon kann und was als Nächstes kommt.",
+                "doneTitle": "Vorhanden",
+                "plannedTitle": "Geplant",
+                "done": "Vorhanden",
+                "planned": "Geplant",
+                "items": {
+                    "tariffs": "Kundentarife mit Format-Staffel, Gewichtsstufe, Überlänge und Inselzuschlag im Warenkorb",
+                    "shipments": "Sendungen mit Sendungsnummern in der Shopware-Lieferung, gemeldet von Ordo oder von Hand",
+                    "shippingMail": "Versandmitteilung per Flow je Sendung, mit Positionen und in der Sprache der Bestellung",
+                    "pickup": "Versandart „Abholung“ mit Abholadresse im Checkout und in der Bestellbestätigung",
+                    "logistics": "Logistikpauschale: Lieferanten-Versandkosten erfassen und Vorschläge je Materialgruppe an Mensura geben",
+                    "schedule": "Liefer-Countdown und Zustelltermin im Shop, Gruppierung nach Versandquelle",
+                    "cost": "EK-Regeln aus Lieferantenrechnungen, Bestell-Schnappschuss, Deckung je Bestellung und Simulator",
+                    "neutral": "Neutraler Versand: Standardabsender, neutraler Lieferschein mit Kommission und Referenz",
+                    "labels": "Paketscheine per Carrier-API (GLS, UPS, DPD) mit dem Absender",
+                    "mailbox": "Sendungsnummern aus Versandmails von GLS, UPS, DHL und DPD mit Prüfliste",
+                    "pickupReady": "Mail „Abholbereit“, sobald die Produktion die Fertigstellung meldet"
+                }
             }
         },
         "tariff": {
