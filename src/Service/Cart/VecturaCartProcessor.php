@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Service\Cart;
 
+use Lohndruckerei\Vectura\Migration\Migration1796428800PickupAndShipmentMail;
+use Lohndruckerei\Vectura\Service\Pickup\PickupRule;
+use Lohndruckerei\Vectura\Service\Pickup\PickupSupplierLookup;
 use Lohndruckerei\Vectura\Service\Price\Breakdown;
 use Lohndruckerei\Vectura\Service\Price\ShipmentMetrics;
 use Lohndruckerei\Vectura\Service\Price\TariffCalculator;
@@ -38,7 +41,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   (Steuer wie Shopware je Steuerart der Versandart),
  * - hängt den Format-/Verpackungszuschlag als eigene, nicht entfernbare Position `lv-surcharge` an (Steuer anteilig
  *   wie die Waren),
- * - legt den Rechenweg als Cart-Extension `lvShipping` ab.
+ * - legt den Rechenweg als Cart-Extension `lvShipping` ab,
+ * - prüft die Abholung (PickupRule: alle Positionen abholbar und intern) und legt das Ergebnis als Cart-Extension
+ *   `lvPickup` ab; daraus liest die Regel `ldVecturaPickupAllowed` die Verfügbarkeit der Versandart „Abholung“.
+ *   Ist „Abholung“ gewählt, kostet der Versand 0 € ohne Verpackungszuschlag.
  *
  * Kein passender aktiver Tarif → Shopware-Betrag bleibt (sicherer Rückfall). Manuelle Versandkosten aus der
  * Admin-Bestellbearbeitung werden nie überschrieben.
@@ -51,6 +57,10 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
 
     public const EXTENSION = 'lvShipping';
 
+    public const PICKUP_EXTENSION = 'lvPickup';
+
+    public const PICKUP_SUPPLIERS_KEY = 'lv-vectura-pickup-suppliers';
+
     public function __construct(
         private readonly ShippingDataLoader $loader,
         private readonly ZoneMatcher $zoneMatcher,
@@ -58,6 +68,7 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
         private readonly QuantityPriceCalculator $priceCalculator,
         private readonly PercentageTaxRuleBuilder $taxRuleBuilder,
         private readonly TranslatorInterface $translator,
+        private readonly PickupSupplierLookup $pickupSuppliers = new PickupSupplierLookup(),
     ) {
     }
 
@@ -66,10 +77,24 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
         if (!$data->has(ShippingDataLoader::DATA_KEY)) {
             $data->set(ShippingDataLoader::DATA_KEY, $this->loader->load($context->getContext(), $context->getSalesChannelId()));
         }
+
+        // Standard-Lieferant je Material (LieferLotse) nur für abholbare Positionen; Warenkorb kann sich geändert haben
+        $materialIds = [];
+        foreach ($original->getLineItems()->filterGoodsFlat() as $lineItem) {
+            $materialId = PickupRule::pickupAllowed($lineItem->getPayload()) ? PickupRule::materialId($lineItem->getPayload()) : null;
+            if ($materialId !== null) {
+                $materialIds[] = $materialId;
+            }
+        }
+        $data->set(self::PICKUP_SUPPLIERS_KEY, $this->pickupSuppliers->lookup($materialIds));
     }
 
     public function process(CartDataCollection $data, Cart $original, Cart $toCalculate, SalesChannelContext $context, CartBehavior $behavior): void
     {
+        $shippingData = $data->get(ShippingDataLoader::DATA_KEY);
+        $pickup = $this->pickup($toCalculate, $shippingData instanceof ShippingData ? $shippingData : null, $data->get(self::PICKUP_SUPPLIERS_KEY));
+        $toCalculate->addArrayExtension(self::PICKUP_EXTENSION, $pickup);
+
         $delivery = $toCalculate->getDeliveries()->first();
         if ($delivery === null) {
             return;
@@ -80,8 +105,23 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
             return;
         }
 
-        $shippingData = $data->get(ShippingDataLoader::DATA_KEY);
         if (!$shippingData instanceof ShippingData) {
+            return;
+        }
+
+        if ($delivery->getShippingMethod()->getId() === Migration1796428800PickupAndShipmentMail::shippingMethodId()) {
+            $this->applyPickup($toCalculate, $context);
+            $toCalculate->addArrayExtension(self::EXTENSION, [
+                'status' => 'pickup',
+                'schema' => 1,
+                'shipping' => 0.0,
+                'formatSurcharge' => 0.0,
+                'pickupAllowed' => $pickup['allowed'],
+                'pickupAddress' => $pickup['address'],
+                // Termine liefern noch keine Fertigstellung: nur der Hinweis (Snippet ldVectura.cart.pickupHint)
+                'pickupDate' => null,
+            ]);
+
             return;
         }
 
@@ -195,6 +235,40 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
         $lineItem->setPrice($this->priceCalculator->calculate(new QuantityPriceDefinition($amount, $rules, 1), $context));
 
         $cart->add($lineItem);
+    }
+
+    /**
+     * Abholung je Warenkorb (PickupRule) mit Begründung und Abholadresse der internen Quelle.
+     *
+     * @return array{allowed: bool, reason: ?string, address: ?string}
+     */
+    private function pickup(Cart $cart, ?ShippingData $shippingData, mixed $suppliers): array
+    {
+        $sources = $shippingData?->pickupSources;
+        $suppliers = \is_array($suppliers) ? $suppliers : [];
+        $positions = [];
+        foreach ($cart->getLineItems()->filterGoodsFlat() as $lineItem) {
+            $payload = $lineItem->getPayload();
+            $supplier = $suppliers[PickupRule::materialId($payload) ?? ''] ?? ['supplierId' => null, 'internal' => false];
+            $positions[] = [
+                'pickupAllowed' => PickupRule::pickupAllowed($payload),
+                'internal' => PickupRule::isInternal($supplier['supplierId'], $supplier['internal'], $sources?->typeBySupplier ?? [], $sources?->defaultType),
+            ];
+        }
+
+        return PickupRule::evaluate($positions) + ['address' => $sources?->pickupAddress];
+    }
+
+    /**
+     * Abholung: Versand 0 € in allen Lieferungen, kein Verpackungszuschlag (ersetzt die Gutschein-Notlösung).
+     */
+    private function applyPickup(Cart $cart, SalesChannelContext $context): void
+    {
+        $goodsPrices = (new LineItemCollection($cart->getLineItems()->filterGoodsFlat()))->getPrices();
+        $rules = $this->proportionalRules($goodsPrices->getCalculatedTaxes(), $goodsPrices->sum()->getTotalPrice(), $context);
+        foreach ($cart->getDeliveries() as $delivery) {
+            $delivery->setShippingCosts($this->priceCalculator->calculate(new QuantityPriceDefinition(0.0, $rules, 1), $context));
+        }
     }
 
     private function proportionalRules(CalculatedTaxCollection $taxes, float $total, SalesChannelContext $context): TaxRuleCollection

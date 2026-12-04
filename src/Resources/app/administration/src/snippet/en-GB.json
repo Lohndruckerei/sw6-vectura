@@ -345,7 +345,15 @@
                 "previewRange": "{min}–{max} working days",
                 "warnEmpty": "No transit time set – delivery dates cannot be calculated.",
                 "errorRange": "“latest” must be at least as large as “earliest”."
-            }
+            },
+            "cardPickup": "Pickup",
+            "labelPickupAddress": "Pickup address",
+            "placeholderPickupAddress": "e.g. Lohndruckerei production, Sample Street 1, 90000 Nuremberg, Mon–Fri 8am–4pm",
+            "helpPickupAddress": "Shown with the shipping method “Pickup” when all items may be picked up and are produced in-house. Multiple lines including pickup hours. Example: “Lohndruckerei production · Sample Street 1 · 90000 Nuremberg · pickup Mon–Fri 8am–4pm after completion notice”.",
+            "pickupHint": "Pickup only applies to shipping sources of type “internal production”. The address of the default source or the first internal source is shown."
+        },
+        "rule": {
+            "pickupAllowed": "Vectura: pickup possible (all items may be picked up and are produced in-house)"
         }
     },
     "sw-privileges": {

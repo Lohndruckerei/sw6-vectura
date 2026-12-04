@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Service\Cart;
 
+use Lohndruckerei\Vectura\Service\Pickup\PickupSources;
 use Lohndruckerei\Vectura\Service\Price\TariffData;
 use Lohndruckerei\Vectura\Service\Zone\ZoneData;
 use Shopware\Core\Framework\Struct\Struct;
 
 /**
- * Für eine Warenkorbberechnung geladene Zonen und Tarife (nur aktive) und die Platten-Erkennung.
+ * Für eine Warenkorbberechnung geladene Zonen und Tarife (nur aktive), die Platten-Erkennung und die Versandquellen
+ * für die Abholung.
  */
 final class ShippingData extends Struct
 {
@@ -21,6 +23,7 @@ final class ShippingData extends Struct
         public readonly array $zones,
         public readonly array $tariffs,
         public readonly PlateClassifier $plates = new PlateClassifier(),
+        public readonly PickupSources $pickupSources = new PickupSources(),
     ) {
     }
 

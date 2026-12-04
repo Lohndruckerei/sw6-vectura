@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Service\Cart;
 
+use Lohndruckerei\Vectura\Core\Content\Source\SourceCollection;
 use Lohndruckerei\Vectura\Core\Content\Tariff\TariffCollection;
 use Lohndruckerei\Vectura\Core\Content\Zone\ZoneCollection;
+use Lohndruckerei\Vectura\Service\Pickup\PickupSources;
 use Lohndruckerei\Vectura\Service\Price\TariffData;
 use Lohndruckerei\Vectura\Service\Zone\ZoneData;
 use Shopware\Core\Framework\Context;
@@ -29,11 +31,13 @@ class ShippingDataLoader
     /**
      * @param EntityRepository<ZoneCollection> $zoneRepository
      * @param EntityRepository<TariffCollection> $tariffRepository
+     * @param ?EntityRepository<SourceCollection> $sourceRepository
      */
     public function __construct(
         private readonly EntityRepository $zoneRepository,
         private readonly EntityRepository $tariffRepository,
         private readonly SystemConfigService $systemConfig,
+        private readonly ?EntityRepository $sourceRepository = null,
     ) {
     }
 
@@ -86,6 +90,26 @@ class ShippingDataLoader
             $this->systemConfig->get(self::CONFIG_PLATE_MATERIALS, $salesChannelId),
         );
 
-        return new ShippingData($zones, $tariffs, $plates);
+        return new ShippingData($zones, $tariffs, $plates, $this->pickupSources($context));
+    }
+
+    private function pickupSources(Context $context): PickupSources
+    {
+        if ($this->sourceRepository === null) {
+            return new PickupSources();
+        }
+
+        $rows = [];
+        $criteria = (new Criteria())->addFilter(new EqualsFilter('active', true));
+        foreach ($this->sourceRepository->search($criteria, $context)->getEntities() as $source) {
+            $rows[] = [
+                'type' => $source->getType(),
+                'supplierId' => $source->getSupplierId(),
+                'isDefault' => $source->isDefault(),
+                'pickupAddress' => $source->getPickupAddress(),
+            ];
+        }
+
+        return PickupSources::fromRows($rows);
     }
 }

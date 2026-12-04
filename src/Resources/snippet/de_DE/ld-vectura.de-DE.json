@@ -1,7 +1,8 @@
 {
     "ldVectura": {
         "cart": {
-            "formatSurcharge": "Verpackung mit Kantenschutz (längste Seite %length% mm)"
+            "formatSurcharge": "Verpackung mit Kantenschutz (längste Seite %length% mm)",
+            "pickupHint": "Abholung nach Fertigstellung, wir melden uns."
         }
     }
 }

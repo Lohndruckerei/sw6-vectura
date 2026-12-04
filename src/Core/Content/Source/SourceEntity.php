@@ -22,6 +22,8 @@ class SourceEntity extends Entity
 
     protected ?string $cutoff = null;
 
+    protected ?string $pickupAddress = null;
+
     /**
      * @var array<string, array{min?: int, max?: int}>|null
      */
@@ -86,6 +88,16 @@ class SourceEntity extends Entity
     public function setCutoff(?string $cutoff): void
     {
         $this->cutoff = $cutoff;
+    }
+
+    public function getPickupAddress(): ?string
+    {
+        return $this->pickupAddress;
+    }
+
+    public function setPickupAddress(?string $pickupAddress): void
+    {
+        $this->pickupAddress = $pickupAddress;
     }
 
     /**

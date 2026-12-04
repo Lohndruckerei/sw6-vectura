@@ -62,6 +62,8 @@ class SourceDefinition extends EntityDefinition
             new BoolField('is_default', 'isDefault'),
             // Annahmeschluss „HH:MM“, z. B. 11:30
             new StringField('cutoff', 'cutoff', 5),
+            // Abholadresse mit Zeiten (mehrzeilig), angezeigt bei der Versandart „Abholung“
+            new LongTextField('pickup_address', 'pickupAddress'),
             // Laufzeit in Arbeitstagen je Zone: { "<zoneId>": { "min": 1, "max": 2 } }
             new JsonField('transit_days', 'transitDays'),
             new BoolField('active', 'active'),
