@@ -28,7 +28,11 @@ final class PickupMailBlock
         . "{% set lvPickupMethod = order.deliveries.first.shippingMethod.technicalName|default('ld_vectura_pickup') %}\n"
         . "{% if lvPickup and lvPickup.schema|default(0) == 1 and lvPickupMethod == 'ld_vectura_pickup' %}\n";
 
-    private const HINT_SHOWN = "{% set lvPickupHintShown = lvPickup.hint|default(null) and lvPickup.hint in (order.deliveries.first.shippingMethod.translated.description|default('')|striptags) %}\n";
+    /** Fassung 3: Die Vorlage zeigt die Beschreibung der Versandart direkt darüber; hat sie eine, entfällt der Hinweis. */
+    private const HINT_SHOWN = "{% set lvPickupHintShown = (order.deliveries.first.shippingMethod.translated.description|default('')|striptags|trim) is not empty %}\n";
+
+    /** Fassung 2: Hinweis nur weggelassen, wenn er wörtlich in der Beschreibung stand (griff bei eigener Beschreibung nicht). */
+    private const HINT_SHOWN_V2 = "{% set lvPickupHintShown = lvPickup.hint|default(null) and lvPickup.hint in (order.deliveries.first.shippingMethod.translated.description|default('')|striptags) %}\n";
 
     private const TEXTS = [
         'de' => ['locale' => 'de-DE', 'title' => 'Abholadresse', 'readyFrom' => 'Abholbereit ab', 'missing' => 'Die Abholadresse teilen wir Ihnen mit, sobald Ihre Bestellung fertig ist.'],
@@ -38,18 +42,62 @@ final class PickupMailBlock
     /**
      * Twig schluckt den Zeilenumbruch direkt nach `%}`; deshalb steht er in den Zweigen hinter `}}` bzw. dem Text.
      *
-     * Block für eine Sprache (`de-DE`, `en-GB` …; alles außer Deutsch bekommt Englisch), Fassung 2:
-     * - „abholbereit ab …“ aus `date`, sobald der Kern ihn setzt;
-     * - der Hinweis nur, wenn er nicht schon in der Beschreibung der Versandart steht (die Vorlage zeigt sie darüber);
+     * Block für eine Sprache (`de-DE`, `en-GB` …; alles außer Deutsch bekommt Englisch), Fassung 3:
+     * - „abholbereit ab …“ aus `date`;
+     * - der Hinweis nur, wenn die Versandart keine Beschreibung hat (die Vorlage zeigt sie direkt darüber);
      * - Text-Fassung mit Leerzeile davor und danach.
      */
     public static function html(string $locale): string
+    {
+        return self::htmlWith($locale, self::HINT_SHOWN);
+    }
+
+    public static function plain(string $locale): string
+    {
+        return self::plainWith($locale, self::HINT_SHOWN);
+    }
+
+    /**
+     * Fassung 2 (frontend/testbericht-f5-f7, Migration1796774400 vor dem Testlauf): nur zum Erkennen beim Aktualisieren.
+     */
+    public static function htmlV2(string $locale): string
+    {
+        return self::htmlWith($locale, self::HINT_SHOWN_V2);
+    }
+
+    public static function plainV2(string $locale): string
+    {
+        return self::plainWith($locale, self::HINT_SHOWN_V2);
+    }
+
+    /**
+     * Ältere, unverändert eingefügte Fassungen in einem Inhalt durch die aktuelle ersetzen; null = nichts zu tun.
+     *
+     * @param 'html'|'plain' $part
+     */
+    public static function upgradeToCurrent(string $content, string $locale, string $part): ?string
+    {
+        $current = $part === 'html' ? self::html($locale) : self::plain($locale);
+        $previous = $part === 'html'
+            ? [self::htmlV1($locale), self::htmlV2($locale)]
+            : [self::plainV1($locale), self::plainV2($locale)];
+        foreach ($previous as $old) {
+            $upgraded = self::upgrade($content, $old, $current);
+            if ($upgraded !== null) {
+                return $upgraded;
+            }
+        }
+
+        return null;
+    }
+
+    private static function htmlWith(string $locale, string $hintShown): string
     {
         $text = self::texts($locale);
 
         return self::MARKER_START . "\n"
             . self::CONDITION
-            . self::HINT_SHOWN
+            . $hintShown
             . '            <strong>' . $text['title'] . ":</strong><br>\n"
             . "            {% if lvPickup.address|default(null) %}{{ lvPickup.address|nl2br }}<br>\n{% else %}" . $text['missing'] . "<br>\n{% endif %}\n"
             . "            {% if lvPickup.date|default(null) %}" . $text['readyFrom'] . " {{ lvPickup.date|format_date('medium', locale='" . $text['locale'] . "') }}<br>\n{% endif %}\n"
@@ -59,13 +107,13 @@ final class PickupMailBlock
             . self::MARKER_END . "\n";
     }
 
-    public static function plain(string $locale): string
+    private static function plainWith(string $locale, string $hintShown): string
     {
         $text = self::texts($locale);
 
         return self::MARKER_START . "\n"
             . self::CONDITION
-            . self::HINT_SHOWN
+            . $hintShown
             . "\n" . $text['title'] . ":\n"
             . "{% if lvPickup.address|default(null) %}{{ lvPickup.address }}\n{% else %}" . $text['missing'] . "\n{% endif %}\n"
             . "{% if lvPickup.date|default(null) %}" . $text['readyFrom'] . " {{ lvPickup.date|format_date('medium', locale='" . $text['locale'] . "') }}\n{% endif %}\n"

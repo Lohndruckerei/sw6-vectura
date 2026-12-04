@@ -12,7 +12,10 @@ use Shopware\Core\Framework\Migration\MigrationStep;
  * Abholungs-Block der Bestellbestätigung, Fassung 2 (Testbericht 04.12.2026, F7): Hinweis nicht doppelt, wenn er schon
  * in der Beschreibung der Versandart steht; „abholbereit ab …“ aus `ld_vectura_pickup.date`; Leerzeilen im Text-Teil.
  *
- * Ersetzt wird nur ein Block, der noch genau der Fassung 1 entspricht, und nur in nie bearbeiteten Übersetzungen
+ * Seit Fassung 3 (Hinweis entfällt, sobald die Versandart eine Beschreibung hat) tauscht sie jede ältere, unverändert
+ * eingefügte Fassung gegen die aktuelle; Migration1796860800 macht dasselbe für Shops, in denen diese hier schon lief.
+ *
+ * Ersetzt wird nur ein Block, der noch genau einer älteren Fassung entspricht, und nur in nie bearbeiteten Übersetzungen
  * (`updated_at IS NULL`). Alles andere bleibt, wie es ist. Neue Installationen bekommen Fassung 2 schon über
  * Migration1796688000.
  */
@@ -55,7 +58,7 @@ class Migration1796774400PickupMailBlockVersion2 extends MigrationStep
     }
 
     /**
-     * Neue Inhalte mit Fassung 2, null = nicht anfassen (bearbeitet, kein unveränderter Block der Fassung 1).
+     * Neue Inhalte mit der aktuellen Fassung, null = nicht anfassen (bearbeitet, kein unveränderter älterer Block).
      * HTML und Text werden einzeln getauscht: ist nur einer unverändert, bekommt nur er die neue Fassung.
      *
      * @param array<string, mixed> $row `content_html`, `content_plain`, `updated_at`, `locale`
@@ -70,8 +73,8 @@ class Migration1796774400PickupMailBlockVersion2 extends MigrationStep
         $locale = (string) ($row['locale'] ?? '');
         $currentHtml = (string) ($row['content_html'] ?? '');
         $currentPlain = (string) ($row['content_plain'] ?? '');
-        $html = PickupMailBlock::upgrade($currentHtml, PickupMailBlock::htmlV1($locale), PickupMailBlock::html($locale));
-        $plain = PickupMailBlock::upgrade($currentPlain, PickupMailBlock::plainV1($locale), PickupMailBlock::plain($locale));
+        $html = PickupMailBlock::upgradeToCurrent($currentHtml, $locale, 'html');
+        $plain = PickupMailBlock::upgradeToCurrent($currentPlain, $locale, 'plain');
         if ($html === null && $plain === null) {
             return null;
         }

@@ -252,12 +252,18 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
 
     Text-Fassung: genaue Form `PickupMailBlock::plain()` (gleiche Bedingungen, ohne HTML, mit Leerzeile davor und danach).
     Englisch: „Pickup address“ / „Ready for pickup from“ (`locale='en-GB'`) / „We will send you the pickup address as soon
-    as your order is ready.“
+    as your order is ready.“ Im Code von Hand: die Zeile `lvPickupHintShown` ab Fassung 3 lautet
+    `{% set lvPickupHintShown = (order.deliveries.first.shippingMethod.translated.description|default('')|striptags|trim) is not empty %}`.
   - Fassung 2 des Blocks (`frontend/testbericht-f5-f7`, Testbericht 04.12.2026 F7): Hinweis nur, wenn er nicht schon in
     der Beschreibung der Versandart steht (die zeigt die Vorlage direkt darüber); „Abholbereit ab …“ aus
     `ld_vectura_pickup.date`; Leerzeile vor und nach dem Block im Text-Teil.
     `Migration1796774400PickupMailBlockVersion2` tauscht in nie bearbeiteten Übersetzungen nur einen Block, der genau
     Fassung 1 entspricht (HTML und Text einzeln); Neuinstallationen bekommen Fassung 2 direkt.
+  - Fassung 3 (zweite Testrunde F7): Der Hinweis entfällt, sobald die Versandart überhaupt eine Beschreibung hat (unsere
+    eigene lautet anders als der Hinweis, „Abholung nach Fertigstellung in unserer Produktion …“). Migration1796774400
+    tauscht jetzt jede ältere unveränderte Fassung (1 oder 2) gegen die aktuelle; `Migration1796860800PickupMailBlockVersion3`
+    wiederholt das für Shops, in denen sie schon mit Fassung 2 lief. Storefront ebenso: `hintShownIn` nicht leer → kein
+    Hinweis im Kasten (Bestätigen); auf „Vielen Dank“ steht keine Beschreibung, dort bleibt er.
   - Storefront (Testbericht F7): Abholkasten auf „Bestellung abschließen“ ohne den Hinweis, wenn er in der Beschreibung der
     Versandart steht (`hintShownIn`); „Abholbereit ab …“ im Kasten aus `date`. An der Position (`component/line-item/type/
     product.html.twig`, Block `component_line_item_type_product_delivery_date`) bei Abholung „Abholbereit ab

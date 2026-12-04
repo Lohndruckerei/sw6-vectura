@@ -1,13 +1,13 @@
 {#
  # Abholadresse und Hinweis bei der Versandart „Abholung“ (Vertrag docs/contract/README.md, Abschnitt Abholung).
  # Parameter: pickup = Wert schema 1 ({ address, hint, hintKey, date }), z. B. page.extensions.lvPickup;
- # hintShownIn (optional) = Text, der auf der Seite schon steht (Beschreibung der Versandart): steht der Hinweis
- # darin, zeigt der Kasten ihn nicht noch einmal (Testbericht 04.12.2026, F7).
+ # hintShownIn (optional) = Beschreibung der Versandart, wenn die Seite sie anzeigt: Ist sie nicht leer, zeigt der Kasten
+ # den Hinweis nicht noch einmal, auch wenn der Wortlaut abweicht (Testbericht 04.12.2026, F7).
  #}
 {% block ld_vectura_pickup_info %}
     {% if pickup is defined and pickup and pickup.schema is defined and pickup.schema == 1 %}
         {% set lvPickupHint = pickup.hint ?: (pickup.hintKey is defined and pickup.hintKey ? pickup.hintKey|trans : '') %}
-        {% if lvPickupHint and hintShownIn is defined and hintShownIn and lvPickupHint in (hintShownIn|striptags) %}
+        {% if lvPickupHint and hintShownIn is defined and hintShownIn and (hintShownIn|striptags|trim) is not empty %}
             {% set lvPickupHint = '' %}
         {% endif %}
         <div class="lv-pickup-info alert alert-info mt-3 mb-0" role="note">

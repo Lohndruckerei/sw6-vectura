@@ -203,4 +203,34 @@ final class PickupMailBlockTest extends TestCase
 
         self::assertNull(Migration1796774400PickupMailBlockVersion2::upgrade(self::row()), 'ohne Block nichts zu tun');
     }
+
+    public function testHintOmittedForDifferentDescription(): void
+    {
+        $content = Migration1796688000PickupOrderConfirmationMail::insertion(self::row());
+        self::assertTrue($content !== null);
+        $description = 'Abholung nach Fertigstellung in unserer Produktion, wir melden uns. Nur möglich, wenn alle Positionen abholbar sind.';
+
+        foreach (['content_html' => true, 'content_plain' => false] as $part => $html) {
+            $withDescription = self::render($content[$part], self::pickup(), 'ld_vectura_pickup', $html, $description);
+            self::assertTrue(str_contains($withDescription, 'Abholadresse:'), $part);
+            self::assertFalse(str_contains($withDescription, 'Abholung nach Fertigstellung, wir melden uns.'), $part . ': Beschreibung steht schon darüber');
+
+            $withoutDescription = self::render($content[$part], self::pickup(), 'ld_vectura_pickup', $html, " <p> </p> ");
+            self::assertTrue(str_contains($withoutDescription, 'Abholung nach Fertigstellung, wir melden uns.'), $part . ': leere Beschreibung');
+        }
+    }
+
+    public function testUpgradeFromVersionTwo(): void
+    {
+        $v2 = [
+            'content_html' => PickupMailBlock::insert(self::HTML, PickupMailBlock::htmlV2('en-GB')),
+            'content_plain' => PickupMailBlock::insert(self::PLAIN, PickupMailBlock::plainV2('en-GB')),
+            'locale' => 'en-GB',
+        ];
+        $upgraded = Migration1796774400PickupMailBlockVersion2::upgrade(self::row($v2));
+
+        self::assertSame(Migration1796688000PickupOrderConfirmationMail::insertion(self::row(['locale' => 'en-GB'])), $upgraded);
+        self::assertNull(Migration1796774400PickupMailBlockVersion2::upgrade(self::row($upgraded + ['locale' => 'en-GB'])), 'aktuelle Fassung bleibt');
+        self::assertTrue(PickupMailBlock::htmlV2('de-DE') !== PickupMailBlock::html('de-DE'));
+    }
 }
