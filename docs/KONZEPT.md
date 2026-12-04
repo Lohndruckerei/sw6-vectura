@@ -507,8 +507,15 @@ Antworten des Benutzers vom 03.12.2026 (zwei Runden) eingearbeitet; die Regeln d
     Sendung**, nicht je Bestellung, und nur für echte Versandbestätigungen: von Opus (interne Produktion, z. B. eine
     Sendung für die ganze Bestellung) und von Lieferanten über Ordo (z. B. Comdatek mit eigener Sendungsnummer je
     Position oder mehreren Positionen je Sendung). Eine LieferLotse-Meldung vom Typ `shipment` bzw.
-    `shipping_confirmed` steht für genau eine Sendung. Offen sind die Mail bei Sendungen von Hand, die Positionen in der
-    Mail und der Flow bei Neuinstallation (Fragenkatalog 3–5).
+    `shipping_confirmed` steht für genau eine Sendung.
+    **Entschieden Runde 9 (04.12.2026):** Sendungen von Hand lösen die Mail nur mit dem Häkchen „Kunden
+    benachrichtigen“ aus (3 c). Die Mail nennt die Positionen der Sendung mit Name und Menge (4 a). Der Flow wird
+    ausgeschaltet ausgeliefert und im Live-Shop von Hand eingeschaltet (5 b). Meldet ein Lieferant dieselbe Sendung
+    zweimal (gleiche Bestellung, alle Nummern schon in einer nicht stornierten Sendung), legt Vectura keine neue
+    Sendung an und verschickt keine Mail (6 a). Sammelversand (Benutzer bei Opus, N6): Bei gleicher Produktionszeit
+    und Adresse gibt die interne Produktion erst frei, wenn alles fertig ist. Externe Lieferanten dürfen zeitversetzt
+    getrennt schicken. Bei gemischten Bestellungen gehen die internen Positionen als eigene Sendungen raus, die
+    externen je Position.
     **Entschieden A-1 c (04.12.2026):** Die Abholadresse sieht der Kunde **jetzt** im Checkout bei der Versandart und in der
     Bestellbestätigung (Mail und Seite). Die Daten stehen an der Bestellung in `order.customFields.ld_vectura_pickup` (Kern),
     die Darstellung baut der Bereich frontend. **Später** kommt eine Mail „Abholbereit“, sobald Opus die Fertigstellung meldet.
