@@ -214,6 +214,42 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     `hintKey|trans`; Klassen `lv-pickup-info*` auf Bootstrap `alert alert-info`). Eingebunden per `sw_extends` in
     `confirm-shipping` (Block `page_checkout_confirm_shipping_form`, unter der Versandart-Auswahl) und `finish-details`
     (Block `page_checkout_finish_order_dispatch_method`, unter der Versandart), jeweils nur bei `page.extensions.lvPickup`.
+  - Mail „Bestellbestätigung“ (`frontend/abholadresse`, Option A der Hauptsitzung): `Migration1796688000PickupOrderConfirmationMail`
+    fügt den Block aus `Mail\PickupMailBlock` in HTML und Text von `order_confirmation_mail` ein, und zwar nur, wenn
+    - die Übersetzung nie bearbeitet wurde (`updated_at IS NULL`),
+    - der Marker `ld-vectura-pickup:start` noch fehlt und
+    - der Anker `{% set billingAddress = order.addresses.get(order.billingAddressId) %}` in **beiden** Fassungen genau
+      einmal vorkommt (Block steht dann direkt nach der gewählten Versandart).
+    Sonst bleibt die Vorlage unverändert. Texte fest je Sprache (Locale `de-*` Deutsch, sonst Englisch); `updated_at` bleibt
+    leer, damit Shopware-Updates der Standardvorlage weiter greifen – ersetzt ein Update die Vorlage, ist der Block weg und
+    muss von Hand (unten) nachgetragen werden. Angezeigt wird er nur, wenn `ld_vectura_pickup` (schema 1) gesetzt ist und
+    die Lieferung noch die Versandart `ld_vectura_pickup` hat. Rückbau: `LdVectura::uninstall()` ohne „Daten behalten“
+    entfernt nur den Teil zwischen den Markern, auch in inzwischen bearbeiteten Vorlagen. Tests: `PickupMailBlockTest`.
+    Theme bzw. wer die Mailvorlage anpasst: den markierten Block stehen lassen oder als Ganzes verschieben.
+  - **Von Hand einfügen** (angepasste Vorlage, Admin › Einstellungen › E-Mail-Templates › Bestellbestätigung), HTML,
+    z. B. nach der Versandart:
+
+    ```twig
+    {# ld-vectura-pickup:start (LdVectura, Abholadresse) #}
+    {% set lvPickup = order.customFields.ld_vectura_pickup|default(null) %}
+    {% set lvPickupMethod = order.deliveries.first.shippingMethod.technicalName|default('ld_vectura_pickup') %}
+    {% if lvPickup and lvPickup.schema|default(0) == 1 and lvPickupMethod == 'ld_vectura_pickup' %}
+                <strong>Abholadresse:</strong><br>
+                {% if lvPickup.address|default(null) %}{{ lvPickup.address|nl2br }}<br>
+    {% else %}Die Abholadresse teilen wir Ihnen mit, sobald Ihre Bestellung fertig ist.<br>
+    {% endif %}
+                {% if lvPickup.hint|default(null) %}{{ lvPickup.hint }}<br>
+    {% endif %}
+                <br>
+    {% endif %}
+    {# ld-vectura-pickup:end #}
+    ```
+
+    Text-Fassung: dieselben ersten drei und letzten zwei Zeilen, dazwischen
+    `Abholadresse:`, `{% if lvPickup.address|default(null) %}{{ lvPickup.address }}` + Zeilenumbruch +
+    `{% else %}…{% endif %}` und `{% if lvPickup.hint|default(null) %}{{ lvPickup.hint }}` + Zeilenumbruch + `{% endif %}`
+    (genaue Form: `PickupMailBlock::plain()`). Englisch: „Pickup address“ / „We will send you the pickup address as soon as
+    your order is ready.“
 - **Neutraler Versand** (KONZEPT 7.1):
   - Standardabsender als Plugin-Konfiguration `LdVectura.config.senderCompany`, `senderDepartment`, `senderName`, `senderStreet`,
     `senderAdditionalAddressLine1`, `senderZipcode`, `senderCity`, `senderCountryIso`, `senderPhoneNumber`,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Vectura;
 
 use Doctrine\DBAL\Connection;
+use Lohndruckerei\Vectura\Migration\Migration1796688000PickupOrderConfirmationMail;
 use Shopware\Core\Framework\Plugin;
 use Shopware\Core\Framework\Plugin\Context\UninstallContext;
 
@@ -31,7 +32,8 @@ class LdVectura extends Plugin
     ];
 
     /**
-     * Beim Deinstallieren ohne „Daten behalten“ werden alle Vectura-Tabellen entfernt.
+     * Beim Deinstallieren ohne „Daten behalten“ werden alle Vectura-Tabellen und der markierte Abholungs-Block der
+     * Bestellbestätigung entfernt.
      */
     public function uninstall(UninstallContext $uninstallContext): void
     {
@@ -43,6 +45,9 @@ class LdVectura extends Plugin
 
         /** @var Connection $connection */
         $connection = $this->container->get(Connection::class);
+
+        // Abholungs-Block aus der Bestellbestätigung (nur der markierte Teil, der Rest der Vorlage bleibt)
+        Migration1796688000PickupOrderConfirmationMail::removeBlocks($connection);
 
         foreach (self::TABLES as $table) {
             $connection->executeStatement('DROP TABLE IF EXISTS `' . $table . '`');
