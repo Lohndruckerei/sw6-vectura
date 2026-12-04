@@ -249,7 +249,8 @@ Kunde ─► Mensura (Konfigurator, Positionspreis inkl. Produktionszeit, Maße,
 - **Anzeige im Shop:** Versand in den Shopware-Versandkosten, Format/Verpackung und Service als eigene,
   nicht löschbare Warenkorbposition („Verpackung mit Kantenschutz (längste Seite 1.400 mm)“). Damit ist
   der Zuschlag auf Rechnung und Beleg sichtbar und richtig besteuert. Dazu der Zustelltermin je Sendung.
-  Die Gestaltung gehört zum Storefront-Theme.
+  Die Gestaltung gehört zum Storefront-Theme. **Bestätigt am 04.12.2026 (Runde 12):** Die Position bleibt; sie zählt
+  nicht als „Position“ im Warenkorb und zeigt ein Paket-Symbol statt eines Bilds.
 
 ---
 
