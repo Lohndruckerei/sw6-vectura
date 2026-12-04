@@ -503,6 +503,12 @@ Antworten des Benutzers vom 03.12.2026 (zwei Runden) eingearbeitet; die Regeln d
     Vectura-Standardquelle. Noch offen: Produktzuordnungen des LieferLotse (`ld_supplier_product`) werden nicht gelesen.
     Versandmail „Ihre Sendung ist unterwegs“ (Typ `ld_vectura_shipment_shipped`) mit Flow auf
     `ld_vectura.shipment.shipped`, ausgeliefert **inaktiv**.
+    **Entschieden F4 a (04.12.2026):** Die Versandmail ist im Testshop eingeschaltet. Es gilt **eine Mail je
+    Sendung**, nicht je Bestellung, und nur für echte Versandbestätigungen: von Opus (interne Produktion, z. B. eine
+    Sendung für die ganze Bestellung) und von Lieferanten über Ordo (z. B. Comdatek mit eigener Sendungsnummer je
+    Position oder mehreren Positionen je Sendung). Eine LieferLotse-Meldung vom Typ `shipment` bzw.
+    `shipping_confirmed` steht für genau eine Sendung. Offen sind die Mail bei Sendungen von Hand, die Positionen in der
+    Mail und der Flow bei Neuinstallation (Fragenkatalog 3–5).
     **Entschieden A-1 c (04.12.2026):** Die Abholadresse sieht der Kunde **jetzt** im Checkout bei der Versandart und in der
     Bestellbestätigung (Mail und Seite). Die Daten stehen an der Bestellung in `order.customFields.ld_vectura_pickup` (Kern),
     die Darstellung baut der Bereich frontend. **Später** kommt eine Mail „Abholbereit“, sobald Opus die Fertigstellung meldet.

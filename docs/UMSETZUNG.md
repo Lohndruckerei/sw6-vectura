@@ -167,7 +167,7 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     (Rechte `order:read` bzw. `order:update`). Die Oberfläche an der Bestellung ist noch offen (Bereich Arbeitsplatz).
   - Versandmail (gebaut auf `kern/abholung`): Mail-Template-Typ `ld_vectura_shipment_shipped` mit Vorlage „Ihre Sendung
     ist unterwegs“ (de/en, Absendername „Versand Logistik“, Sendungsnummern mit Tracking-Links, ohne Nummer ein
-    Spedition-Hinweis) und Flow „Vectura: Versandmail …“ auf `ld_vectura.shipment.shipped`, **inaktiv** ausgeliefert.
+    Spedition-Hinweis) und Flow „Vectura: Versandmail …“ auf `ld_vectura.shipment.shipped`, **inaktiv** ausgeliefert; im Testshop seit 04.12.2026 eingeschaltet (F4 a, eine Mail je Sendung, KONZEPT §9 Punkt 14).
   - Sprache der Mail (`kern/versandmail-sprache`): `ShipmentFlowEvent` ist `LanguageAware` (Sprache der Bestellung) und
     trägt einen Kontext mit der Bestellsprache vorn in der Sprachkette, Kopie des Auslöser-Kontexts (Quelle, Scope,
     Zustände bleiben). Shopware wählt die Übersetzung der Vorlage nach diesem Kontext; vorher kam sie in der Sprache des
