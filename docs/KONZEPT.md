@@ -497,6 +497,12 @@ Antworten des Benutzers vom 03.12.2026 (zwei Runden) eingearbeitet; die Regeln d
     (03.12.2026). Abholbar = `ldMensura.pickupAllowed = true` (Material, Mensura main 6f19c00) **und** Versandquelle
     intern (Vectura-Versandquelle der Position; der Lieferant steht nicht im Mensura-Payload). Ersetzt die Gutschein-Notlösung. Abholung je Sendungsgruppe
     (gemischte Bestellung) später.
+    **Umgesetzt in v0.6.0:** Versandart `ld_vectura_pickup` (0 €) mit der Regel „Vectura: Abholung möglich“ (Bedingung
+    `ldVecturaPickupAllowed`), Feld „Abholadresse“ an internen Versandquellen, Hinweis „Abholung nach Fertigstellung“.
+    „Intern“ = Standard-Lieferant des Materials laut LieferLotse intern bzw. mit interner Vectura-Quelle, sonst die
+    Vectura-Standardquelle. Noch offen: Produktzuordnungen des LieferLotse (`ld_supplier_product`) werden nicht gelesen.
+    Versandmail „Ihre Sendung ist unterwegs“ (Typ `ld_vectura_shipment_shipped`) mit Flow auf
+    `ld_vectura.shipment.shipped`, ausgeliefert **inaktiv**.
 15. ~~Sendungsnummern von Lieferanten~~ → **Vectura** verwaltet die Sendung (03.12.2026), der Weg läuft über Ordo
     (siehe unten). Ohne Ordo bleibt die manuelle Eingabe.
     **Entschieden 7a (03.12.2026, Ordo KONZEPT E27):** Ordo bleibt einziger Hörer auf LieferLotse und ruft
