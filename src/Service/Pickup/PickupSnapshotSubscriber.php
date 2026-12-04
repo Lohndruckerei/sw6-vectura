@@ -92,6 +92,7 @@ class PickupSnapshotSubscriber implements EventSubscriberInterface
             $shippingMethodId,
             self::extension($cart->getExtension(VecturaCartProcessor::PICKUP_EXTENSION)),
             ContextTranslator::trans($this->translator, $context, PickupSnapshot::HINT_KEY),
+            PickupSnapshot::latestDeliveryDate($cart->getLineItems()),
         );
     }
 

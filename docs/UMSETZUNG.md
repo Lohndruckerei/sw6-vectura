@@ -207,7 +207,9 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     gilt der Hinweis `ldVectura.cart.pickupHint` („Abholung nach Fertigstellung, wir melden uns.“).
   - Abholung an der Bestellung (`kern/abholung-bestellung`): `Pickup\PickupSnapshotSubscriber` hält beim
     `CartConvertedEvent` `order.customFields.ld_vectura_pickup` fest (nur Versandart Abholung, Form `Pickup\PickupSnapshot`,
-    schema 1) und legt die Page-Extension `lvPickup` auf „Bestellung abschließen“ und „Vielen Dank“ an. Vertrag:
+    schema 1) und legt die Page-Extension `lvPickup` auf „Bestellung abschließen“ und „Vielen Dank“ an. `date` =
+    spätestes `payload.ldDeliveryDate` der Warenpositionen (`PickupSnapshot::latestDeliveryDate`, ungültige Werte und
+    der Zuschlag zählen nicht), null ohne Termin (`contract/abholung-datum`, Testbericht F7). Vertrag:
     contract/README.md, Abschnitt Abholung. Getestet in `PickupSnapshotTest`.
   - Anzeige in der Storefront (`frontend/abholadresse`): `component/ld-vectura/pickup-info.html.twig` (Titel
     „Abholadresse“, Adresse mit `|e|nl2br`, sonst Text `ldVectura.pickup.addressMissing`, darunter `hint` bzw.
@@ -253,7 +255,7 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     as your order is ready.“
   - Fassung 2 des Blocks (`frontend/testbericht-f5-f7`, Testbericht 04.12.2026 F7): Hinweis nur, wenn er nicht schon in
     der Beschreibung der Versandart steht (die zeigt die Vorlage direkt darüber); „Abholbereit ab …“ aus
-    `ld_vectura_pickup.date`, sobald der Kern ihn setzt; Leerzeile vor und nach dem Block im Text-Teil.
+    `ld_vectura_pickup.date`; Leerzeile vor und nach dem Block im Text-Teil.
     `Migration1796774400PickupMailBlockVersion2` tauscht in nie bearbeiteten Übersetzungen nur einen Block, der genau
     Fassung 1 entspricht (HTML und Text einzeln); Neuinstallationen bekommen Fassung 2 direkt.
   - Storefront (Testbericht F7): Abholkasten auf „Bestellung abschließen“ ohne den Hinweis, wenn er in der Beschreibung der
