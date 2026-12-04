@@ -209,6 +209,11 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     `CartConvertedEvent` `order.customFields.ld_vectura_pickup` fest (nur Versandart Abholung, Form `Pickup\PickupSnapshot`,
     schema 1) und legt die Page-Extension `lvPickup` auf „Bestellung abschließen“ und „Vielen Dank“ an. Vertrag:
     contract/README.md, Abschnitt Abholung. Getestet in `PickupSnapshotTest`.
+  - Anzeige in der Storefront (`frontend/abholadresse`): `component/ld-vectura/pickup-info.html.twig` (Titel
+    „Abholadresse“, Adresse mit `|e|nl2br`, sonst Text `ldVectura.pickup.addressMissing`, darunter `hint` bzw.
+    `hintKey|trans`; Klassen `lv-pickup-info*` auf Bootstrap `alert alert-info`). Eingebunden per `sw_extends` in
+    `confirm-shipping` (Block `page_checkout_confirm_shipping_form`, unter der Versandart-Auswahl) und `finish-details`
+    (Block `page_checkout_finish_order_dispatch_method`, unter der Versandart), jeweils nur bei `page.extensions.lvPickup`.
 - **Neutraler Versand** (KONZEPT 7.1):
   - Standardabsender als Plugin-Konfiguration `LdVectura.config.senderCompany`, `senderDepartment`, `senderName`, `senderStreet`,
     `senderAdditionalAddressLine1`, `senderZipcode`, `senderCity`, `senderCountryIso`, `senderPhoneNumber`,

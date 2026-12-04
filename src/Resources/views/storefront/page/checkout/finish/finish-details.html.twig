@@ -1,0 +1,12 @@
+{% sw_extends '@Storefront/storefront/page/checkout/finish/finish-details.html.twig' %}
+
+{% block page_checkout_finish_order_dispatch_method %}
+    {{ parent() }}
+
+    {# lvPickup kommt aus order.customFields.ld_vectura_pickup, nur bei der Versandart „Abholung“ #}
+    {% if page.extensions.lvPickup is defined %}
+        {% sw_include '@LdVectura/storefront/component/ld-vectura/pickup-info.html.twig' with {
+            pickup: page.extensions.lvPickup
+        } %}
+    {% endif %}
+{% endblock %}

@@ -3,6 +3,10 @@
         "cart": {
             "formatSurcharge": "Verpackung mit Kantenschutz (längste Seite %length% mm)",
             "pickupHint": "Abholung nach Fertigstellung, wir melden uns."
+        },
+        "pickup": {
+            "addressTitle": "Abholadresse",
+            "addressMissing": "Die Abholadresse teilen wir Ihnen mit, sobald Ihre Bestellung fertig ist."
         }
     }
 }

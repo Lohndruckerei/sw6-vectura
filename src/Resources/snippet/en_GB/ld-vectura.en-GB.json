@@ -3,6 +3,10 @@
         "cart": {
             "formatSurcharge": "Packaging with edge protection (longest side %length% mm)",
             "pickupHint": "Pickup after completion, we will contact you."
+        },
+        "pickup": {
+            "addressTitle": "Pickup address",
+            "addressMissing": "We will send you the pickup address as soon as your order is ready."
         }
     }
 }
