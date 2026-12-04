@@ -100,6 +100,28 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
   Anzahl Bestellungen und Warnung bei zu wenig Daten (< 20 Positionen). Übernahme nur per Klick, mit gültig-ab.
 - **Startwerte** ohne eigene Schnappschüsse: Import der Comdatek-Auswertung (`docs/werkzeuge/comdatek-auswertung.js`
   → CSV → Admin „Daten importieren“).
+- **Umgesetzt (Branch `kern/logistik-vorschlaege`, Vertrag [contract/logistik-vorschlaege.md](contract/logistik-vorschlaege.md)):**
+  - Tabelle `ld_vectura_shipping_cost` (Kostenart, Herkunft, Rang in Spalte `cost_rank`, lose Bestellung/Sendung),
+    Dienst `Logistics\ShippingCostService::record()` (öffentlich, idempotent).
+  - `Logistics\LogisticsAggregator` (Zuordnung zu Verursachern), `Logistics\SuggestionBuilder` (Deckung, Vorschlag,
+    Kappung, Warnungen, Hysterese), `Logistics\LogisticsDataLoader` (Kosten, Positionen, Mensura-Erlöse lose per DAL),
+    Route `GET /api/_action/ld-vectura/logistics/suggestions` mit Recht `ld_vectura.cost`.
+  - Einstellungen „Logistik-Vorschläge“: Zielmarge, Korridor, Lieferzeiten, die als Express zählen.
+  - Startdaten: `docker/sw "bin/console ld-vectura:shipping-cost:import <csv> --mapping=<json> [--dry-run]"`. CSV aus
+    `docs/werkzeuge/comdatek-auswertung.js`, CSV und Mapping **nur lokal** (z. B. `docker/backups/`, F3 a). Zeilen mit
+    Warnungen der Auswertung werden übersprungen (`--include-warned` übernimmt sie). Wiederholbar; ändert sich die
+    Zerlegung (anderes Mapping), bleiben Einträge alter Kostenarten stehen – dann vorher die Einträge mit
+    `document = supplier-import` löschen. Aufbau der Mapping-Datei (Werte hier künstlich):
+
+    ```json
+    { "supplierKey": "<LieferLotse-ID>", "packagePrice": 4.0, "bulkyFrom": 1200, "homeCountries": ["DE"],
+      "defaultDeliveryKey": "standard",
+      "services": [ { "match": "24h", "deliveryKey": "at-1", "price": 10.0 } ],
+      "materials": [ { "match": "aluminiumverbund", "materialKey": "alu-3mm", "calculationKey": "cd-aluverbund" } ] }
+    ```
+  - Offen: Rang 4 (Vectura-Schätzung beim Bestellabschluss) braucht die EK-Regeln; Rang 1 schreibt künftig der
+    Workflow über `record()`. Die Admin-Oberfläche (Kosten, Deckung, Rechte-Liste der Rolle `cost` für
+    `ld_vectura_shipping_cost`) gehört zum Bereich Arbeitsplatz.
 
 ### 3.2 Zustelltermin
 

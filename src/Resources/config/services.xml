@@ -94,6 +94,10 @@
             <argument type="service" id="Lohndruckerei\Vectura\Service\Logistics\LogisticsDataLoader"/>
             <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
         </service>
+        <service id="Lohndruckerei\Vectura\Command\ShippingCostImportCommand">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Logistics\ShippingCostService"/>
+            <!-- Befehl über #[AsCommand] (autoconfigure) -->
+        </service>
         <service id="Lohndruckerei\Vectura\Controller\LogisticsController" public="true">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Logistics\LogisticsSuggestionService"/>
         </service>
