@@ -7,6 +7,7 @@ namespace Lohndruckerei\Vectura\Service\Cart;
 use Lohndruckerei\Vectura\Migration\Migration1796428800PickupAndShipmentMail;
 use Lohndruckerei\Vectura\Service\Pickup\PickupRule;
 use Lohndruckerei\Vectura\Service\Pickup\PickupSupplierLookup;
+use Lohndruckerei\Vectura\Service\Translation\ContextTranslator;
 use Lohndruckerei\Vectura\Service\Price\Breakdown;
 use Lohndruckerei\Vectura\Service\Price\ShipmentMetrics;
 use Lohndruckerei\Vectura\Service\Price\TariffCalculator;
@@ -216,9 +217,7 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
         $rules = $this->proportionalRules($goodsTaxes, $goodsTotal, $context);
         $amount = $this->forTaxState($breakdown->formatSurcharge * ($context->getCurrency()->getFactor() ?: 1.0), $rules, $context);
 
-        $label = $breakdown->tierLabel ?: $this->translator->trans('ldVectura.cart.formatSurcharge', [
-            '%length%' => number_format($breakdown->longestSideMm, 0, ',', '.'),
-        ]);
+        $label = $breakdown->tierLabel ?: self::surchargeLabel($this->translator, $context, $breakdown->longestSideMm);
 
         $lineItem = new LineItem(self::SURCHARGE_ID, self::SURCHARGE_TYPE, null, 1);
         $lineItem->setLabel($label);
@@ -269,6 +268,16 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
         foreach ($cart->getDeliveries() as $delivery) {
             $delivery->setShippingCosts($this->priceCalculator->calculate(new QuantityPriceDefinition(0.0, $rules, 1), $context));
         }
+    }
+
+    /**
+     * Bezeichnung des Verpackungszuschlags in der Sprache des Kanals (auch bei der Store-API, ContextTranslator).
+     */
+    public static function surchargeLabel(TranslatorInterface $translator, SalesChannelContext $context, int $longestSideMm): string
+    {
+        return ContextTranslator::trans($translator, $context, 'ldVectura.cart.formatSurcharge', [
+            '%length%' => number_format($longestSideMm, 0, ',', '.'),
+        ]);
     }
 
     private function proportionalRules(CalculatedTaxCollection $taxes, float $total, SalesChannelContext $context): TaxRuleCollection
