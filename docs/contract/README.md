@@ -1,6 +1,6 @@
 # Vertrag Backend ↔ Frontend (Vectura)
 
-Stand v0.5.0 (Tarife nach KONZEPT 9.2, Sendungen). Siehe [../UMSETZUNG.md](../UMSETZUNG.md) und [../ENTWICKLUNG.md](../ENTWICKLUNG.md).
+Stand v0.6.1 + Abholung an der Bestellung (Tarife nach KONZEPT 9.2, Sendungen, Abholung). Siehe [../UMSETZUNG.md](../UMSETZUNG.md) und [../ENTWICKLUNG.md](../ENTWICKLUNG.md).
 Einkaufspreise, EK-Regeln und Deckung kommen im Vertrag nie vor.
 
 | Datei | Inhalt | Stand |
@@ -48,3 +48,41 @@ Beträge in der Extension sind **netto in der Basiswährung (EUR)**; angezeigt w
 und der Position. `shipping` = `basePrice` + `packageSurcharge` + `oversizeSurcharge`; `longestSideMm` zählt nur Platten
 (ab v0.4.0). Die Felder ab `basePrice` sind in v0.4.0 hinzugekommen (schema bleibt 1, nur ergänzt). `status`: `tariff` (Vectura hat gerechnet), `fallback` (kein Tarif, Shopware-Preis), `manual`
 (Versandkosten in der Admin-Bestellbearbeitung von Hand gesetzt, Vectura rechnet nicht).
+
+## Abholung (Branch kern/abholung-bestellung)
+
+Nur bei der Versandart „Abholung“ (`technicalName` `ld_vectura_pickup`). Bei anderen Versandarten gibt es keinen der
+folgenden Werte; das Template prüft deshalb nur, ob der Wert da ist.
+
+**Form (schema 1)**, überall gleich:
+
+```json
+{
+  "schema": 1,
+  "address": "Lohndruckerei Produktion\nMusterstraße 1\n12345 Musterstadt",
+  "hint": "Abholung nach Fertigstellung, wir melden uns.",
+  "hintKey": "ldVectura.cart.pickupHint",
+  "date": null
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `address` | Abholadresse der internen Versandquelle (Admin › Vectura › Quellen › „Abholung“), mehrzeilig mit `\n` (im Template `\|nl2br`), `null` = nicht gepflegt |
+| `hint` | Hinweis in der Sprache der Bestellung bzw. des Kunden, `null` = kein Text vorhanden |
+| `hintKey` | Snippet-Schlüssel des Hinweises, falls das Theme selbst übersetzt |
+| `date` | Abholtermin `Y-m-d`; bleibt `null`, bis die Termine eine Fertigstellung liefern (dann kommt die Mail „Abholbereit“, eigener Auftrag) |
+
+**Wo der Wert steht:**
+
+| Ort | Pfad (Twig) | Quelle |
+|---|---|---|
+| Checkout, Versandart-Auswahl und „Bestellung abschließen“ | `page.cart.extensions.lvShipping.pickupAddress` (Status `pickup`, siehe Warenkorb) | Warenkorb |
+| „Bestellung abschließen“ (`checkout/confirm`) | `page.extensions.lvPickup` | Warenkorb |
+| „Vielen Dank“ (`checkout/finish`) | `page.extensions.lvPickup` | Bestellung |
+| Bestellung (Bestellbestätigung per Mail, Konto, Belege, Admin-API) | `order.customFields.ld_vectura_pickup` | festgehalten beim Bestellabschluss |
+
+Festgehalten wird beim Umwandeln des Warenkorbs in die Bestellung (`CartConvertedEvent`), also schon beim Anlegen: die
+Bestellbestätigung (Flow `checkout.order.placed`) sieht den Wert ohne eigene Mail. Spätere Änderungen an der
+Abholadresse ändern alte Bestellungen nicht. Eine Bestellung, die nachträglich im Admin auf eine andere Versandart
+umgestellt wird, behält den Wert; maßgeblich für die Anzeige ist dann die Versandart der Lieferung.

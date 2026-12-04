@@ -57,6 +57,10 @@
         <service id="Lohndruckerei\Vectura\Core\Rule\PickupAllowedRule">
             <tag name="shopware.rule.definition"/>
         </service>
+        <!-- Abholung an der Bestellung (order.customFields.ld_vectura_pickup) und Page-Extension lvPickup -->
+        <service id="Lohndruckerei\Vectura\Service\Pickup\PickupSnapshotSubscriber">
+            <argument type="service" id="translator"/>
+        </service>
         <service id="Lohndruckerei\Vectura\Service\Cart\VecturaCartProcessor">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Cart\ShippingDataLoader"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\Zone\ZoneMatcher"/>
