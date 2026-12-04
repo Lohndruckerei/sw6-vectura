@@ -29,12 +29,13 @@ ignorieren. Felder kommen nur dazu, bestehende ändern ihre Bedeutung nie; bei e
 {
   "apiVersion": 1,
   "period": { "from": "2026-09-05", "to": "2026-12-04" },
-  "previousPeriod": { "from": "2026-06-05", "to": "2026-09-04" },
+  "previousPeriod": { "from": "2026-06-06", "to": "2026-09-04" },
   "generatedAt": "2026-12-04T09:30:00+01:00",
   "targetMargin": 25,
   "corridor": { "min": 1.2, "max": 1.3 },
   "expressDeliveryKeys": ["at-0", "at-1", "at-2"],
-  "summary": { "costs": 100.0, "revenue": 90.0, "coverage": 0.9, "actualCostShare": 0.82, "cases": 40 },
+  "summary": { "costs": 100.0, "revenue": 90.0, "coverage": 0.9, "actualCostShare": 0.82, "cases": 40,
+               "unassignedCosts": 3.0, "unassignedRevenue": 0.0, "otherCosts": 1.0 },
   "suggestions": [
     {
       "id": "hartschaum-5mm-bulky-1200-2449",
@@ -66,12 +67,12 @@ ignorieren. Felder kommen nur dazu, bestehende ändern ihre Bedeutung nie; bei e
 |---|---|
 | `apiVersion` | 1 |
 | `period` | ausgewerteter Zeitraum (nach Vorgaben ergänzt) |
-| `previousPeriod` | **Ergänzung.** Vorzeitraum gleicher Länge direkt davor, für die Hysterese (2.4) |
+| `previousPeriod` | **Ergänzung.** Vorzeitraum gleicher Länge in Tagen direkt davor, für die Hysterese (2.4) |
 | `generatedAt` | Zeitpunkt der Berechnung, ISO 8601 |
 | `targetMargin` | Zielmarge in Prozent (Vorgabe 25, Konfiguration `LdVectura.config.logisticsTargetMargin`) |
 | `corridor` | **Ergänzung.** Deckungskorridor, Vorgabe 1,20–1,30 (`logisticsCorridorMin`/`Max` in Prozent Marge: 20/30) |
 | `expressDeliveryKeys` | **Ergänzung.** Lieferzeit-Schlüssel, die als Express zählen (Abschnitt 4) |
-| `summary` | **Ergänzung.** Summe über alle Verursacher: `costs`, `revenue`, `coverage`, `actualCostShare`, `cases` (Aufträge) |
+| `summary` | **Ergänzung.** Summe über alle Verursacher: `costs`, `revenue`, `coverage`, `actualCostShare`, `cases` (Aufträge); dazu `unassignedCosts` und `unassignedRevenue` (ohne Verursacher, z. B. Express-Regel an einer Lieferzeit außerhalb von `expressDeliveryKeys`) und `otherCosts` (Kostenart `other`) |
 
 ### 2.2 Vorschlag
 
@@ -89,7 +90,7 @@ ignorieren. Felder kommen nur dazu, bestehende ändern ihre Bedeutung nie; bei e
 | `revenue` | **nur Logistikanteil**: Summe der Mensura-Logistikzeilen gleicher Kostenart und gleichen Schlüssels (`ld_mensura_order_line_item_logistics.lines[].amount`). Versandpauschale, Verpackungszuschlag, Überlänge und Produktionszeit-Aufschlag (`productionTimeSale`) zählen nicht (getrennte Rechnung) |
 | `coverage` | `revenue / costs`, 2 Nachkommastellen; `costs = 0` → `null` |
 | `targetCoverage` | `1 + targetMargin / 100` |
-| `cases` | Anzahl Aufträge (Bestellungen bzw. importierte Aufträge) mit Kosten dieses Verursachers |
+| `cases` | Anzahl Aufträge (Bestellungen bzw. importierte Aufträge) mit Positionen dieses Verursachers im Zeitraum, auch ohne Kosten (Datenmenge) |
 | `proposal` | Vorschlag (2.3); `null`, wenn es keine Bezugsgröße gibt (z. B. Fläche 0) |
 | `current` | zuletzt in Mensura-Schnappschüssen des Zeitraums gesehene Regel des Verursachers `{ form, value }`, sonst `null` |
 | `stable` | Hysterese erfüllt (2.4). Nur stabile Vorschläge darf Mensura übernehmen |
@@ -182,7 +183,7 @@ Positionen ohne Mensura-Payload zählen nicht; ihr Anteil geht in `summary` als 
 | `supplierKey` / `sourceKey` | Lieferant (LieferLotse-ID) bzw. Versandquelle, ohne Fremdschlüssel |
 | `costType` | Abschnitt 3.1 (`base`, `quantity`, `bulky`, `express`, `multi_source`, `other`) |
 | `amount` | netto EUR |
-| `origin`, `rank` | Abschnitt 3.2 |
+| `origin`, `rank` | Abschnitt 3.2 (Spalte `cost_rank`) |
 | `orderDate` | Datum für die Zeitraum-Auswahl |
 | `cause` | JSON, nur bei Altaufträgen ohne Bestellung: `{ materialKey, calculationKey, deliveryKey, longestSide, sqm, positions }` |
 | `document` | Beleg (Dateiname, Rechnungsnummer), Freitext |
