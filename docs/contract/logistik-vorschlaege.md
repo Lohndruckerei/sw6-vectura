@@ -107,13 +107,13 @@ ignorieren. Felder kommen nur dazu, bestehende ändern ihre Bedeutung nie; bei e
 | `base` | `per_sqm` | `costs × targetCoverage ÷ sqm` | – |
 | `quantity` | `per_sqm` | dito | `thresholdBasis: total_area`, Rampe `thresholdFrom` 10 → `thresholdTo` 15 m² je Position (immer beide; Mensura kennt keine harte Stufe) |
 | `bulky` | `per_sqm` | dito | ein Vorschlag je Material für alle Längen ab 1.200 mm, Rampe 1.000 → 1.400 mm (`rampFrom`/`rampTo`) |
+| `express` | `per_position` (LP-3) | `costs × targetCoverage ÷ positions` | `minimumAmount: null` (Mindestbeträge entfallen, LOGISTIKPAUSCHALE §7 Frage 7) |
+| `multi_source` | `per_position` | dito | – |
 
 Die Fläche als Bezugsgröße (`sqm` in `basis`) ist die **wirksame** Fläche, so wie Mensura die Regel anwendet: bei
 `bulky` Fläche × Rampenfaktor (0 bis 1.000 mm, linear bis 1 bei 1.400 mm), bei `quantity` Fläche × Schwellenfaktor
 (0 bis 10 m², linear bis 1 bei 15 m²), jeweils mit der abgerechneten Fläche (`area.billed`). So bringt der Vorschlag nach
 Übernahme `costs × targetCoverage` ein (Mensura `Service/Calculation/Logistics::line`).
-| `express` | `per_position` (LP-3) | `costs × targetCoverage ÷ positions` | `minimumAmount: null` (Mindestbeträge entfallen, LOGISTIKPAUSCHALE §7 Frage 7) |
-| `multi_source` | `per_position` | dito | – |
 
 Werte auf Cent gerundet. `percent` liefert Vectura in apiVersion 1 nicht; Mensura kann bei Übernahme selbst umrechnen.
 
@@ -210,5 +210,5 @@ Material-Schlüssel und Comdatek-Service → Lieferzeit-Schlüssel steht in der 
 
 1. Antwortform gegen INTEGRATION §7.2 und die Ergänzungen (2.1, 2.2).
 2. Formen und Werte (2.3): `bulky` ein Vorschlag je Material mit Rampe 1.000 → 1.400, `quantity` mit `total_area` 10 → 15, `express` als `per_position`.
-3. Lesen der Erlöse aus `ld_mensura_order_line_item_logistics` (Kostenart + Schlüssel der Zeile, nur `lines[].amount`).
+3. Lesen der Erlöse aus `ld_mensura_order_line_item_logistics` (Kostenart der Zeile, Zuordnung über die Position wie 2.2 `revenue`; bei `express` `deliveryKey` der Zeile; nur `lines[].amount`).
 4. Express-Schlüssel (Abschnitt 4, vom Benutzer entschieden): Mensura legt Express-Regeln an genau diesen Lieferzeiten an.
