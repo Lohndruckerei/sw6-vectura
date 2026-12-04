@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Vectura\Tests\Backend\Unit;
 
 use Lohndruckerei\Vectura\Migration\Migration1796688000PickupOrderConfirmationMail;
+use Lohndruckerei\Vectura\Migration\Migration1796774400PickupMailBlockVersion2;
 use Lohndruckerei\Vectura\Service\Mail\PickupMailBlock;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
@@ -41,15 +42,18 @@ final class PickupMailBlockTest extends TestCase
     /**
      * @param array<string, mixed>|null $pickup
      */
-    private static function render(string $template, ?array $pickup, string $method = 'ld_vectura_pickup', bool $html = true): string
+    private static function render(string $template, ?array $pickup, string $method = 'ld_vectura_pickup', bool $html = true, string $description = ''): string
     {
         $twig = new Environment(new ArrayLoader(['t' => $template]), ['autoescape' => $html ? 'html' : false]);
+        if (class_exists(\Twig\Extra\Intl\IntlExtension::class)) {
+            $twig->addExtension(new \Twig\Extra\Intl\IntlExtension());
+        }
 
         return $twig->render('t', [
             'delivery' => ['shippingMethod' => ['translated' => ['name' => 'Abholung']]],
             'order' => [
                 'customFields' => $pickup === null ? null : ['ld_vectura_pickup' => $pickup],
-                'deliveries' => ['first' => ['shippingMethod' => ['technicalName' => $method]]],
+                'deliveries' => ['first' => ['shippingMethod' => ['technicalName' => $method, 'translated' => ['description' => $description]]]],
                 'addresses' => new class {
                     public function get(?string $id): array
                     {
@@ -64,9 +68,9 @@ final class PickupMailBlockTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private static function pickup(?string $address = "Lohndruckerei XXL GmbH\nNimrodstr. 9 / Gebäude 5\n90441 Nürnberg"): array
+    private static function pickup(?string $address = "Lohndruckerei XXL GmbH\nNimrodstr. 9 / Gebäude 5\n90441 Nürnberg", ?string $date = null): array
     {
-        return ['schema' => 1, 'address' => $address, 'hint' => 'Abholung nach Fertigstellung, wir melden uns.', 'hintKey' => 'ldVectura.cart.pickupHint', 'date' => null];
+        return ['schema' => 1, 'address' => $address, 'hint' => 'Abholung nach Fertigstellung, wir melden uns.', 'hintKey' => 'ldVectura.cart.pickupHint', 'date' => $date];
     }
 
     public function testInsertsBeforeAnchorInUnchangedTemplate(): void
@@ -145,7 +149,7 @@ final class PickupMailBlockTest extends TestCase
         self::assertFalse(str_contains($html, 'ld-vectura-pickup'), 'Marker sind Twig-Kommentare');
 
         $plain = self::render($content['content_plain'], self::pickup("Müller & Co\nNimrodstr. 9"), 'ld_vectura_pickup', false);
-        self::assertTrue(str_contains($plain, "Abholadresse:\nMüller & Co\nNimrodstr. 9\nAbholung nach Fertigstellung, wir melden uns.\n"));
+        self::assertTrue(str_contains($plain, "\nAbholadresse:\nMüller & Co\nNimrodstr. 9\nAbholung nach Fertigstellung, wir melden uns.\n\n"), 'Leerzeile davor und danach');
 
         $missing = self::render($content['content_html'], self::pickup(null));
         self::assertTrue(str_contains($missing, 'Die Abholadresse teilen wir Ihnen mit'));
@@ -153,5 +157,50 @@ final class PickupMailBlockTest extends TestCase
         self::assertFalse(str_contains(self::render($content['content_html'], null), 'Abholadresse'));
         self::assertFalse(str_contains(self::render($content['content_html'], self::pickup(), 'dhl'), 'Abholadresse'), 'später umgestellte Versandart');
         self::assertFalse(str_contains(self::render($content['content_plain'], null, 'x', false), 'Abholadresse'));
+    }
+
+    public function testHintOnlyOnceAndReadyDate(): void
+    {
+        $content = Migration1796688000PickupOrderConfirmationMail::insertion(self::row());
+        self::assertTrue($content !== null);
+        $description = '<p>Abholung nach Fertigstellung, wir melden uns.</p>';
+
+        $html = self::render($content['content_html'], self::pickup(), 'ld_vectura_pickup', true, $description);
+        self::assertTrue(str_contains($html, 'Abholadresse:'));
+        self::assertFalse(str_contains($html, 'Abholung nach Fertigstellung'), 'steht schon in der Beschreibung der Versandart');
+
+        $plain = self::render($content['content_plain'], self::pickup(), 'ld_vectura_pickup', false, $description);
+        self::assertFalse(str_contains($plain, 'Abholung nach Fertigstellung'));
+        self::assertTrue(str_ends_with(rtrim($plain, ' '), "90441 Nürnberg\n\nRechnungsadresse:\n"), 'Leerzeile vor Rechnungsadresse');
+
+        if (class_exists(\Twig\Extra\Intl\IntlExtension::class)) {
+            $dated = self::render($content['content_html'], self::pickup(null, '2026-12-14'));
+            self::assertTrue(str_contains($dated, 'Abholbereit ab 14.12.2026<br>'));
+            $en = Migration1796688000PickupOrderConfirmationMail::insertion(self::row(['locale' => 'en-GB']));
+            self::assertTrue($en !== null && str_contains(self::render($en['content_plain'], self::pickup(null, '2026-12-14'), 'ld_vectura_pickup', false), 'Ready for pickup from 14 Dec 2026'));
+        }
+    }
+
+    public function testUpgradeReplacesUnchangedVersionOne(): void
+    {
+        $v1 = [
+            'content_html' => PickupMailBlock::insert(self::HTML, PickupMailBlock::htmlV1('de-DE')),
+            'content_plain' => PickupMailBlock::insert(self::PLAIN, PickupMailBlock::plainV1('de-DE')),
+        ];
+        $upgraded = Migration1796774400PickupMailBlockVersion2::upgrade(self::row($v1));
+
+        self::assertTrue($upgraded !== null);
+        self::assertSame(Migration1796688000PickupOrderConfirmationMail::insertion(self::row()), $upgraded, 'gleich wie Neuinstallation');
+        self::assertNull(Migration1796774400PickupMailBlockVersion2::upgrade(self::row($upgraded)), 'Fassung 2 bleibt');
+        self::assertNull(Migration1796774400PickupMailBlockVersion2::upgrade(self::row($v1 + ['updated_at' => '2026-12-05 08:00:00.000'])), 'bearbeitet');
+
+        $edited = $v1;
+        $edited['content_html'] = str_replace('<strong>Abholadresse:</strong>', '<b>Abholung:</b>', $v1['content_html']);
+        $partly = Migration1796774400PickupMailBlockVersion2::upgrade(self::row($edited));
+        self::assertTrue($partly !== null);
+        self::assertSame($edited['content_html'], $partly['content_html'], 'von Hand geänderter Block bleibt');
+        self::assertSame($upgraded['content_plain'], $partly['content_plain']);
+
+        self::assertNull(Migration1796774400PickupMailBlockVersion2::upgrade(self::row()), 'ohne Block nichts zu tun');
     }
 }

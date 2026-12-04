@@ -28,17 +28,57 @@ final class PickupMailBlock
         . "{% set lvPickupMethod = order.deliveries.first.shippingMethod.technicalName|default('ld_vectura_pickup') %}\n"
         . "{% if lvPickup and lvPickup.schema|default(0) == 1 and lvPickupMethod == 'ld_vectura_pickup' %}\n";
 
+    private const HINT_SHOWN = "{% set lvPickupHintShown = lvPickup.hint|default(null) and lvPickup.hint in (order.deliveries.first.shippingMethod.translated.description|default('')|striptags) %}\n";
+
     private const TEXTS = [
-        'de' => ['title' => 'Abholadresse', 'missing' => 'Die Abholadresse teilen wir Ihnen mit, sobald Ihre Bestellung fertig ist.'],
-        'en' => ['title' => 'Pickup address', 'missing' => 'We will send you the pickup address as soon as your order is ready.'],
+        'de' => ['locale' => 'de-DE', 'title' => 'Abholadresse', 'readyFrom' => 'Abholbereit ab', 'missing' => 'Die Abholadresse teilen wir Ihnen mit, sobald Ihre Bestellung fertig ist.'],
+        'en' => ['locale' => 'en-GB', 'title' => 'Pickup address', 'readyFrom' => 'Ready for pickup from', 'missing' => 'We will send you the pickup address as soon as your order is ready.'],
     ];
 
     /**
      * Twig schluckt den Zeilenumbruch direkt nach `%}`; deshalb steht er in den Zweigen hinter `}}` bzw. dem Text.
      *
-     * Block für eine Sprache (`de-DE`, `en-GB` …; alles außer Deutsch bekommt Englisch).
+     * Block für eine Sprache (`de-DE`, `en-GB` …; alles außer Deutsch bekommt Englisch), Fassung 2:
+     * - „abholbereit ab …“ aus `date`, sobald der Kern ihn setzt;
+     * - der Hinweis nur, wenn er nicht schon in der Beschreibung der Versandart steht (die Vorlage zeigt sie darüber);
+     * - Text-Fassung mit Leerzeile davor und danach.
      */
     public static function html(string $locale): string
+    {
+        $text = self::texts($locale);
+
+        return self::MARKER_START . "\n"
+            . self::CONDITION
+            . self::HINT_SHOWN
+            . '            <strong>' . $text['title'] . ":</strong><br>\n"
+            . "            {% if lvPickup.address|default(null) %}{{ lvPickup.address|nl2br }}<br>\n{% else %}" . $text['missing'] . "<br>\n{% endif %}\n"
+            . "            {% if lvPickup.date|default(null) %}" . $text['readyFrom'] . " {{ lvPickup.date|format_date('medium', locale='" . $text['locale'] . "') }}<br>\n{% endif %}\n"
+            . "            {% if lvPickup.hint|default(null) and not lvPickupHintShown %}{{ lvPickup.hint }}<br>\n{% endif %}\n"
+            . "            <br>\n"
+            . "{% endif %}\n"
+            . self::MARKER_END . "\n";
+    }
+
+    public static function plain(string $locale): string
+    {
+        $text = self::texts($locale);
+
+        return self::MARKER_START . "\n"
+            . self::CONDITION
+            . self::HINT_SHOWN
+            . "\n" . $text['title'] . ":\n"
+            . "{% if lvPickup.address|default(null) %}{{ lvPickup.address }}\n{% else %}" . $text['missing'] . "\n{% endif %}\n"
+            . "{% if lvPickup.date|default(null) %}" . $text['readyFrom'] . " {{ lvPickup.date|format_date('medium', locale='" . $text['locale'] . "') }}\n{% endif %}\n"
+            . "{% if lvPickup.hint|default(null) and not lvPickupHintShown %}{{ lvPickup.hint }}\n{% endif %}\n"
+            . "\n"
+            . "{% endif %}\n"
+            . self::MARKER_END . "\n";
+    }
+
+    /**
+     * Fassung 1 (v0.10.0, Migration1796688000): nur zum Erkennen beim Aktualisieren, nie mehr einfügen.
+     */
+    public static function htmlV1(string $locale): string
     {
         $text = self::texts($locale);
 
@@ -52,7 +92,7 @@ final class PickupMailBlock
             . self::MARKER_END . "\n";
     }
 
-    public static function plain(string $locale): string
+    public static function plainV1(string $locale): string
     {
         $text = self::texts($locale);
 
@@ -63,6 +103,18 @@ final class PickupMailBlock
             . "{% if lvPickup.hint|default(null) %}{{ lvPickup.hint }}\n{% endif %}\n"
             . "{% endif %}\n"
             . self::MARKER_END . "\n";
+    }
+
+    /**
+     * Ersetzt einen unverändert eingefügten Block durch eine neue Fassung; null = alter Block nicht (genau einmal) da.
+     */
+    public static function upgrade(string $content, string $oldBlock, string $newBlock): ?string
+    {
+        if ($oldBlock === $newBlock || substr_count($content, $oldBlock) !== 1) {
+            return null;
+        }
+
+        return str_replace($oldBlock, $newBlock, $content);
     }
 
     /**
@@ -110,7 +162,7 @@ final class PickupMailBlock
     }
 
     /**
-     * @return array{title: string, missing: string}
+     * @return array{locale: string, title: string, readyFrom: string, missing: string}
      */
     private static function texts(string $locale): array
     {

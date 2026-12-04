@@ -1,10 +1,15 @@
 {#
  # Abholadresse und Hinweis bei der Versandart „Abholung“ (Vertrag docs/contract/README.md, Abschnitt Abholung).
- # Parameter: pickup = Wert schema 1 ({ address, hint, hintKey, date }), z. B. page.extensions.lvPickup.
+ # Parameter: pickup = Wert schema 1 ({ address, hint, hintKey, date }), z. B. page.extensions.lvPickup;
+ # hintShownIn (optional) = Text, der auf der Seite schon steht (Beschreibung der Versandart): steht der Hinweis
+ # darin, zeigt der Kasten ihn nicht noch einmal (Testbericht 04.12.2026, F7).
  #}
 {% block ld_vectura_pickup_info %}
     {% if pickup is defined and pickup and pickup.schema is defined and pickup.schema == 1 %}
         {% set lvPickupHint = pickup.hint ?: (pickup.hintKey is defined and pickup.hintKey ? pickup.hintKey|trans : '') %}
+        {% if lvPickupHint and hintShownIn is defined and hintShownIn and lvPickupHint in (hintShownIn|striptags) %}
+            {% set lvPickupHint = '' %}
+        {% endif %}
         <div class="lv-pickup-info alert alert-info mt-3 mb-0" role="note">
             {% block ld_vectura_pickup_info_title %}
                 <strong class="lv-pickup-info-title d-block mb-1">{{ 'ldVectura.pickup.addressTitle'|trans|sw_sanitize }}</strong>
@@ -15,6 +20,12 @@
                     <address class="lv-pickup-info-address mb-1">{{ pickup.address|e|nl2br }}</address>
                 {% else %}
                     <p class="lv-pickup-info-address mb-1">{{ 'ldVectura.pickup.addressMissing'|trans|sw_sanitize }}</p>
+                {% endif %}
+            {% endblock %}
+
+            {% block ld_vectura_pickup_info_date %}
+                {% if pickup.date is defined and pickup.date %}
+                    <p class="lv-pickup-info-date mb-1">{{ 'ldVectura.pickup.readyFrom'|trans({ '%date%': pickup.date|format_date('medium', locale=app.request.locale) })|sw_sanitize }}</p>
                 {% endif %}
             {% endblock %}
 

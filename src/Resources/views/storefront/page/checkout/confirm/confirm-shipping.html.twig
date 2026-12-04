@@ -6,7 +6,8 @@
     {# lvPickup gibt es nur, wenn im Warenkorb die Versandart „Abholung“ gewählt ist #}
     {% if page.extensions.lvPickup is defined %}
         {% sw_include '@LdVectura/storefront/component/ld-vectura/pickup-info.html.twig' with {
-            pickup: page.extensions.lvPickup
+            pickup: page.extensions.lvPickup,
+            hintShownIn: context.shippingMethod.translated.description
         } %}
     {% endif %}
 {% endblock %}

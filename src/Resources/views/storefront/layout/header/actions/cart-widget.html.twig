@@ -1,0 +1,26 @@
+{% sw_extends '@Storefront/storefront/layout/header/actions/cart-widget.html.twig' %}
+
+{# Zähler am Warenkorb-Symbol ohne Vectura-Verpackungszuschlag (lv-surcharge ist keine Ware; Testbericht 04.12.2026, F5) #}
+{% block layout_header_actions_cart_widget %}
+    {% set lvGoodsCount = page.cart.lineItems|length - page.cart.lineItems|filter(lvItem => lvItem.type == 'lv-surcharge')|length %}
+    <span class="header-cart-icon">
+        {% sw_icon 'bag' %}
+    </span>
+    {% if lvGoodsCount > 0 %}
+        <span class="badge bg-primary header-cart-badge">{{ lvGoodsCount }}</span>
+    {% endif %}
+    <span class="header-cart-total d-none d-sm-inline-block ms-sm-2">
+        {{ page.cart.price.positionPrice|currency }}
+    </span>
+
+    {# Live updates of the cart will be shown by the offcanvas #}
+    <span
+        class="visually-hidden"
+        id="cart-widget-aria-label"
+    >
+        {{ 'checkout.cartScreenReaderUpdate'|trans({
+                '%count%': lvGoodsCount,
+                '%total%': page.cart.price.positionPrice|currency,
+            })|sw_sanitize }}
+    </span>
+{% endblock %}

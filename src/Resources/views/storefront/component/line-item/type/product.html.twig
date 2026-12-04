@@ -1,0 +1,20 @@
+{% sw_extends '@Storefront/storefront/component/line-item/type/product.html.twig' %}
+
+{#
+ # Versandart „Abholung“: „Abholbereit ab …“ statt „Liefertermin“ (Testbericht 04.12.2026, F7).
+ # Termin = Fertigstellung der Position (payload.ldDeliveryDate von Mensura); bei Abholung kommt keine Laufzeit dazu.
+ # Abholung erkannt am Warenkorb (lvShipping.status = pickup) bzw. an der Bestellung (customFields.ld_vectura_pickup).
+ # Ohne Termin oder ohne Abholung bleibt die Anzeige, wie sie ist (parent: Mensura bzw. Shopware).
+ #}
+{% block component_line_item_type_product_delivery_date %}
+    {% set lvOrder = page.order ?? order ?? null %}
+    {% set lvIsPickup = (page.cart.extensions.lvShipping.status ?? null) == 'pickup'
+        or (lvOrder and (lvOrder.customFields.ld_vectura_pickup ?? null) and (lvOrder.deliveries.first.shippingMethod.technicalName ?? 'ld_vectura_pickup') == 'ld_vectura_pickup') %}
+    {% if lvIsPickup and (lineItem.payload.ldDeliveryDate ?? false) %}
+        <div class="line-item-delivery-date lv-line-pickup-date">
+            {{ 'ldVectura.pickup.readyFrom'|trans({ '%date%': lineItem.payload.ldDeliveryDate|format_date('short', locale=app.request.locale) })|sw_sanitize }}
+        </div>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

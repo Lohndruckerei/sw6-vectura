@@ -1,0 +1,12 @@
+{% sw_extends '@Storefront/storefront/page/checkout/summary.html.twig' %}
+
+{# Ansage für Screenreader: Positionen ohne Vectura-Verpackungszuschlag (Testbericht 04.12.2026, F5) #}
+{% block page_checkout_summary_live_update %}
+    {% set lvGoodsCount = summary.lineItems|length - summary.lineItems|filter(lvItem => lvItem.type == 'lv-surcharge')|length %}
+    <div class="cart-live-update visually-hidden" role="alert" aria-live="assertive">
+        {{ 'checkout.cartScreenReaderUpdate'|trans({
+            '%count%': lvGoodsCount,
+            '%total%': total|currency(isoCode),
+        })|sw_sanitize }}
+    </div>
+{% endblock %}
