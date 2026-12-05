@@ -18,9 +18,6 @@ const CARRIER_COLORS = { gls: 'c1', dpd: 'c2', dhl: 'c3', ups: 'c4' };
 /** Gründe für ein Storno von Hand (`reasonCode`, Vertrag Sendungen Abschnitt 3). */
 export const CANCEL_REASONS = ['manual', 'wrong_address', 'duplicate'];
 
-/** Positionsarten, die nicht versendet werden. */
-const NOT_SHIPPABLE = ['promotion', 'credit', 'discount'];
-
 /**
  * Sendungen an der Bestellung (Runde 18-2): Liste, Sendung von Hand anlegen, Storno.
  * Lesen mit `order:read`, Anlegen und Storno mit `order:update` (wie die Vectura-API).
@@ -75,8 +72,16 @@ export default {
             return Object.fromEntries(this.lineItems.map((item) => [item.id, item]));
         },
 
+        /**
+         * Versendbare Positionen: nur Ware (`good === true`), gleiche Regel wie die Positionszähler in Vectura und
+         * Pecunia. Zuschläge (z. B. lv-surcharge „Verpackung mit Kantenschutz“), Rabatte und Gutschriften nie.
+         */
+        shippableItems() {
+            return this.lineItems.filter((item) => item.good);
+        },
+
         open() {
-            return openQuantities(this.lineItems, this.shipments);
+            return openQuantities(this.shippableItems, this.shipments);
         },
 
         activeCount() {
@@ -143,9 +148,10 @@ export default {
             criteria.addSorting(Criteria.sort('position', 'ASC'));
             const items = await this.lineItemRepository.search(criteria, Shopware.Context.api);
             this.lineItems = [...items]
-                .filter((item) => !item.parentId && !NOT_SHIPPABLE.includes(item.type))
+                .filter((item) => !item.parentId)
                 .map((item) => ({
                     id: item.id,
+                    good: item.good === true,
                     label: item.label,
                     productNumber: item.payload?.productNumber ?? null,
                     quantity: item.quantity,
@@ -215,7 +221,7 @@ export default {
                 externalId: `manual:${Shopware.Utils.createId()}`,
                 trackingText: '',
                 notifyCustomer: true,
-                rows: this.lineItems.map((item) => {
+                rows: this.shippableItems.map((item) => {
                     const open = this.open[item.id] ?? item.quantity;
 
                     return {

@@ -386,8 +386,9 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
   - „Gemeldet von“ aus `actor.name`, „storniert von“ aus `cancelActor.name` (`forOrder`, Vertrag `contract/sendung-actor`
     bd763a4, sendungen.md §2, Kern auf `kern/sendung-actor`). Sind sie `null`, zeigt die Karte nur die Herkunft.
     `sourceKey` wird nicht angezeigt (ID ohne lesbaren Namen). Unbekannte `reasonCode` erscheinen als Schlüssel.
-  - Sendung von Hand: Dialog mit Positionen (Häkchen, Menge; Vorgabe = offene Menge aus Bestellmenge minus nicht
-    stornierte Sendungen), Sendungsnummern (eine je Zeile, auch Komma/Semikolon; leer = ohne Tracking), Häkchen
+  - Sendung von Hand: Dialog nur mit Ware (`good === true`, wie die Positionszähler in Vectura und Pecunia; Zuschläge
+    wie `lv-surcharge`, Rabatte, Gutschriften nie) und Positionen (Häkchen, Menge; Vorgabe = offene Menge aus
+    Bestellmenge minus nicht stornierte Sendungen), Sendungsnummern (eine je Zeile, auch Komma/Semikolon; leer = ohne Tracking), Häkchen
     „Kunden benachrichtigen“ (Vorgabe **an**, wird immer ausdrücklich gesendet). `externalId = manual:<uuid>` je
     geöffnetem Dialog, damit ein Doppelklick keine zweite Sendung erzeugt. Carrier wird aus der Nummer erkannt
     (kein Auswahlfeld). Warnungen (`quantity_exceeded`, `tracking_code_invalid`, `carrier_unknown`,
