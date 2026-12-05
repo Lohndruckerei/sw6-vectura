@@ -448,4 +448,28 @@ final class ShipmentServiceTest extends TestCase
         $manual = $service->registerExternal(['source' => 'manual', 'sourceKey' => 'quelle-x', 'trackingCodes' => []] + self::input('manual:g2'), Context::createDefaultContext());
         self::assertSame('default', $manual['groupKey']);
     }
+
+    public function testForOrderShowsSourceKeyAndActors(): void
+    {
+        $service = $this->service();
+        $context = Context::createDefaultContext();
+        $provider = new ShipmentStatusProvider($this->shipments, new MemoryRepository(CarrierCollection::class, CarrierEntity::class));
+
+        $first = $service->registerExternal(['sourceKey' => 'lieferant-a'] + self::input('ordo:a1'), $context);
+        $rows = $provider->forOrder(self::ORDER, $context);
+        self::assertSame('lieferant-a', $rows[0]['sourceKey']);
+        self::assertSame(['type' => 'integration', 'userId' => null, 'name' => 'Ordo'], $rows[0]['actor']);
+        self::assertNull($rows[0]['cancelActor']);
+
+        $service->cancel($first['shipmentId'], ['reasonCode' => 'wrong_address', 'actor' => ['type' => 'user', 'userId' => self::USER, 'name' => 'Anna Muster']], $context);
+        $rows = $provider->forOrder(self::ORDER, $context);
+        self::assertSame(['type' => 'user', 'userId' => self::USER, 'name' => 'Anna Muster'], $rows[0]['cancelActor']);
+
+        // ohne Angabe: sourceKey null; fehlende Auslöser null
+        $service->registerExternal(['trackingCodes' => []] + self::input('ordo:a2'), $context);
+        $rows = $provider->forOrder(self::ORDER, $context);
+        self::assertNull($rows[1]['sourceKey']);
+        self::assertNull(ShipmentStatusProvider::actor(null));
+        self::assertNull(ShipmentStatusProvider::actor([]));
+    }
 }

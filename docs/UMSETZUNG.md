@@ -173,6 +173,10 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     Ereignis.
   - `Service\ShipmentStatusProvider::forOrder` (öffentlich): je Sendung `key` (voller Ereignis-Schlüssel) und `status`
     (kurz), Positionen, Nummern, Tracking-Links, `occurredAt`.
+    Seit `kern/sendung-actor` (Runde 18-2, Vertrag §2 „Ergänzung 05.12.2026“, für die Sendungsliste im Admin) zusätzlich
+    `sourceKey` (string | null), `actor` und `cancelActor` (je `{ type, userId, name }` oder null,
+    `ShipmentStatusProvider::actor`). Aufrufer sind nur Plugins und die Admin-API (`ShipmentController`, Scope `api`,
+    `order:read`); Vectura hat keine Store-API-Route, die `forOrder` nutzt.
   - Ereignisse: `Event\ShipmentStatusEvent` (`getKey()`, `getPayload()` nach Vertrag, `Shipment\ShipmentPayload`) und je
     Schlüssel ein Flow-Ereignis `Event\ShipmentFlowEvent` mit Bestellung (Mail an den Kunden möglich, Werte
     `shipment`, `trackingCodes`, `trackingUrls`, `carrierKey`, `positions`; `shipped` nur mit Benachrichtigung).

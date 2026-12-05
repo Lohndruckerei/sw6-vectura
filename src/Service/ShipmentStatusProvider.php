@@ -10,6 +10,7 @@ use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentDefinition;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentEntity;
 use Lohndruckerei\Vectura\Event\ShipmentStatusEvent;
 use Lohndruckerei\Vectura\Service\Shipment\CarrierResolver;
+use Lohndruckerei\Vectura\Service\Shipment\ShipmentPayload;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
@@ -37,6 +38,8 @@ class ShipmentStatusProvider
      * Je Sendung `{ shipmentId, orderDeliveryId, groupKey, key, status, lineItems[], carrierKey, trackingCodes[],
      * trackingUrls[], occurredAt }`; `key` ist der letzte Status-Schlüssel (`ld_vectura.shipment.shipped` bzw.
      * `ld_vectura.shipment.cancelled`), `status` dasselbe kurz (`shipped` | `cancelled`), `occurredAt` sein Zeitpunkt.
+     * Ergänzung 05.12.2026 (Runde 18-2, Sendungsliste im Admin): `sourceKey`, `actor` und `cancelActor` (je
+     * `{ type, userId, name }` oder null). Nur für Plugins und die Admin-API (`order:read`), nie für die Store-API.
      *
      * @return list<array<string, mixed>>
      */
@@ -68,6 +71,9 @@ class ShipmentStatusProvider
                 'externalId' => $shipment->getExternalId(),
                 'reasonCode' => $shipment->getReasonCode(),
                 'reason' => $shipment->getReason(),
+                'sourceKey' => $shipment->getSourceKey(),
+                'actor' => self::actor($shipment->getActor()),
+                'cancelActor' => self::actor($shipment->getCancelActor()),
             ];
         }
 
@@ -117,5 +123,17 @@ class ShipmentStatusProvider
         }
 
         return $result;
+    }
+
+    /**
+     * Auslöser als `{ type, userId, name }`, null = nicht festgehalten.
+     *
+     * @param array<string, mixed>|null $actor
+     *
+     * @return array{type: string, userId: ?string, name: ?string}|null
+     */
+    public static function actor(?array $actor): ?array
+    {
+        return $actor === null || $actor === [] ? null : ShipmentPayload::actor($actor);
     }
 }
