@@ -1,8 +1,8 @@
 {% sw_extends '@Storefront/storefront/layout/header/actions/cart-widget.html.twig' %}
 
-{# Zähler am Warenkorb-Symbol ohne Vectura-Verpackungszuschlag (lv-surcharge ist keine Ware; Testbericht 04.12.2026, F5) #}
+{# Zähler am Warenkorb-Symbol: nur Ware (good == true), gleiche Regel wie LdPecunia (Testbericht 04.12.2026, F5) #}
 {% block layout_header_actions_cart_widget %}
-    {% set lvGoodsCount = page.cart.lineItems|length - page.cart.lineItems|filter(lvItem => lvItem.type == 'lv-surcharge')|length %}
+    {% set lvGoodsCount = page.cart.lineItems|filter(lvItem => lvItem.good)|length %}
     <span class="header-cart-icon">
         {% sw_icon 'bag' %}
     </span>

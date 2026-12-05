@@ -1,8 +1,8 @@
 {% sw_extends '@Storefront/storefront/component/checkout/offcanvas-cart-summary.html.twig' %}
 
-{# Ansage für Screenreader: Positionen ohne Vectura-Verpackungszuschlag (Testbericht 04.12.2026, F5) #}
+{# Ansage für Screenreader: nur Ware (good == true), gleiche Regel wie LdPecunia (Testbericht 04.12.2026, F5) #}
 {% block component_offcanvas_summary_cart_live_update %}
-    {% set lvGoodsCount = page.cart.lineItems|length - page.cart.lineItems|filter(lvItem => lvItem.type == 'lv-surcharge')|length %}
+    {% set lvGoodsCount = page.cart.lineItems|filter(lvItem => lvItem.good)|length %}
     <div class="cart-live-update visually-hidden"
          role="status"
          aria-live="polite"

@@ -279,8 +279,11 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
   Label, Einheit H87, ohne Artikelnummer). Geprüft an Testbestellungen 10336/10337 (Positionssumme + Versandkosten =
   Steuerbasis, `RoundingAmount` 0,00). Vorlage für weitere eigene Positionstypen (z. B. Zahlartzuschlag in Pecunia):
   Ereignis `zugferd-item-added.<Typ>`. Hinweis: Shopware markiert den Builder als experimentell (Ersatz in 6.9).
-- **Warenkorb-Anzeige** (Testbericht 04.12.2026, F5): Der Verpackungszuschlag (`lv-surcharge`, keine Ware) zählt nicht als
-  Position: eigene Zählung `lineItems|length - lineItems|filter(type == 'lv-surcharge')|length` in Warenkorb- und
+- **Warenkorb-Anzeige** (Testbericht 04.12.2026, F5): Nur Ware zählt als Position: eigene Zählung
+  `lineItems|filter(lvItem => lvItem.good)|length`. Verpackungszuschlag (`lv-surcharge`), Zahlartzuschlag von LdPecunia
+  (`lz-payment-surcharge`), Rabatte und Gutscheine haben `good = false` und zählen nicht; Produkte und Mensura-Positionen
+  (Typ `product`) zählen. Pecunia nutzt dieselbe Regel, damit das Ergebnis nicht davon abhängt, welches Plugin den Block
+  zuletzt überschreibt. Zählung in Warenkorb- und
   Kassen-Kopf (`page_checkout_cart_header`, `page_checkout_confirm_header`), Offcanvas
   (`component_offcanvas_cart_header_item_counter`), Warenkorb-Symbol (`layout_header_actions_cart_widget`, Theme ruft
   `parent()`) und den Screenreader-Ansagen (`page_checkout_summary_live_update`, `component_offcanvas_summary_cart_live_update`).
