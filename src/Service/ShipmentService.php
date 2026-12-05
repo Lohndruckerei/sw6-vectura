@@ -34,6 +34,12 @@ class ShipmentService
 {
     public const SOURCE_SUPPLIER = 'supplier';
     public const SOURCE_MANUAL = 'manual';
+    /** Interne Produktion, Opus „Versand fertig“ (Vertrag Abschnitt 6); Opus erkennt die Erweiterung an dieser Konstante */
+    public const SOURCE_INTERNAL = 'internal';
+
+    public const SOURCES = [self::SOURCE_SUPPLIER, self::SOURCE_MANUAL, self::SOURCE_INTERNAL];
+
+    public const GROUP_KEY_MAX_LENGTH = 64;
 
     /** Sendungsgruppe ohne Versandquelle (bis die Sendungsgruppen aus KONZEPT 9.1 gebaut sind) */
     public const DEFAULT_GROUP = 'default';
@@ -58,7 +64,9 @@ class ShipmentService
      * Wiederholung (Vertrag 5.3): stecken alle gemeldeten Nummern schon in einer nicht stornierten Sendung derselben
      * Bestellung, ebenso `created = false` mit Warnung `duplicate_tracking`, ohne Ereignis; fehlende Positionen bzw.
      * Mengen werden still an der vorhandenen Sendung nachgetragen.
-     * Kunde benachrichtigen (Vertrag 5.1): `notifyCustomer`, Vorgabe true bei `supplier`, false bei `manual`.
+     * Kunde benachrichtigen (Vertrag 5.1): `notifyCustomer`, Vorgabe true bei `supplier` und `internal`, false bei `manual`.
+     * `groupKey` (Vertrag 1 und 6): Sendungsgruppe des Aufrufers, 1–64 Zeichen, ohne Angabe `default`.
+     * Bei `internal` ist `actor` Pflicht (Mitarbeiter, der „Versand fertig“ auslöst).
      *
      * @param array<string, mixed> $input siehe Vertrag Abschnitt 1
      *
@@ -72,8 +80,12 @@ class ShipmentService
             throw ShipmentException::invalidInput('externalId fehlt.');
         }
         $source = $input['source'] ?? null;
-        if (!\in_array($source, [self::SOURCE_SUPPLIER, self::SOURCE_MANUAL], true)) {
-            throw ShipmentException::invalidInput('source muss „supplier“ oder „manual“ sein.');
+        if (!\in_array($source, self::SOURCES, true)) {
+            throw ShipmentException::invalidInput('source muss „supplier“, „manual“ oder „internal“ sein.');
+        }
+        $groupKey = self::groupKey($input['groupKey'] ?? null);
+        if ($source === self::SOURCE_INTERNAL && !\is_array($input['actor'] ?? null)) {
+            throw ShipmentException::invalidInput('actor ist bei source „internal“ Pflicht.');
         }
         $requested = self::requestedLineItems($input['lineItems'] ?? null);
         $notify = self::notifyCustomer($input['notifyCustomer'] ?? null, $source);
@@ -128,9 +140,9 @@ class ShipmentService
                 'orderId' => $order->getId(),
                 'orderVersionId' => $order->getVersionId(),
                 'orderDeliveryId' => $delivery->getId(),
-                'groupKey' => $sourceKey ?? self::DEFAULT_GROUP,
+                'groupKey' => $groupKey,
                 'sourceKey' => $sourceKey,
-                'origin' => $source === self::SOURCE_SUPPLIER ? ShipmentDefinition::ORIGIN_SUPPLIER : ShipmentDefinition::ORIGIN_MANUAL,
+                'origin' => self::originFor($source),
                 'externalId' => $externalId,
                 'status' => ShipmentDefinition::STATUS_SHIPPED,
                 'lineItems' => $plan['lineItems'],
@@ -259,7 +271,36 @@ class ShipmentService
     }
 
     /**
-     * Vorgabe nach Herkunft (Vertrag 5.1): Lieferant benachrichtigt, Eingabe von Hand nur mit Häkchen.
+     * `origin` der Sendung aus `source` (Vertrag 1 und 6); der Aufrufer gibt `origin` nicht mit.
+     */
+    public static function originFor(string $source): string
+    {
+        return match ($source) {
+            self::SOURCE_SUPPLIER => ShipmentDefinition::ORIGIN_SUPPLIER,
+            self::SOURCE_INTERNAL => ShipmentDefinition::ORIGIN_INTERNAL,
+            default => ShipmentDefinition::ORIGIN_MANUAL,
+        };
+    }
+
+    /**
+     * Sendungsgruppe (Vertrag 1): 1–64 Zeichen, sonst `invalid_input`; ohne Angabe (null) `default`.
+     */
+    public static function groupKey(mixed $value): string
+    {
+        if ($value === null) {
+            return self::DEFAULT_GROUP;
+        }
+        $key = \is_string($value) ? trim($value) : '';
+        if ($key === '' || mb_strlen($key) > self::GROUP_KEY_MAX_LENGTH) {
+            throw ShipmentException::invalidInput(\sprintf('groupKey muss 1 bis %d Zeichen lang sein.', self::GROUP_KEY_MAX_LENGTH));
+        }
+
+        return $key;
+    }
+
+    /**
+     * Vorgabe nach Herkunft (Vertrag 5.1): Lieferant und interne Produktion benachrichtigen, Eingabe von Hand nur mit
+     * Häkchen.
      */
     public static function notifyCustomer(mixed $value, string $source): bool
     {
@@ -273,7 +314,7 @@ class ShipmentService
             return $value === 1;
         }
 
-        return $source === self::SOURCE_SUPPLIER;
+        return $source !== self::SOURCE_MANUAL;
     }
 
     /**

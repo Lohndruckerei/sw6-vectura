@@ -149,7 +149,8 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
   (LieferLotse-Ordner).
 - **Sendungen, schlank** (gebaut auf `kern/sendungen`, Vertrag [contract/sendungen.md](contract/sendungen.md), schema 1):
   - Tabelle `ld_vectura_shipment`: Bestellung (Fremdschlüssel, löschen = Sendungen weg), Lieferung, `groupKey`
-    (vorerst `sourceKey` bzw. `default`, bis es Sendungsgruppen gibt), `sourceKey`, `origin`, `externalId` (eindeutig),
+    (vom Aufrufer, sonst `default`; seit `kern/sendung-intern`), `sourceKey`, `origin` (`label` | `supplier_message` |
+    `internal` | `manual`), `externalId` (eindeutig),
     Status `shipped` | `cancelled`, Positionen als JSON `[{ orderLineItemId, quantity }]`, `carrierKey`,
     `trackingCodes`, Zeitpunkte und Event-IDs je Status, Storno-Grund, Auslöser.
   - `Service\ShipmentService::registerExternal` (öffentlich): idempotent über `externalId`, `quantity = null` = offene
@@ -158,6 +159,18 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     (`TrackingMerger`). `cancel()` storniert und nimmt die Nummern wieder aus der Lieferung, soweit keine andere Sendung
     sie trägt. Schreiben im System-Scope (Rechte prüft der Aufrufer).
   - Lieferstatus der State Machine (`ship` / `ship_partially`) setzt Vectura **nicht**; den Stand führt Ordo.
+  - **Interne Produktion** (`kern/sendung-intern`, Vertrag sendungen.md Abschnitt 6, Opus „Versand fertig“, N6a):
+    `source = internal` (Konstante `ShipmentService::SOURCE_INTERNAL`, an der Opus die Erweiterung erkennt) →
+    `origin = internal` (`ShipmentService::originFor`), Vorgabe `notifyCustomer = true`, `actor` Pflicht (sonst
+    `invalid_input`). Unbekanntes `source` → `invalid_input` mit allen drei Werten. Neues Feld `groupKey`
+    (`ShipmentService::groupKey`: 1–64 Zeichen nach `trim`, sonst `invalid_input`; ohne Angabe `default`) für alle
+    Herkünfte; steht an der Sendung, in der Antwort, in `forOrder` und im Payload. **Änderung:** Vorher war `groupKey`
+    ohne Angabe der `sourceKey`; jetzt nach Vertrag `default`. Bestehende Sendungen behalten ihren Wert; gelesen hat
+    `groupKey` bisher niemand. Eine feste Liste von `origin` gibt es nur in `ShipmentDefinition::ORIGIN_*` (Feld ist
+    ein freier String, Admin-Anzeige und Snippets für `origin` gibt es noch nicht); beim Bau der Anzeige: `internal`
+    = „Interne Produktion“ / „In-house production“. Leere `trackingCodes`: Sendung ohne Tracking, Lieferung bleibt
+    unverändert, Mail ohne Nummernblock. Wiederholung über `externalId` (`opus:<groupId>`): `created = false`, kein
+    Ereignis.
   - `Service\ShipmentStatusProvider::forOrder` (öffentlich): je Sendung `key` (voller Ereignis-Schlüssel) und `status`
     (kurz), Positionen, Nummern, Tracking-Links, `occurredAt`.
   - Ereignisse: `Event\ShipmentStatusEvent` (`getKey()`, `getPayload()` nach Vertrag, `Shipment\ShipmentPayload`) und je
@@ -194,6 +207,28 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     Payload nur für aktive Flows (`FlowPayloadUpdater`), ein inaktiv ausgelieferter Flow hat daher keinen, und ein
     `UPDATE flow SET active = 1` stößt keinen Indexer an. Wer doch per SQL schaltet, führt danach
     `docker/sw "bin/console dal:refresh:index --only=flow.indexer && bin/console cache:clear"` aus.
+- **Mail „Abholbereit“** (`kern/sendung-intern`, KONZEPT §9 Punkt 14, Freigabe Runde 18-1 vom 05.12.2026):
+  - Opus löst bei Abholbestellungen statt „Versand fertig“ je Sendungsgruppe einmal `opus.shipment.pickup_ready` aus
+    (Opus-Vertrag 0.12; Daten `order` und `opus`, Positionen in `opus.shipmentGroup.lineItemIds`).
+  - **Entscheidung: kein Flow auf den fremden Namen, sondern Subscriber.** Geprüft (Shopware 6.7): Ein Flow mit
+    `event_name = opus.shipment.pickup_ready` macht ohne Opus im Backend keinen Fehler (`FlowLoader` gruppiert nur nach
+    Namen, das Ereignis kommt nie). Im Flow Builder fehlt dann aber der Auslöser (`triggerEvent` undefiniert): Aktionen
+    erscheinen gesperrt, und das Bearbeiten der Aktion „E-Mail versenden“ bricht ab (`sw-flow-mail-send-modal` liest
+    `triggerEvent.aware`). Ein Flow nur bei installiertem Opus fehlte, wenn Opus nach Vectura kommt. Deshalb:
+    `Service\Pickup\PickupReadySubscriber` hört **nur über den Namen** auf `opus.shipment.pickup_ready` (keine
+    Opus-Klassen; liest `getOrderId()`, `getContext()`, `getValues()['opus']['shipmentGroup']`) und löst bei
+    Bestellungen mit `order.customFields.ld_vectura_pickup` (schema 1) das eigene Flow-Ereignis
+    `ld_vectura.pickup.ready` aus (`Event\PickupReadyFlowEvent`, wie `ShipmentFlowEvent`: Bestellung, Sprache der
+    Bestellung, Mail an den Kunden). Ohne Opus hört er nichts; Fehler werden protokolliert und brechen Opus' Aktion nicht
+    ab. Das Ereignis ist kein Vertragsbestandteil (nur Flow Builder/Mail).
+  - Werte für die Vorlage: `positions` (Positionen der Gruppe mit Bestellmenge; ohne bzw. ohne passende IDs alle
+    Warenpositionen `good == true`; `PickupReadyFlowEvent::positionsFor`), `pickup` (address, hint, date),
+    `groupKey`, `groupLabel`, `source` (`opus`).
+  - `Migration1796947200PickupReadyMail`: Mail-Template-Typ `ld_vectura_pickup_ready` mit Vorlage „Ihre Bestellung ist
+    abholbereit“ (de/en, `Mail\PickupReadyMailContent`; Abholadresse und Hinweis aus
+    `order.customFields.ld_vectura_pickup`, ohne Adresse „teilen wir Ihnen gesondert mit“) und Flow „Vectura: Mail
+    „Abholbereit““ auf `ld_vectura.pickup.ready`, **inaktiv** ausgeliefert wie die Versandmail (sendungen.md 5.4);
+    im Testshop einschalten (Admin oder `PATCH /api/flow/{id}`, nicht per SQL, siehe oben).
 - **Abholung** (gebaut auf `kern/abholung`, KONZEPT 9 Punkt 14):
   - Versandart „Abholung“ (`ld_vectura_pickup`, 0 €, alle Storefront-Kanäle) mit der Regel „Vectura: Abholung möglich“
     als Verfügbarkeit. Bedingung `ldVecturaPickupAllowed` (Rule Builder, Gruppe Warenkorb) liest die Cart-Extension
@@ -279,6 +314,12 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
   Label, Einheit H87, ohne Artikelnummer). Geprüft an Testbestellungen 10336/10337 (Positionssumme + Versandkosten =
   Steuerbasis, `RoundingAmount` 0,00). Vorlage für weitere eigene Positionstypen (z. B. Zahlartzuschlag in Pecunia):
   Ereignis `zugferd-item-added.<Typ>`. Hinweis: Shopware markiert den Builder als experimentell (Ersatz in 6.9).
+  - **Gemischte Steuersätze** (`kern/sendung-intern`, Befund LdPecunia 05.12.2026): `withProductLineItem` liest nur den
+    ersten Steuersatz. Hat der Zuschlag mehrere (Waren zu 19 % und 7 %), fehlte der Rest in den Positionen und landete
+    als `RoundingAmount`. Jetzt `ZugferdSurchargeSubscriber::splitByTaxRate` wie Pecunia (Commit b546614): je
+    Steuersatz eine Position mit dem Anteil (LineID `<Position>-1`, `-2`), auf Cent gerundet, Rundungsrest auf dem
+    letzten Anteil; mit einem Steuersatz unverändert eine Position. Tests mit echter XRechnung-XML (Positionen je Satz =
+    Steuerbasis, kein `RoundingAmount`, Gegenprobe mit alter Übernahme).
 - **Warenkorb-Anzeige** (Testbericht 04.12.2026, F5): Nur Ware zählt als Position: eigene Zählung
   `lineItems|filter(lvItem => lvItem.good)|length`. Verpackungszuschlag (`lv-surcharge`), Zahlartzuschlag von LdPecunia
   (`lz-payment-surcharge`), Rabatte und Gutscheine haben `good = false` und zählen nicht; Produkte und Mensura-Positionen

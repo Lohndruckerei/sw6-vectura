@@ -34,6 +34,8 @@ class ShipmentDefinition extends EntityDefinition
     public const ORIGIN_LABEL = 'label';
     public const ORIGIN_SUPPLIER = 'supplier_message';
     public const ORIGIN_MANUAL = 'manual';
+    /** interne Produktion (Opus „Versand fertig“, Vertrag sendungen.md Abschnitt 6) */
+    public const ORIGIN_INTERNAL = 'internal';
 
     public function getEntityName(): string
     {

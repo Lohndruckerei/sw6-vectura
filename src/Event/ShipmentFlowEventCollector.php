@@ -9,7 +9,7 @@ use Shopware\Core\Framework\Event\BusinessEventCollectorEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
- * Meldet die Sendungs-Schlüssel als Auslöser im Flow Builder an.
+ * Meldet die Sendungs-Schlüssel und `ld_vectura.pickup.ready` (Mail „Abholbereit“) als Auslöser im Flow Builder an.
  */
 final class ShipmentFlowEventCollector implements EventSubscriberInterface
 {
@@ -29,6 +29,10 @@ final class ShipmentFlowEventCollector implements EventSubscriberInterface
             if ($definition !== null) {
                 $event->getCollection()->set($key, $definition);
             }
+        }
+        $definition = $this->collector->define(PickupReadyFlowEvent::class, PickupReadyFlowEvent::NAME);
+        if ($definition !== null) {
+            $event->getCollection()->set(PickupReadyFlowEvent::NAME, $definition);
         }
     }
 }

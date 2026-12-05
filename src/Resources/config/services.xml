@@ -123,6 +123,11 @@
         <service id="Lohndruckerei\Vectura\Event\ShipmentFlowEventCollector">
             <argument type="service" id="Shopware\Core\Framework\Event\BusinessEventCollector"/>
         </service>
+        <service id="Lohndruckerei\Vectura\Service\Pickup\PickupReadySubscriber">
+            <argument type="service" id="order.repository"/>
+            <argument type="service" id="event_dispatcher"/>
+            <argument type="service" id="logger"/>
+        </service>
         <service id="Lohndruckerei\Vectura\Controller\ShipmentController" public="true">
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentService"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentStatusProvider"/>

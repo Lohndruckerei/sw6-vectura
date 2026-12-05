@@ -315,4 +315,137 @@ final class ShipmentServiceTest extends TestCase
             self::assertSame('line_item_not_found', $e->getErrorCode());
         }
     }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function internal(string $externalId = 'opus:0190a0b0c0d0e0f000000000000000aa'): array
+    {
+        return [
+            'orderId' => self::ORDER,
+            'lineItems' => [['orderLineItemId' => self::ITEM, 'quantity' => 2]],
+            'trackingCodes' => [],
+            'source' => ShipmentService::SOURCE_INTERNAL,
+            'groupKey' => 'g:2026-12-08:adresse-1',
+            'externalId' => $externalId,
+            'notifyCustomer' => true,
+            'actor' => ['type' => 'user', 'userId' => self::USER, 'name' => 'Max Versand'],
+        ];
+    }
+
+    public function testInternalWithoutCodesCreatesShipmentAndMail(): void
+    {
+        $service = $this->service();
+        $result = $service->registerExternal(self::internal(), Context::createDefaultContext());
+
+        self::assertSame('internal', ShipmentService::SOURCE_INTERNAL);
+        self::assertTrue($result['created']);
+        self::assertSame('g:2026-12-08:adresse-1', $result['groupKey']);
+        self::assertSame([], $result['trackingCodes']);
+        self::assertSame([], $result['trackingUrls']);
+        // ohne Nummern bleibt die Lieferung unverändert
+        self::assertSame(0, \count($this->deliveries->writes));
+
+        $shipment = $this->shipments->entities[$result['shipmentId']];
+        self::assertSame('internal', $shipment->getOrigin());
+        self::assertSame('g:2026-12-08:adresse-1', $shipment->getGroupKey());
+
+        // PHP-Ereignis und Flow-Ereignis (Mail), genau einmal
+        self::assertSame(2, \count($this->dispatcher->events));
+        $payload = $this->dispatcher->events[0]->getPayload();
+        self::assertSame('internal', $payload['origin']);
+        self::assertSame('g:2026-12-08:adresse-1', $payload['groupKey']);
+        self::assertSame('opus:0190a0b0c0d0e0f000000000000000aa', $payload['externalId']);
+        self::assertSame('user', $payload['actorType']);
+        self::assertSame(self::USER, $payload['actorUserId']);
+        self::assertSame([], $payload['trackingCodes']);
+        self::assertTrue($payload['notifyCustomer']);
+        self::assertTrue($this->dispatcher->events[1] instanceof ShipmentFlowEvent);
+
+        // forOrder zeigt die Gruppe
+        $provider = new ShipmentStatusProvider($this->shipments, new MemoryRepository(CarrierCollection::class, CarrierEntity::class));
+        $rows = $provider->forOrder(self::ORDER, Context::createDefaultContext());
+        self::assertSame('g:2026-12-08:adresse-1', $rows[0]['groupKey']);
+    }
+
+    public function testInternalRepeatSameExternalIdWithoutEvent(): void
+    {
+        $service = $this->service();
+        $context = Context::createDefaultContext();
+
+        $first = $service->registerExternal(self::internal(), $context);
+        $second = $service->registerExternal(self::internal(), $context);
+
+        self::assertFalse($second['created']);
+        self::assertSame($first['shipmentId'], $second['shipmentId']);
+        self::assertSame('g:2026-12-08:adresse-1', $second['groupKey']);
+        self::assertSame(1, \count($this->shipments->entities));
+        self::assertSame(2, \count($this->dispatcher->events));
+    }
+
+    public function testInternalNotifyDefaultsToTrue(): void
+    {
+        self::assertTrue(ShipmentService::notifyCustomer(null, 'internal'));
+        self::assertFalse(ShipmentService::notifyCustomer(false, 'internal'));
+
+        $service = $this->service();
+        $input = self::internal();
+        unset($input['notifyCustomer']);
+        $service->registerExternal($input, Context::createDefaultContext());
+        self::assertSame(2, \count($this->dispatcher->events));
+
+        $service = $this->service();
+        $service->registerExternal(['notifyCustomer' => false] + self::internal(), Context::createDefaultContext());
+        self::assertSame(1, \count($this->dispatcher->events));
+    }
+
+    public function testInternalRequiresActor(): void
+    {
+        $service = $this->service();
+        $input = self::internal();
+        unset($input['actor']);
+
+        try {
+            $service->registerExternal($input, Context::createDefaultContext());
+            self::assertTrue(false, 'Exception erwartet');
+        } catch (ShipmentException $e) {
+            self::assertSame('invalid_input', $e->getErrorCode());
+        }
+        self::assertSame(0, \count($this->shipments->entities));
+    }
+
+    public function testUnknownSourceNamesAllThree(): void
+    {
+        $service = $this->service();
+
+        try {
+            $service->registerExternal(['source' => 'label'] + self::input(), Context::createDefaultContext());
+            self::assertTrue(false, 'Exception erwartet');
+        } catch (ShipmentException $e) {
+            self::assertSame('invalid_input', $e->getErrorCode());
+            self::assertTrue(str_contains($e->getMessage(), 'supplier') && str_contains($e->getMessage(), 'manual') && str_contains($e->getMessage(), 'internal'));
+        }
+    }
+
+    public function testGroupKeyRules(): void
+    {
+        self::assertSame('default', ShipmentService::groupKey(null));
+        self::assertSame('a', ShipmentService::groupKey(' a '));
+        self::assertSame(str_repeat('x', 64), ShipmentService::groupKey(str_repeat('x', 64)));
+        foreach (['', '   ', str_repeat('x', 65), 42] as $invalid) {
+            try {
+                ShipmentService::groupKey($invalid);
+                self::assertTrue(false, 'Exception erwartet');
+            } catch (ShipmentException $e) {
+                self::assertSame('invalid_input', $e->getErrorCode());
+            }
+        }
+
+        // auch für supplier und manual; ohne Angabe default (nicht sourceKey)
+        $service = $this->service();
+        $withGroup = $service->registerExternal(['groupKey' => 'lieferant-a'] + self::input('ordo:g1'), Context::createDefaultContext());
+        self::assertSame('lieferant-a', $withGroup['groupKey']);
+        $manual = $service->registerExternal(['source' => 'manual', 'sourceKey' => 'quelle-x', 'trackingCodes' => []] + self::input('manual:g2'), Context::createDefaultContext());
+        self::assertSame('default', $manual['groupKey']);
+    }
 }
