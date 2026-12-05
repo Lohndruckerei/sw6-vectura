@@ -1,6 +1,6 @@
 # Vertrag Sendungen: Dienste und Ereignisse (Vectura ↔ Ordo, Opus, Partnerportal)
 
-**Stand 04.12.2026, schema 1, von Ordo gegengelesen, umgesetzt in v0.5.0. Ergänzung Runde 9 (04.12.2026, KONZEPT §9 Punkt 14): Kundenbenachrichtigung, Positionen in der Mail, Wiederholungen (Abschnitt 5). Entwurf, Prüfung Ordo.**
+**Stand 04.12.2026, schema 1, von Ordo gegengelesen, umgesetzt in v0.5.0. Ergänzung Runde 9 (04.12.2026, KONZEPT §9 Punkt 14): Kundenbenachrichtigung, Positionen in der Mail, Wiederholungen (Abschnitt 5). Ergänzung 05.12.2026 (Opus 0.12, N6a Sammelversand): Herkunft `internal` und `groupKey` (Abschnitt 6).**
 Admin-API für Eingabe und Storno von Hand: `POST /api/_action/ld-vectura/order/{orderId}/shipments` (optional `externalId`, `notifyCustomer`), `POST /api/_action/ld-vectura/shipment/{id}/cancel`.
 
 Grundlage:
@@ -24,7 +24,8 @@ public function registerExternal(array $input, Context $context): array
 | `lineItems` | `[{ orderLineItemId: string, quantity: int \| null }]` | ja, ≥ 1 | Versandte Positionen. Teilmengen sind erlaubt. `quantity = null` heißt: die ganze noch offene Menge (Lieferanten nennen oft keine Mengen). |
 | `carrierKey` | string \| null | nein | Vectura-Carrier-Schlüssel (`dhl`, `dpd`, `gls`, `ups` …). Unbekannt oder null: Vectura ermittelt ihn aus der Sendungsnummer. Gelingt das nicht, bleibt er leer. |
 | `trackingCodes` | string[] | ja, darf leer sein | Sendungsnummern, wie gemeldet. Leer, z. B. bei Spedition oder Abholung: Die Sendung entsteht ohne Tracking, `shipped` wird trotzdem ausgelöst. |
-| `source` | `supplier` \| `manual` | ja | Herkunft. `supplier` führt zu `origin = supplier_message`. |
+| `source` | `supplier` \| `manual` \| `internal` | ja | Herkunft. `supplier` führt zu `origin = supplier_message`, `internal` (interne Produktion, Opus „Versand fertig“) zu `origin = internal` (Abschnitt 6). |
+| `groupKey` | string \| null | nein | Sendungsgruppe des Aufrufers, z. B. der `groupKey` der Opus-Gruppe (1–64 Zeichen). Ohne Angabe `default`. Steht an der Sendung, in der Antwort, in `forOrder` und im Ereignis. |
 | `sourceKey` | string \| null | nein | Versandquelle bzw. Lieferant, z. B. die LieferLotse-Lieferanten-ID ohne Fremdschlüssel |
 | `externalId` | string | ja | **Idempotenz-Schlüssel**, z. B. `ordo:<supplierReplyId>`, bei mehreren Sendungen aus einer Antwort `ordo:<supplierReplyId>:<n>`. Derselbe Schlüssel liefert dieselbe Sendung, ohne neues Ereignis. |
 | `occurredAt` | string (ISO 8601) \| null | nein | Zeitpunkt der Meldung; ohne Angabe gilt die aktuelle Zeit |
@@ -76,7 +77,7 @@ Der genaue Status von den Versanddienstleistern muss nicht einfließen.“):
 
 | Schlüssel | Bedeutung | Auslöser (`origin`) |
 |---|---|---|
-| `ld_vectura.shipment.shipped` | Versendet, mit Sendungsnummer (auch ohne, z. B. Spedition) | `label` (Paketschein über Opus), `supplier_message` (über Ordo, `registerExternal`), `manual` |
+| `ld_vectura.shipment.shipped` | Versendet, mit Sendungsnummer (auch ohne, z. B. Spedition) | `label` (Paketschein über Opus), `supplier_message` (über Ordo, `registerExternal`), `internal` (Opus „Versand fertig“, `registerExternal`), `manual` |
 | `ld_vectura.shipment.cancelled` | Sendung storniert | `label` (`cancelLabel`), `manual` |
 
 Ausblick, nicht in schema 1: `packed` (Verpackt, intern), `in_transit`, `delivered`, `exception` (Carrier-Status).
@@ -135,6 +136,7 @@ Die Mail „Ihre Sendung ist unterwegs“ hängt am Flow-Ereignis `ld_vectura.sh
 |---|---|---|
 | `supplier_message` (Ordo, `registerExternal` mit `source = supplier`) | `true` (wie bisher) | ja, über `notifyCustomer` |
 | `label` (Paketschein über Opus, noch nicht gebaut) | `true` (wie bisher geplant) | – |
+| `internal` (Opus „Versand fertig“, `registerExternal` mit `source = internal`) | `true` | ja: Opus reicht sein Häkchen „Kunden benachrichtigen“ immer ausdrücklich durch |
 | `manual` (Admin-API, `registerExternal` mit `source = manual`) | `false` | ja: Häkchen „Kunden benachrichtigen“, Feld `notifyCustomer` |
 
 Admin-API: `POST /api/_action/ld-vectura/order/{orderId}/shipments` nimmt `notifyCustomer` (bool, Vorgabe `false`).
@@ -189,3 +191,44 @@ Sendung und keine Mail.“ und bei `addedLineItems` „… Positionen ergänzt.�
 
 Der Flow „Vectura: Versandmail …“ wird weiter **ausgeschaltet** ausgeliefert und im Live-Shop von Hand eingeschaltet.
 Im Testshop LD-DEV ist er eingeschaltet.
+
+## 6. Interne Produktion: Meldung „Versand fertig“ von Opus (05.12.2026, Opus-Vertrag 0.12, N6a)
+
+Abgestimmt mit Opus Kern (Opus `docs/contract/README.md` Abschnitt 0.12, „Meldung an Vectura“, Opus main 287ad52).
+Opus sammelt die internen Positionen einer Bestellung mit gleichem Termin und gleicher Lieferadresse an der Station
+„Versand“ und meldet je Gruppe **einmal** „Versand fertig“. Opus ruft dafür `registerExternal` als PHP-Dienst
+(`container->has()`), nicht die HTTP-Route.
+
+**Erkennung:** Die Erweiterung ist vorhanden, wenn die öffentliche Konstante
+`Lohndruckerei\Vectura\Service\ShipmentService::SOURCE_INTERNAL` (= `'internal'`) existiert. Opus prüft sie zusätzlich
+zu `has()`; fehlt sie (ältere Vectura-Version), meldet Opus nichts an Vectura und arbeitet wie ohne Vectura.
+`origin` gibt der Aufrufer nicht mit, Vectura leitet ihn aus `source` ab.
+
+| Feld | Wert von Opus |
+|---|---|
+| `source` | `internal` → `origin = internal` |
+| `externalId` | `opus:<groupId>`, wird nie neu vergeben; „trotzdem freigeben“ ergibt eine neue Gruppe mit neuer ID |
+| `groupKey` | `groupKey` der Opus-Gruppe |
+| `lineItems` | alle nicht stornierten Jobs der Gruppe, `quantity` immer ausdrücklich (Menge des Jobs) |
+| `trackingCodes` | von Hand eingetragene Nummern, **auch leer** (z. B. Spedition, Bote) |
+| `notifyCustomer` | Häkchen „Kunden benachrichtigen“, Vorgabe an |
+| `actor` | `{ type: "user", userId, name }` des Mitarbeiters, der „Versand fertig“ auslöst (Pflicht) |
+| `occurredAt` | Zeitpunkt von „Versand fertig“ |
+
+Regeln:
+- Vectura legt **eine** Sendung an (auch mit mehreren Nummern), löst `ShipmentStatusEvent` `shipped` aus und mit
+  `notifyCustomer` das Flow-Ereignis, also **eine** Mail. Ordo setzt daraus „Versendet“ wie bei allen Sendungen.
+- **Ohne Nummern** entsteht die Sendung ohne Tracking. Die Mail „Ihre Sendung ist unterwegs“ nennt dann nur die
+  Positionen; der Block mit Sendungsnummern entfällt (Vorlage unverändert). `trackingCodes`/`trackingUrls` sind leer.
+- **Wiederholung:** Derselbe `externalId` liefert dieselbe Sendung mit `created = false`, ohne Ereignis und ohne Mail.
+  Ohne Nummern greift die Nummernprüfung aus 5.3 nicht, dann schützt nur der `externalId`. Opus speichert
+  `shipmentId` auch bei `created = false`.
+- **Ablehnung:** wie in Abschnitt 1 über `ShipmentException` (`getErrorCode()`); Opus fängt `\RuntimeException` und
+  liest den Code über `method_exists($e, 'getErrorCode')`. Warnungen (`warnings[]`) sind kein Fehler.
+- **Abholung:** Bei Bestellungen mit `order.customFields.ld_vectura_pickup` ruft Opus `registerExternal` **nicht**;
+  Opus löst stattdessen `opus.shipment.pickup_ready` aus. Eine Mail „Abholbereit“ von Vectura darauf ist geplant
+  (KONZEPT §9 Punkt 14), nicht Teil dieser Ergänzung.
+- Das Payload-Feld `externalId` trägt das Präfix `opus:`; Ordo behandelt die Sendung wie jede fremde Meldung.
+
+**Paketschein (N6b, später):** `registerExternal` bekommt dann `labelReference`; eine beim Label vorbereitete Sendung
+(`prepared`, ohne Ereignis, Nummern noch nicht in `order_delivery`) wird damit versendet. Nicht Teil von schema 1.
