@@ -1,4 +1,4 @@
-import{f as c,g as n,s as u}from"./ld-vectura-D-R9d8WQ.js";import{d as o}from"./detail-page-D2STNz4O.js";const{Criteria:s}=Shopware.Data,p={template:`
+import{f as c,g as n,s as u}from"./ld-vectura-D_UOIj9P.js";import{d as o}from"./detail-page-D2STNz4O.js";const{Criteria:s}=Shopware.Data,p={template:`
 <lv-detail-page
     icon="regular-warehouse"
     :title="pageTitle"
