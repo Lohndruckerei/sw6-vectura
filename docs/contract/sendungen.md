@@ -199,6 +199,11 @@ Opus sammelt die internen Positionen einer Bestellung mit gleichem Termin und gl
 „Versand“ und meldet je Gruppe **einmal** „Versand fertig“. Opus ruft dafür `registerExternal` als PHP-Dienst
 (`container->has()`), nicht die HTTP-Route.
 
+**Erkennung:** Die Erweiterung ist vorhanden, wenn die öffentliche Konstante
+`Lohndruckerei\Vectura\Service\ShipmentService::SOURCE_INTERNAL` (= `'internal'`) existiert. Opus prüft sie zusätzlich
+zu `has()`; fehlt sie (ältere Vectura-Version), meldet Opus nichts an Vectura und arbeitet wie ohne Vectura.
+`origin` gibt der Aufrufer nicht mit, Vectura leitet ihn aus `source` ab.
+
 | Feld | Wert von Opus |
 |---|---|
 | `source` | `internal` → `origin = internal` |
