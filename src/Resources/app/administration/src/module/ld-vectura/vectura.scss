@@ -81,11 +81,59 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
     color: var(--lv-warn);
 }
 
-.lv-overview__next {
+// Kopfkarte der Übersicht (DESIGN 7.5) mit Seitenrand wie die Karten darunter
+.lv-content > .lv-header {
+    margin: 24px 24px 0;
+}
+
+.lv-header__stat {
+    cursor: help;
+}
+
+a.lv-header__stat {
+    cursor: pointer;
+    text-decoration: none;
+
+    &:hover b,
+    &:focus-visible b {
+        color: var(--lv-brand-ink);
+    }
+}
+
+// Ausbaustand: vorhanden | geplant
+.lv-roadmap {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px 24px;
+}
+
+.lv-roadmap__heading {
+    margin: 0 0 8px;
+    color: var(--color-text-tertiary-default, #8a97a6);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.lv-roadmap__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     margin: 0;
-    padding-left: 18px;
-    color: $lv-text2;
-    line-height: 1.8;
+    padding: 0;
+    list-style: none;
+}
+
+.lv-roadmap__item {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    color: $lv-text;
+
+    .lv-status {
+        flex: none;
+    }
 }
 
 // ---------- Listen ----------

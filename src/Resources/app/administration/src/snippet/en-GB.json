@@ -62,14 +62,46 @@
             },
             "entries": "1 entry | {count} entries",
             "attention": "{count} incomplete",
-            "nextTitle": "Next stages",
-            "next": {
-                "neutral": "Neutral shipping: default sender, neutral delivery note with commission and reference, parcel labels",
-                "grouping": "Grouping by shipping source, delivery date and multi-source surcharge",
-                "cost": "Purchase rules, order snapshot, coverage and simulator",
-                "shipments": "Shipments from Comdatek XML, tracking in the Shopware delivery, shipping notice via Flow",
-                "mailbox": "Shipping emails from GLS, UPS, DHL and DPD with review list",
-                "logistics": "Logistics allowance per material group"
+            "header": {
+                "title": "Shipping at a glance",
+                "subline": "Tariffs, shipping sources, shipments and pickups at a glance",
+                "complete": "Setup complete",
+                "incomplete": "1 entry incomplete | {count} entries incomplete"
+            },
+            "kpi": {
+                "tariffs": "Tariffs active (of {total})",
+                "tariffsHelp": "Active customer tariffs the cart can calculate, e.g. \"Germany · Standard\". Click to open the customer tariffs.",
+                "sources": "Shipping sources active (of {total})",
+                "sourcesHelp": "Active places goods are shipped from, e.g. \"In-house production\" or a supplier. Click to open the shipping sources.",
+                "shipments": "Shipments (7 days)",
+                "shipmentsHelp": "Shipments sent in the last 7 days, excluding cancellations, e.g. a GLS parcel reported by Ordo.",
+                "openDeliveries": "Deliveries open",
+                "openDeliveriesHelp": "Shopware deliveries in status \"Open\" on running orders, excluding pickups – i.e. not shipped yet. Click to open the orders.",
+                "openPickups": "Pickups open",
+                "openPickupsHelp": "Orders with shipping method \"Pickup\" whose delivery is still \"Open\", e.g. goods are ready or still in production. Click to open the orders.",
+                "coverage": "Logistics coverage (3 months)",
+                "coverageHelp": "Logistics revenue divided by supplier shipping costs of the last 3 months, e.g. 125 % = 25 % margin. Orange below the target corridor. Only with the \"Purchase costs\" permission."
+            },
+            "roadmap": {
+                "title": "Development status",
+                "text": "What Vectura can do today and what comes next.",
+                "doneTitle": "Available",
+                "plannedTitle": "Planned",
+                "done": "Available",
+                "planned": "Planned",
+                "items": {
+                    "tariffs": "Customer tariffs with format tiers, weight tier, oversize and island surcharge in the cart",
+                    "shipments": "Shipments with tracking numbers in the Shopware delivery, reported by Ordo or by hand",
+                    "shippingMail": "Shipping notice via Flow per shipment, with line items and in the language of the order",
+                    "pickup": "Shipping method \"Pickup\" with pickup address in checkout and order confirmation",
+                    "logistics": "Logistics allowance: record supplier shipping costs and give suggestions per material group to Mensura",
+                    "schedule": "Delivery countdown and delivery date in the shop, grouping by shipping source",
+                    "cost": "Purchase rules from supplier invoices, order snapshot, coverage per order and simulator",
+                    "neutral": "Neutral shipping: default sender, neutral delivery note with commission and reference",
+                    "labels": "Parcel labels via carrier API (GLS, UPS, DPD) with the sender",
+                    "mailbox": "Tracking numbers from GLS, UPS, DHL and DPD shipping emails with review list",
+                    "pickupReady": "\"Ready for pickup\" email as soon as production reports completion"
+                }
             }
         },
         "tariff": {
