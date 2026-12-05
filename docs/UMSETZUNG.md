@@ -207,7 +207,9 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     gilt der Hinweis `ldVectura.cart.pickupHint` („Abholung nach Fertigstellung, wir melden uns.“).
   - Abholung an der Bestellung (`kern/abholung-bestellung`): `Pickup\PickupSnapshotSubscriber` hält beim
     `CartConvertedEvent` `order.customFields.ld_vectura_pickup` fest (nur Versandart Abholung, Form `Pickup\PickupSnapshot`,
-    schema 1) und legt die Page-Extension `lvPickup` auf „Bestellung abschließen“ und „Vielen Dank“ an. Vertrag:
+    schema 1) und legt die Page-Extension `lvPickup` auf „Bestellung abschließen“ und „Vielen Dank“ an. `date` =
+    spätestes `payload.ldDeliveryDate` der Warenpositionen (`PickupSnapshot::latestDeliveryDate`, ungültige Werte und
+    der Zuschlag zählen nicht), null ohne Termin (`contract/abholung-datum`, Testbericht F7). Vertrag:
     contract/README.md, Abschnitt Abholung. Getestet in `PickupSnapshotTest`.
   - Anzeige in der Storefront (`frontend/abholadresse`): `component/ld-vectura/pickup-info.html.twig` (Titel
     „Abholadresse“, Adresse mit `|e|nl2br`, sonst Text `ldVectura.pickup.addressMissing`, darunter `hint` bzw.
@@ -234,22 +236,49 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     {% set lvPickup = order.customFields.ld_vectura_pickup|default(null) %}
     {% set lvPickupMethod = order.deliveries.first.shippingMethod.technicalName|default('ld_vectura_pickup') %}
     {% if lvPickup and lvPickup.schema|default(0) == 1 and lvPickupMethod == 'ld_vectura_pickup' %}
+    {% set lvPickupHintShown = lvPickup.hint|default(null) and lvPickup.hint in (order.deliveries.first.shippingMethod.translated.description|default('')|striptags) %}
                 <strong>Abholadresse:</strong><br>
                 {% if lvPickup.address|default(null) %}{{ lvPickup.address|nl2br }}<br>
     {% else %}Die Abholadresse teilen wir Ihnen mit, sobald Ihre Bestellung fertig ist.<br>
     {% endif %}
-                {% if lvPickup.hint|default(null) %}{{ lvPickup.hint }}<br>
+                {% if lvPickup.date|default(null) %}Abholbereit ab {{ lvPickup.date|format_date('medium', locale='de-DE') }}<br>
+    {% endif %}
+                {% if lvPickup.hint|default(null) and not lvPickupHintShown %}{{ lvPickup.hint }}<br>
     {% endif %}
                 <br>
     {% endif %}
     {# ld-vectura-pickup:end #}
     ```
 
-    Text-Fassung: dieselben ersten drei und letzten zwei Zeilen, dazwischen
-    `Abholadresse:`, `{% if lvPickup.address|default(null) %}{{ lvPickup.address }}` + Zeilenumbruch +
-    `{% else %}…{% endif %}` und `{% if lvPickup.hint|default(null) %}{{ lvPickup.hint }}` + Zeilenumbruch + `{% endif %}`
-    (genaue Form: `PickupMailBlock::plain()`). Englisch: „Pickup address“ / „We will send you the pickup address as soon as
-    your order is ready.“
+    Text-Fassung: genaue Form `PickupMailBlock::plain()` (gleiche Bedingungen, ohne HTML, mit Leerzeile davor und danach).
+    Englisch: „Pickup address“ / „Ready for pickup from“ (`locale='en-GB'`) / „We will send you the pickup address as soon
+    as your order is ready.“ Im Code von Hand: die Zeile `lvPickupHintShown` ab Fassung 3 lautet
+    `{% set lvPickupHintShown = (order.deliveries.first.shippingMethod.translated.description|default('')|striptags|trim) is not empty %}`.
+  - Fassung 2 des Blocks (`frontend/testbericht-f5-f7`, Testbericht 04.12.2026 F7): Hinweis nur, wenn er nicht schon in
+    der Beschreibung der Versandart steht (die zeigt die Vorlage direkt darüber); „Abholbereit ab …“ aus
+    `ld_vectura_pickup.date`; Leerzeile vor und nach dem Block im Text-Teil.
+    `Migration1796774400PickupMailBlockVersion2` tauscht in nie bearbeiteten Übersetzungen nur einen Block, der genau
+    Fassung 1 entspricht (HTML und Text einzeln); Neuinstallationen bekommen Fassung 2 direkt.
+  - Fassung 3 (zweite Testrunde F7): Der Hinweis entfällt, sobald die Versandart überhaupt eine Beschreibung hat (unsere
+    eigene lautet anders als der Hinweis, „Abholung nach Fertigstellung in unserer Produktion …“). Migration1796774400
+    tauscht jetzt jede ältere unveränderte Fassung (1 oder 2) gegen die aktuelle; `Migration1796860800PickupMailBlockVersion3`
+    wiederholt das für Shops, in denen sie schon mit Fassung 2 lief. Storefront ebenso: `hintShownIn` nicht leer → kein
+    Hinweis im Kasten (Bestätigen); auf „Vielen Dank“ steht keine Beschreibung, dort bleibt er.
+  - Storefront (Testbericht F7): Abholkasten auf „Bestellung abschließen“ ohne den Hinweis, wenn er in der Beschreibung der
+    Versandart steht (`hintShownIn`); „Abholbereit ab …“ im Kasten aus `date`. An der Position (`component/line-item/type/
+    product.html.twig`, Block `component_line_item_type_product_delivery_date`) bei Abholung „Abholbereit ab
+    <payload.ldDeliveryDate>“ (Fertigstellung, keine Laufzeit) statt Mensuras „Liefertermin“; Abholung erkannt an
+    `lvShipping.status = pickup` bzw. `order.customFields.ld_vectura_pickup` und Versandart der Lieferung.
+    **Reihenfolge:** Mensura überschreibt denselben Block ohne `parent()`. Vectura greift nur, wenn sein Template vor dem
+    von Mensura geladen wird; das ist der Fall, wenn LdVectura nach LdMensura installiert wurde (Shopware lädt Plugins
+    nach `installed_at`, das zuletzt installierte zuerst; auf LD-DEV so). Sonst bleibt „Liefertermin“ stehen.
+- **Warenkorb-Anzeige** (Testbericht 04.12.2026, F5): Der Verpackungszuschlag (`lv-surcharge`, keine Ware) zählt nicht als
+  Position: eigene Zählung `lineItems|length - lineItems|filter(type == 'lv-surcharge')|length` in Warenkorb- und
+  Kassen-Kopf (`page_checkout_cart_header`, `page_checkout_confirm_header`), Offcanvas
+  (`component_offcanvas_cart_header_item_counter`), Warenkorb-Symbol (`layout_header_actions_cart_widget`, Theme ruft
+  `parent()`) und den Screenreader-Ansagen (`page_checkout_summary_live_update`, `component_offcanvas_summary_cart_live_update`).
+  Die Zuschlagszeile zeigt statt des Platzhalterbilds das Shopware-Symbol `package-closed`
+  (`component/line-item/type/generic.html.twig`, Block `component_line_item_type_generic_image_inner`).
 - **Neutraler Versand** (KONZEPT 7.1):
   - Standardabsender als Plugin-Konfiguration `LdVectura.config.senderCompany`, `senderDepartment`, `senderName`, `senderStreet`,
     `senderAdditionalAddressLine1`, `senderZipcode`, `senderCity`, `senderCountryIso`, `senderPhoneNumber`,

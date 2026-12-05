@@ -1,0 +1,18 @@
+{% sw_extends '@Storefront/storefront/component/checkout/offcanvas-cart-summary.html.twig' %}
+
+{# Ansage für Screenreader: Positionen ohne Vectura-Verpackungszuschlag (Testbericht 04.12.2026, F5) #}
+{% block component_offcanvas_summary_cart_live_update %}
+    {% set lvGoodsCount = page.cart.lineItems|length - page.cart.lineItems|filter(lvItem => lvItem.type == 'lv-surcharge')|length %}
+    <div class="cart-live-update visually-hidden"
+         role="status"
+         aria-live="polite"
+         data-alert-aria="true"
+         data-alert-aria-options="{{ alertAriaJsOptions|json_encode }}">
+        <div class="cart-live-update-content">
+            {{ 'checkout.cartScreenReaderUpdate'|trans({
+                '%count%': lvGoodsCount,
+                '%total%': page.cart.price.positionPrice|currency,
+            })|sw_sanitize }}
+        </div>
+    </div>
+{% endblock %}

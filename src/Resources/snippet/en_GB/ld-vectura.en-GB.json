@@ -6,7 +6,8 @@
         },
         "pickup": {
             "addressTitle": "Pickup address",
-            "addressMissing": "We will send you the pickup address as soon as your order is ready."
+            "addressMissing": "We will send you the pickup address as soon as your order is ready.",
+            "readyFrom": "Ready for pickup from %date%"
         }
     }
 }

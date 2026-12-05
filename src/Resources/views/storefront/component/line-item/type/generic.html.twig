@@ -1,0 +1,12 @@
+{% sw_extends '@Storefront/storefront/component/line-item/type/generic.html.twig' %}
+
+{# Vectura-Verpackungszuschlag: Paket-Symbol statt leerem Platzhalterbild (Testbericht 04.12.2026, F5) #}
+{% block component_line_item_type_generic_image_inner %}
+    {% if lineItem.type == 'lv-surcharge' %}
+        {% sw_include '@Storefront/storefront/component/line-item/element/image.html.twig' with {
+            fallbackIcon: 'package-closed'
+        } %}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

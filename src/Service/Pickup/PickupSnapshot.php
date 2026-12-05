@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Vectura\Service\Pickup;
 
 use Lohndruckerei\Vectura\Migration\Migration1796428800PickupAndShipmentMail;
+use Shopware\Core\Checkout\Cart\LineItem\LineItem;
 
 /**
  * Abholung als festgehaltener Wert (Vertrag docs/contract/README.md, Abschnitt Abholung), reine PHP-Klasse.
@@ -14,7 +15,8 @@ use Lohndruckerei\Vectura\Migration\Migration1796428800PickupAndShipmentMail;
  * `{ schema: 1, address: ?string, hint: ?string, hintKey: "ldVectura.cart.pickupHint", date: null }`.
  * - `address`: Abholadresse der internen Quelle, mehrzeilig (`\n`), null = nicht gepflegt;
  * - `hint`: Hinweis in der Sprache der Bestellung („Abholung nach Fertigstellung, wir melden uns.“), null = kein Text;
- * - `date`: Abholtermin (Y-m-d), bis die Termine eine Fertigstellung liefern immer null.
+ * - `date`: „abholbereit ab“ (Y-m-d) = spätestes `payload.ldDeliveryDate` der Warenpositionen, null ohne Termin
+ *   (abgeholt wird erst, wenn alles fertig ist).
  * Nur bei der Versandart „Abholung“ (`ld_vectura_pickup`); bei anderen Versandarten gibt es keinen Wert.
  */
 final class PickupSnapshot
@@ -37,7 +39,7 @@ final class PickupSnapshot
      *
      * @return array{schema: int, address: ?string, hint: ?string, hintKey: string, date: ?string}|null
      */
-    public static function fromCart(?string $shippingMethodId, array $pickup, ?string $hint): ?array
+    public static function fromCart(?string $shippingMethodId, array $pickup, ?string $hint, ?string $date = null): ?array
     {
         if (!self::isPickupMethod($shippingMethodId)) {
             return null;
@@ -48,8 +50,34 @@ final class PickupSnapshot
             'address' => self::text($pickup['address'] ?? null),
             'hint' => $hint === self::HINT_KEY ? null : self::text($hint),
             'hintKey' => self::HINT_KEY,
-            'date' => null,
+            'date' => $date,
         ];
+    }
+
+    /**
+     * Spätester Positionstermin (`payload.ldDeliveryDate`, Y-m-d) der Warenpositionen, null = keine hat einen Termin.
+     * Ungültige Werte zählen nicht.
+     *
+     * @param iterable<LineItem> $lineItems
+     */
+    public static function latestDeliveryDate(iterable $lineItems): ?string
+    {
+        $latest = null;
+        foreach ($lineItems as $lineItem) {
+            if (!$lineItem->isGood()) {
+                continue;
+            }
+            $value = $lineItem->getPayloadValue('ldDeliveryDate');
+            if (!\is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1
+                || \DateTimeImmutable::createFromFormat('!Y-m-d', $value)?->format('Y-m-d') !== $value) {
+                continue;
+            }
+            if ($latest === null || $value > $latest) {
+                $latest = $value;
+            }
+        }
+
+        return $latest;
     }
 
     /**

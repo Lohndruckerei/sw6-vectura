@@ -12,6 +12,7 @@ use Lohndruckerei\Vectura\Tests\Backend\Fake\FakeSalesChannelContext;
 use Lohndruckerei\Vectura\Tests\Backend\Fake\FakeShopwareTranslator;
 use PHPUnit\Framework\TestCase;
 use Shopware\Core\Checkout\Cart\Cart;
+use Shopware\Core\Checkout\Cart\LineItem\LineItem;
 use Shopware\Core\Checkout\Cart\Order\CartConvertedEvent;
 use Shopware\Core\Checkout\Cart\Order\OrderConversionContext;
 use Shopware\Core\Checkout\Order\OrderEntity;
@@ -226,5 +227,44 @@ final class PickupSnapshotTest extends TestCase
                 return $this->context;
             }
         };
+    }
+
+    private static function item(string $id, mixed $date, bool $good = true): LineItem
+    {
+        $item = new LineItem($id, $good ? LineItem::PRODUCT_LINE_ITEM_TYPE : 'lv-surcharge');
+        $item->setGood($good);
+        if ($date !== null) {
+            $item->setPayloadValue('ldDeliveryDate', $date);
+        }
+
+        return $item;
+    }
+
+    public function testLatestDeliveryDateOfGoods(): void
+    {
+        self::assertSame('2026-12-14', PickupSnapshot::latestDeliveryDate([
+            self::item('a', '2026-12-10'),
+            self::item('b', '2026-12-14'),
+            self::item('c', null),
+            self::item('d', '2026-12-31', false),
+            self::item('e', '2026-02-30'),
+            self::item('f', '14.12.2026'),
+            self::item('g', 20261220),
+        ]), 'Waren mit gültigem Termin, Zuschlag zählt nicht');
+        self::assertNull(PickupSnapshot::latestDeliveryDate([self::item('a', null), self::item('d', '2026-12-31', false)]));
+        self::assertNull(PickupSnapshot::latestDeliveryDate([]));
+    }
+
+    public function testCartConvertedWritesLatestDate(): void
+    {
+        $cart = self::cart(self::ADDRESS);
+        $cart->add(self::item('a', '2026-12-10'));
+        $cart->add(self::item('b', '2026-12-14'));
+        $event = new CartConvertedEvent($cart, [], self::context(Migration1796428800PickupAndShipmentMail::shippingMethodId()), new OrderConversionContext());
+
+        (new PickupSnapshotSubscriber(self::translator()))->onCartConverted($event);
+
+        self::assertSame('2026-12-14', $event->getConvertedCart()['customFields']['ld_vectura_pickup']['date']);
+        self::assertSame(1, $event->getConvertedCart()['customFields']['ld_vectura_pickup']['schema']);
     }
 }

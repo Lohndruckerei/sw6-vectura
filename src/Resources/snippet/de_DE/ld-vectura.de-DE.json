@@ -6,7 +6,8 @@
         },
         "pickup": {
             "addressTitle": "Abholadresse",
-            "addressMissing": "Die Abholadresse teilen wir Ihnen mit, sobald Ihre Bestellung fertig ist."
+            "addressMissing": "Die Abholadresse teilen wir Ihnen mit, sobald Ihre Bestellung fertig ist.",
+            "readyFrom": "Abholbereit ab %date%"
         }
     }
 }

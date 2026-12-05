@@ -1,0 +1,12 @@
+{% sw_extends '@Storefront/storefront/page/checkout/cart/index.html.twig' %}
+
+{# Positionen ohne Vectura-Verpackungszuschlag zählen (lv-surcharge ist keine Ware; Testbericht 04.12.2026, F5) #}
+{% block page_checkout_cart_header %}
+    {% set lvGoodsCount = page.cart.lineItems|length - page.cart.lineItems|filter(lvItem => lvItem.type == 'lv-surcharge')|length %}
+    <h1 class="cart-main-header d-inline-block">
+        {{ 'checkout.cartHeader'|trans|sw_sanitize }}
+    </h1>
+    <span class="cart-main-header-item-counter d-inline-block mb-4 fw-bold fs-3 ms-1 text-dark-emphasis">
+        ({{- 'checkout.itemCounter'|trans({'%count%': lvGoodsCount})|sw_sanitize -}})
+    </span>
+{% endblock %}
