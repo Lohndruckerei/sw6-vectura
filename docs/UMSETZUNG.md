@@ -272,6 +272,13 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     **Reihenfolge:** Mensura überschreibt denselben Block ohne `parent()`. Vectura greift nur, wenn sein Template vor dem
     von Mensura geladen wird; das ist der Fall, wenn LdVectura nach LdMensura installiert wurde (Shopware lädt Plugins
     nach `installed_at`, das zuletzt installierte zuerst; auf LD-DEV so). Sonst bleibt „Liefertermin“ stehen.
+- **E-Rechnung** (`kern/zugferd-zuschlag`, Runde 13): Shopwares `ZugferdBuilder::matchByType` übernimmt nur Artikel-,
+  eigene, Rabatt- und Gutschrift-Positionen; `lv-surcharge` fehlte daher in ZUGFeRD/XRechnung, der Betrag landete als
+  `RoundingAmount`. `Service\Document\ZugferdSurchargeSubscriber` hört auf `zugferd-item-added.lv-surcharge` und
+  übernimmt die Position wie einen Artikel (`ZugferdDocument::withProductLineItem`: Netto-Preis, Menge 1, Steuersatz,
+  Label, Einheit H87, ohne Artikelnummer). Geprüft an Testbestellungen 10336/10337 (Positionssumme + Versandkosten =
+  Steuerbasis, `RoundingAmount` 0,00). Vorlage für weitere eigene Positionstypen (z. B. Zahlartzuschlag in Pecunia):
+  Ereignis `zugferd-item-added.<Typ>`. Hinweis: Shopware markiert den Builder als experimentell (Ersatz in 6.9).
 - **Warenkorb-Anzeige** (Testbericht 04.12.2026, F5): Der Verpackungszuschlag (`lv-surcharge`, keine Ware) zählt nicht als
   Position: eigene Zählung `lineItems|length - lineItems|filter(type == 'lv-surcharge')|length` in Warenkorb- und
   Kassen-Kopf (`page_checkout_cart_header`, `page_checkout_confirm_header`), Offcanvas

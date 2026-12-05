@@ -33,6 +33,9 @@
 
         <service id="Lohndruckerei\Vectura\Service\Source\DefaultSourceSubscriber"/>
 
+        <!-- E-Rechnung (Runde 13): Verpackungszuschlag lv-surcharge als Handelsposition in ZUGFeRD/XRechnung -->
+        <service id="Lohndruckerei\Vectura\Service\Document\ZugferdSurchargeSubscriber"/>
+
         <!-- Neutraler Versand, Teil 1 (Schritt 4N): Absender je Bestellung -->
         <service id="Lohndruckerei\Vectura\Service\Sender\SenderResolver"/>
         <service id="Lohndruckerei\Vectura\Service\Sender\SenderSnapshotSubscriber">
