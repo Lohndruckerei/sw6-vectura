@@ -68,6 +68,12 @@ public function forOrder(string $orderId, Context $context): array
 
 Antwort je Sendung: `{ shipmentId, orderDeliveryId, groupKey, key, status, lineItems[{ orderLineItemId, quantity }], carrierKey, trackingCodes[], trackingUrls[], occurredAt }`. Dabei ist `key` der letzte Status-Schlüssel als voller Ereignisname wie in Abschnitt 3 (`ld_vectura.shipment.shipped`; Ordo gleicht damit den Statuskatalog ab), `status` die Kurzform zur Anzeige (`shipped` | `cancelled`) und `occurredAt` der Zeitpunkt (abgestimmt mit Ordo 03.12.2026). Hat die Bestellung keine Sendungen, ist die Antwort eine leere Liste.
 
+*Ergänzung 05.12.2026 (für die Sendungsliste in der Administration, Runde 18-2, nur zusätzliche Felder):* Jede Sendung
+enthält außerdem `origin`, `externalId`, `reasonCode`, `reason` (wie bisher schon geliefert), `sourceKey` (string | null)
+sowie `actor` und `cancelActor` (je `{ type, userId, name }` oder null): wer die Sendung gemeldet bzw. storniert hat.
+`forOrder` ist ein Dienst für Plugins und die Admin-API (Recht `order:read`); diese Felder gehen nie in die Store-API
+oder an Kunden.
+
 ## 3. Ereignisse
 
 Es gibt ein PHP-Ereignis `Lohndruckerei\Vectura\Event\ShipmentStatusEvent` mit `getKey()` und `getPayload(): array`. Dazu gibt es je Schlüssel ein gleichnamiges Flow-Ereignis mit Bestellung, damit Mails und Flows möglich sind.
