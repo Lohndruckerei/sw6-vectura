@@ -1,0 +1,200 @@
+// Sendungen an der Bestellung (Karte in sw-order-detail-general). Farben nur als Token (DESIGN.md 8).
+
+$lv-text: var(--color-text-primary-default, #1c1c1c);
+$lv-text2: var(--color-text-secondary-default, #52667a);
+$lv-text3: var(--color-text-tertiary-default, #8a97a6);
+$lv-border: var(--color-border-primary-default, #d1d9e0);
+$lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
+
+.lv-order-shipments {
+    .mt-banner {
+        margin-bottom: 16px;
+    }
+
+    // Leerer Zustand: Icon in Markenfarbe (DESIGN 7.8)
+    .lv-order-shipments__empty .sw-empty-state__icon,
+    .lv-order-shipments__empty .mt-icon {
+        color: var(--lv-brand-ink);
+    }
+}
+
+.lv-order-shipments__messages {
+    margin: 4px 0 0 18px;
+}
+
+.lv-order-shipments__list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lv-order-shipments__item {
+    padding: 12px 16px;
+    border: 1px solid $lv-border;
+    border-left: 3px solid var(--lv-brand);
+    border-radius: 8px;
+
+    &.is--off {
+        border-left-color: $lv-border;
+        background: $lv-sunken;
+
+        .lv-order-shipments__body {
+            color: $lv-text2;
+            text-decoration: line-through;
+            text-decoration-color: $lv-text3;
+        }
+    }
+}
+
+.lv-order-shipments__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.lv-order-shipments__group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: $lv-text2;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.lv-order-shipments__meta {
+    margin-left: auto;
+    color: $lv-text2;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.lv-order-shipments__actions {
+    flex: none;
+}
+
+.lv-order-shipments__body {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 12px;
+}
+
+.lv-order-shipments__col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.lv-order-shipments__label,
+.lv-order-shipments__field-label {
+    color: $lv-text3;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.lv-order-shipments__field-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.lv-order-shipments__positions,
+.lv-order-shipments__codes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: $lv-text;
+    font-size: 14px;
+
+    li + li {
+        margin-top: 2px;
+    }
+}
+
+.lv-order-shipments__codes {
+    font-variant-numeric: tabular-nums;
+    word-break: break-all;
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+}
+
+.lv-order-shipments__qty {
+    display: inline-block;
+    min-width: 40px;
+    color: $lv-text2;
+    font-variant-numeric: tabular-nums;
+}
+
+.lv-order-shipments__muted {
+    display: block;
+    color: $lv-text2;
+    font-size: 13px;
+}
+
+.lv-order-shipments__reason {
+    margin-top: 8px;
+    color: $lv-text2;
+    font-size: 13px;
+}
+
+.lv-order-shipments__confirm {
+    margin-bottom: 16px;
+}
+
+// Dialog: Positionen wählen
+.lv-order-shipments__table {
+    width: 100%;
+    margin-bottom: 24px;
+    border-collapse: collapse;
+
+    th {
+        padding: 6px 8px;
+        border-bottom: 1px solid $lv-border;
+        color: $lv-text2;
+        font-size: 12px;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    td {
+        padding: 6px 8px;
+        border-bottom: 1px solid $lv-border;
+        vertical-align: middle;
+    }
+
+    .is--num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .is--qty {
+        width: 140px;
+
+        .mt-field,
+        .sw-field {
+            margin-bottom: 0;
+        }
+    }
+
+    tr.is--off td:not(:first-child) {
+        color: $lv-text3;
+    }
+}
+
+@media (max-width: 900px) {
+    .lv-order-shipments__body {
+        grid-template-columns: 1fr;
+    }
+}

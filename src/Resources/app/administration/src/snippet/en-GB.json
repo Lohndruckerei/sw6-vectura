@@ -386,6 +386,85 @@
         },
         "rule": {
             "pickupAllowed": "Vectura: pickup possible (all items may be picked up and are produced in-house)"
+        },
+        "shipments": {
+            "cardTitle": "Shipments",
+            "cardSubtitle": "What has been shipped for this order – by a supplier, by in-house production or entered manually.",
+            "buttonCreate": "Add shipment manually",
+            "emptyTitle": "No shipments yet",
+            "emptyText": "Every shipment of this order appears here as soon as a supplier, in-house production or a colleague reports it.",
+            "status": {
+                "shipped": "Shipped",
+                "cancelled": "Cancelled"
+            },
+            "origins": {
+                "supplier_message": "Supplier",
+                "manual": "Manual",
+                "internal": "In-house production",
+                "label": "Shipping label"
+            },
+            "labelGroup": "Group",
+            "helpGroup": "Shipment group, e.g. a shipping group of in-house production with the same date and delivery address.",
+            "groupDefault": "Default",
+            "labelActor": "reported by {name}",
+            "labelLineItems": "Line items",
+            "labelTrackingCodes": "Tracking numbers",
+            "textNoTracking": "without tracking number (e.g. freight forwarder, pickup)",
+            "unknownLineItem": "Unknown line item",
+            "labelCancelReason": "Cancellation reason",
+            "createTitle": "Add shipment manually",
+            "createIntro": "For parcels sent outside the system, e.g. packed yourself and handed in at the post office. The tracking numbers are added to the order delivery.",
+            "helpLineItems": "Line items and quantities in this parcel. Defaults to the quantity still open, e.g. 250 of 500 flyers for a partial delivery.",
+            "columnPosition": "Line item",
+            "columnOrdered": "Ordered",
+            "columnOpen": "Open",
+            "columnQuantity": "Quantity in parcel",
+            "placeholderTrackingCodes": "e.g. 00340434161234567890",
+            "helpTrackingCodes": "Tracking numbers of the carrier, one per line, e.g. 00340434161234567890 for DHL. The carrier is detected from the number.",
+            "hintTrackingCodes": "Leave empty for freight forwarder, courier or pickup – the shipment is then created without tracking.",
+            "labelNotifyCustomer": "Notify customer",
+            "helpNotifyCustomer": "Sends the customer the mail “Your shipment is on its way” with line items and tracking numbers. Switch off e.g. if the customer already knows by phone.",
+            "buttonSubmit": "Add shipment | Add shipment with {count} line item | Add shipment with {count} line items",
+            "errorNoLineItems": "Please select at least one line item with a quantity above 0.",
+            "successCreated": "Shipment added.",
+            "successExisting": "This shipment already existed – nothing was added twice.",
+            "textExisting": "No new shipment: it already existed, the customer was not notified again.",
+            "buttonCancel": "Cancel shipment",
+            "cancelTitle": "Cancel shipment?",
+            "cancelText": "The shipment of {date} ({codes}) will be cancelled. Its tracking numbers are removed from the delivery and the line items count as open again. The customer does not get a mail.",
+            "buttonCancelConfirm": "Cancel shipment",
+            "labelReasonCode": "Reason",
+            "helpReasonCode": "Why the shipment is void, e.g. “Entered twice” if the same parcel was recorded twice. Other plugins such as Ordo see the reason.",
+            "cancelReasons": {
+                "manual": "Other",
+                "wrong_address": "Wrong address",
+                "duplicate": "Entered twice",
+                "label_cancelled": "Shipping label cancelled"
+            },
+            "labelReason": "Explanation",
+            "placeholderReason": "e.g. parcel returned marked “recipient unknown”",
+            "helpReason": "Short note for colleagues, e.g. “Parcel returned, house number missing”. Optional.",
+            "labelCustomerAction": "Customer needs to act",
+            "helpCustomerAction": "Switch on if the customer has to help, e.g. by providing a correct delivery address. Ordo shows this in the order.",
+            "successCancelled": "Shipment cancelled.",
+            "successAlreadyCancelled": "The shipment was already cancelled.",
+            "errors": {
+                "ORDER_NOT_FOUND": "The order was not found. Reload the page.",
+                "LINE_ITEM_NOT_FOUND": "A line item no longer belongs to this order. Reload the page and select the line items again.",
+                "DELIVERY_NOT_FOUND": "The order has no delivery. Create a delivery in the order, then record the shipment.",
+                "SHIPMENT_NOT_FOUND": "The shipment was not found. Reload the page.",
+                "INVALID_INPUT": "The input is incomplete:",
+                "FORBIDDEN": "No permission: this requires the right to edit orders.",
+                "UNKNOWN": "Shipments could not be loaded or saved (HTTP {status}). Please try again later."
+            },
+            "warnings": {
+                "quantity_exceeded": "“{label}”: {reported} reported, {ordered} ordered (overdelivery). The shipment was added anyway.",
+                "tracking_code_invalid": "Tracking number “{code}” is invalid and was skipped.",
+                "carrier_unknown": "No carrier detected for “{code}”; the number is stored without a tracking link.",
+                "duplicate_tracking": "The tracking numbers ({codes}) already belong to a shipment.",
+                "duplicate_added": "One line item was added there. | {count} line items were added there.",
+                "other": "Note from the interface: {code}"
+            }
         }
     },
     "sw-privileges": {

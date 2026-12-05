@@ -1,0 +1,364 @@
+{% block lv_order_shipments %}
+<mt-card
+    v-if="canRead"
+    class="lv-order-shipments"
+    :class="lvDesignClass"
+    position-identifier="lv-order-shipments"
+    :title="$tc('ld-vectura.shipments.cardTitle')"
+    :subtitle="$tc('ld-vectura.shipments.cardSubtitle')"
+    :is-loading="isLoading"
+>
+    <template #headerRight>
+        <mt-button
+            v-if="canEdit && shipments.length > 0"
+            size="small"
+            variant="secondary"
+            :disabled="lineItems.length === 0 || undefined"
+            @click="openCreate"
+        >
+            <mt-icon
+                name="regular-plus-circle"
+                size="16px"
+            />
+            {{ $tc('ld-vectura.shipments.buttonCreate') }}
+        </mt-button>
+    </template>
+
+    <mt-banner
+        v-if="loadError"
+        variant="critical"
+    >
+        {{ loadError }}
+    </mt-banner>
+
+    <!-- Ergebnis der letzten Eingabe von Hand: Warnungen der API (Sendung trotzdem angelegt) -->
+    <mt-banner
+        v-if="result && (resultMessages.length > 0 || !result.created)"
+        :variant="result.created ? 'attention' : 'info'"
+        closable
+        @close="result = null"
+    >
+        <strong v-if="!result.created">{{ $tc('ld-vectura.shipments.textExisting') }}</strong>
+        <ul class="lv-order-shipments__messages">
+            <li
+                v-for="(message, index) in resultMessages"
+                :key="index"
+            >
+                {{ message }}
+            </li>
+        </ul>
+    </mt-banner>
+
+    <sw-empty-state
+        v-if="!isLoading && !loadError && shipments.length === 0"
+        class="lv-order-shipments__empty"
+        :title="$tc('ld-vectura.shipments.emptyTitle')"
+        :subline="$tc('ld-vectura.shipments.emptyText')"
+        icon="regular-truck"
+        :absolute="false"
+        :show-description="false"
+    >
+        <template #actions>
+            <mt-button
+                v-if="canEdit"
+                variant="primary"
+                :disabled="lineItems.length === 0 || undefined"
+                @click="openCreate"
+            >
+                {{ $tc('ld-vectura.shipments.buttonCreate') }}
+            </mt-button>
+        </template>
+    </sw-empty-state>
+
+    <ul
+        v-else-if="shipments.length > 0"
+        class="lv-order-shipments__list"
+    >
+        <li
+            v-for="shipment in shipments"
+            :key="shipment.shipmentId"
+            class="lv-order-shipments__item"
+            :class="{ 'is--off': shipment.status === 'cancelled' }"
+        >
+            <div class="lv-order-shipments__head">
+                <lv-status
+                    :state="statusState(shipment)"
+                    :label="statusLabel(shipment)"
+                />
+                <lv-chip v-bind="originChip(shipment)" />
+                <lv-chip
+                    v-if="shipment.carrierKey"
+                    :color="carrierColor(shipment.carrierKey)"
+                    icon="regular-truck"
+                    :label="shipment.carrierKey.toUpperCase()"
+                />
+                <span
+                    v-if="showGroups"
+                    class="lv-order-shipments__group"
+                    :title="$tc('ld-vectura.shipments.helpGroup')"
+                >
+                    <mt-icon
+                        name="regular-layer-group"
+                        size="12px"
+                    />
+                    {{ $tc('ld-vectura.shipments.labelGroup') }}: {{ groupLabel(shipment) }}
+                </span>
+
+                <span class="lv-order-shipments__meta">
+                    {{ dateLabel(shipment.occurredAt) }}
+                    <template v-if="actorLabel(shipment)">
+                        · {{ $tc('ld-vectura.shipments.labelActor', { name: actorLabel(shipment) }, 0) }}
+                    </template>
+                </span>
+
+                <sw-context-button
+                    v-if="canEdit && shipment.status !== 'cancelled'"
+                    class="lv-order-shipments__actions"
+                >
+                    <sw-context-menu-item
+                        variant="danger"
+                        @click="openCancel(shipment)"
+                    >
+                        {{ $tc('ld-vectura.shipments.buttonCancel') }}
+                    </sw-context-menu-item>
+                </sw-context-button>
+            </div>
+
+            <div class="lv-order-shipments__body">
+                <div class="lv-order-shipments__col">
+                    <span class="lv-order-shipments__label">{{ $tc('ld-vectura.shipments.labelLineItems') }}</span>
+                    <ul class="lv-order-shipments__positions">
+                        <li
+                            v-for="item in shipment.lineItems"
+                            :key="item.orderLineItemId"
+                        >
+                            <span class="lv-order-shipments__qty">{{ item.quantity }} ×</span>
+                            {{ lineItemLabel(item.orderLineItemId) }}
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="lv-order-shipments__col">
+                    <span class="lv-order-shipments__label">{{ $tc('ld-vectura.shipments.labelTrackingCodes') }}</span>
+                    <span
+                        v-if="!shipment.trackingCodes || shipment.trackingCodes.length === 0"
+                        class="lv-order-shipments__muted"
+                    >
+                        {{ $tc('ld-vectura.shipments.textNoTracking') }}
+                    </span>
+                    <ul
+                        v-else
+                        class="lv-order-shipments__codes"
+                    >
+                        <li
+                            v-for="(code, index) in shipment.trackingCodes"
+                            :key="code"
+                        >
+                            <a
+                                v-if="trackingUrl(shipment, index)"
+                                :href="trackingUrl(shipment, index)"
+                                target="_blank"
+                                rel="noopener"
+                            >
+                                {{ code }}
+                                <mt-icon
+                                    name="regular-external-link"
+                                    size="12px"
+                                />
+                            </a>
+                            <span v-else>{{ code }}</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <p
+                v-if="shipment.status === 'cancelled' && (shipment.reasonCode || shipment.reason)"
+                class="lv-order-shipments__reason"
+            >
+                {{ $tc('ld-vectura.shipments.labelCancelReason') }}:
+                {{ shipment.reason || $tc(`ld-vectura.shipments.cancelReasons.${shipment.reasonCode}`) }}
+            </p>
+        </li>
+    </ul>
+
+    <!-- Sendung von Hand anlegen -->
+    <sw-modal
+        v-if="createForm"
+        class="lv-order-shipments__modal"
+        :class="lvDesignClass"
+        :title="$tc('ld-vectura.shipments.createTitle')"
+        variant="large"
+        @modal-close="closeCreate"
+    >
+        <mt-banner variant="info">
+            {{ $tc('ld-vectura.shipments.createIntro') }}
+        </mt-banner>
+
+        <mt-banner
+            v-for="(error, index) in createErrors"
+            :key="index"
+            variant="critical"
+        >
+            {{ error }}
+        </mt-banner>
+
+        <div class="lv-order-shipments__field-label">
+            {{ $tc('ld-vectura.shipments.labelLineItems') }}
+            <sw-help-text :text="$tc('ld-vectura.shipments.helpLineItems')" />
+        </div>
+        <table class="lv-order-shipments__table">
+            <thead>
+                <tr>
+                    <th />
+                    <th>{{ $tc('ld-vectura.shipments.columnPosition') }}</th>
+                    <th class="is--num">{{ $tc('ld-vectura.shipments.columnOrdered') }}</th>
+                    <th class="is--num">{{ $tc('ld-vectura.shipments.columnOpen') }}</th>
+                    <th class="is--qty">{{ $tc('ld-vectura.shipments.columnQuantity') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr
+                    v-for="row in createForm.rows"
+                    :key="row.id"
+                    :class="{ 'is--off': !row.selected }"
+                >
+                    <td>
+                        <!-- hilfetext: nein (Auswahl je Zeile, erklärt am Tabellenkopf) -->
+                        <mt-checkbox
+                            :checked="row.selected"
+                            @update:checked="row.selected = $event"
+                            :aria-label="row.label"
+                        />
+                    </td>
+                    <td>
+                        <strong>{{ row.label }}</strong>
+                        <span
+                            v-if="row.productNumber"
+                            class="lv-order-shipments__muted"
+                        >
+                            {{ row.productNumber }}
+                        </span>
+                    </td>
+                    <td class="is--num">{{ row.ordered }}</td>
+                    <td class="is--num">{{ row.open }}</td>
+                    <td class="is--qty">
+                        <!-- hilfetext: nein (Menge je Zeile, erklärt am Tabellenkopf) -->
+                        <mt-number-field
+                            v-model="row.quantity"
+                            number-type="int"
+                            :min="1"
+                            size="small"
+                            :disabled="!row.selected || undefined"
+                            :aria-label="$tc('ld-vectura.shipments.columnQuantity')"
+                        />
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <mt-textarea
+            v-model="createForm.trackingText"
+            name="trackingCodes"
+            :label="$tc('ld-vectura.shipments.labelTrackingCodes')"
+            :placeholder="$tc('ld-vectura.shipments.placeholderTrackingCodes')"
+            :help-text="$tc('ld-vectura.shipments.helpTrackingCodes')"
+            :hint="$tc('ld-vectura.shipments.hintTrackingCodes')"
+        />
+
+        <mt-switch
+            v-model="createForm.notifyCustomer"
+            name="notifyCustomer"
+            bordered
+            :label="$tc('ld-vectura.shipments.labelNotifyCustomer')"
+            :help-text="$tc('ld-vectura.shipments.helpNotifyCustomer')"
+        />
+
+        <template #modal-footer>
+            <mt-button
+                size="small"
+                variant="secondary"
+                @click="closeCreate"
+            >
+                {{ $tc('global.default.cancel') }}
+            </mt-button>
+            <mt-button
+                size="small"
+                variant="primary"
+                :is-loading="isSaving"
+                :disabled="selectedCount === 0 || isSaving || undefined"
+                @click="submitCreate"
+            >
+                {{ $tc('ld-vectura.shipments.buttonSubmit', { count: selectedCount }, selectedCount) }}
+            </mt-button>
+        </template>
+    </sw-modal>
+
+    <!-- Storno mit Rückfrage -->
+    <sw-modal
+        v-if="cancelItem"
+        class="lv-order-shipments__modal"
+        :class="lvDesignClass"
+        :title="$tc('ld-vectura.shipments.cancelTitle')"
+        variant="small"
+        @modal-close="closeCancel"
+    >
+        <p class="lv-order-shipments__confirm">
+            {{ $tc('ld-vectura.shipments.cancelText', {
+                date: dateLabel(cancelItem.occurredAt),
+                codes: (cancelItem.trackingCodes || []).join(', ') || $tc('ld-vectura.shipments.textNoTracking'),
+            }, 0) }}
+        </p>
+
+        <mt-banner
+            v-if="cancelError"
+            variant="critical"
+        >
+            {{ cancelError }}
+        </mt-banner>
+
+        <mt-select
+            v-model="cancelForm.reasonCode"
+            name="reasonCode"
+            :options="cancelReasonOptions"
+            :label="$tc('ld-vectura.shipments.labelReasonCode')"
+            :help-text="$tc('ld-vectura.shipments.helpReasonCode')"
+        />
+
+        <mt-text-field
+            v-model="cancelForm.reason"
+            name="reason"
+            :label="$tc('ld-vectura.shipments.labelReason')"
+            :placeholder="$tc('ld-vectura.shipments.placeholderReason')"
+            :help-text="$tc('ld-vectura.shipments.helpReason')"
+        />
+
+        <mt-switch
+            v-model="cancelForm.customerActionRequired"
+            name="customerActionRequired"
+            bordered
+            :label="$tc('ld-vectura.shipments.labelCustomerAction')"
+            :help-text="$tc('ld-vectura.shipments.helpCustomerAction')"
+        />
+
+        <template #modal-footer>
+            <mt-button
+                size="small"
+                variant="secondary"
+                @click="closeCancel"
+            >
+                {{ $tc('global.default.cancel') }}
+            </mt-button>
+            <mt-button
+                size="small"
+                variant="critical"
+                :is-loading="isCancelling"
+                :disabled="isCancelling || undefined"
+                @click="submitCancel"
+            >
+                {{ $tc('ld-vectura.shipments.buttonCancelConfirm') }}
+            </mt-button>
+        </template>
+    </sw-modal>
+</mt-card>
+{% endblock %}
