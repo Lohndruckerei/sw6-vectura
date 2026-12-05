@@ -412,6 +412,7 @@
             "textNoTracking": "ohne Sendungsnummer (z. B. Spedition, Abholung)",
             "unknownLineItem": "Unbekannte Position",
             "labelCancelReason": "Grund des Stornos",
+            "labelCancelActor": "storniert von {name}",
             "createTitle": "Sendung von Hand anlegen",
             "createIntro": "Für Pakete, die außerhalb des Systems verschickt wurden, z. B. selbst gepackt und bei der Post abgegeben. Die Sendungsnummern kommen an die Lieferung der Bestellung.",
             "helpLineItems": "Positionen und Mengen, die in diesem Paket stecken. Vorgabe ist die noch offene Menge, z. B. 250 von 500 Flyern bei einer Teillieferung.",

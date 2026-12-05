@@ -383,8 +383,9 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     (`groupKey`, nur wenn es mehr als `default` gibt), Positionen mit Menge (Namen aus `order_line_item`),
     Sendungsnummern mit Tracking-Link (`trackingUrls` gleich indiziert), Zeitpunkt und „gemeldet von“. Storno mit Grund.
     Leerer Zustand mit einem Satz und Knopf.
-  - „Gemeldet von“: `actor.name`, sobald `forOrder` ihn liefert (bei der Hauptsitzung angefragt); bis dahin aus dem
-    Präfix von `externalId` (`ordo:` → Ordo, `opus:` → Opus), sonst leer.
+  - „Gemeldet von“ aus `actor.name`, „storniert von“ aus `cancelActor.name` (`forOrder`, Vertrag `contract/sendung-actor`
+    bd763a4, sendungen.md §2, Kern auf `kern/sendung-actor`). Sind sie `null`, zeigt die Karte nur die Herkunft.
+    `sourceKey` wird nicht angezeigt (ID ohne lesbaren Namen). Unbekannte `reasonCode` erscheinen als Schlüssel.
   - Sendung von Hand: Dialog mit Positionen (Häkchen, Menge; Vorgabe = offene Menge aus Bestellmenge minus nicht
     stornierte Sendungen), Sendungsnummern (eine je Zeile, auch Komma/Semikolon; leer = ohne Tracking), Häkchen
     „Kunden benachrichtigen“ (Vorgabe **an**, wird immer ausdrücklich gesendet). `externalId = manual:<uuid>` je

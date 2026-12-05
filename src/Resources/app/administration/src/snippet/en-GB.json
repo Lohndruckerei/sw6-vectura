@@ -412,6 +412,7 @@
             "textNoTracking": "without tracking number (e.g. freight forwarder, pickup)",
             "unknownLineItem": "Unknown line item",
             "labelCancelReason": "Cancellation reason",
+            "labelCancelActor": "cancelled by {name}",
             "createTitle": "Add shipment manually",
             "createIntro": "For parcels sent outside the system, e.g. packed yourself and handed in at the post office. The tracking numbers are added to the order delivery.",
             "helpLineItems": "Line items and quantities in this parcel. Defaults to the quantity still open, e.g. 250 of 500 flyers for a partial delivery.",

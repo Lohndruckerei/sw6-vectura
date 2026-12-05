@@ -181,15 +181,21 @@ export default {
             return this.lineItemMap[orderLineItemId]?.label ?? this.$tc('ld-vectura.shipments.unknownLineItem');
         },
 
-        /** Wer gemeldet hat: Name aus `actor` (sobald die API ihn liefert), sonst aus der Herkunft. */
-        actorLabel(shipment) {
-            const name = shipment.actor?.name ?? shipment.actorName ?? null;
-            if (name) {
-                return name;
-            }
-            const prefix = String(shipment.externalId ?? '').split(':')[0];
+        /**
+         * Wer gemeldet bzw. storniert hat (`actor` / `cancelActor` aus forOrder, Vertrag sendungen.md §2):
+         * Name, sonst null – dann zeigt die Karte nur die Herkunft.
+         */
+        actorLabel(actor) {
+            const name = typeof actor?.name === 'string' ? actor.name.trim() : '';
 
-            return { ordo: 'Ordo', opus: 'Opus' }[prefix] ?? null;
+            return name !== '' ? name : null;
+        },
+
+        /** Bekannte Gründe als Text, sonst der Schlüssel selbst (z. B. von anderen Plugins). */
+        cancelReasonLabel(reasonCode) {
+            const key = `ld-vectura.shipments.cancelReasons.${reasonCode}`;
+
+            return this.$te(key) ? this.$tc(key) : reasonCode;
         },
 
         dateLabel(value) {

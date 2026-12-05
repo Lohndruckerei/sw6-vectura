@@ -106,8 +106,8 @@
 
                 <span class="lv-order-shipments__meta">
                     {{ dateLabel(shipment.occurredAt) }}
-                    <template v-if="actorLabel(shipment)">
-                        · {{ $tc('ld-vectura.shipments.labelActor', { name: actorLabel(shipment) }, 0) }}
+                    <template v-if="actorLabel(shipment.actor)">
+                        · {{ $tc('ld-vectura.shipments.labelActor', { name: actorLabel(shipment.actor) }, 0) }}
                     </template>
                 </span>
 
@@ -173,11 +173,16 @@
             </div>
 
             <p
-                v-if="shipment.status === 'cancelled' && (shipment.reasonCode || shipment.reason)"
+                v-if="shipment.status === 'cancelled' && (shipment.reasonCode || shipment.reason || actorLabel(shipment.cancelActor))"
                 class="lv-order-shipments__reason"
             >
-                {{ $tc('ld-vectura.shipments.labelCancelReason') }}:
-                {{ shipment.reason || $tc(`ld-vectura.shipments.cancelReasons.${shipment.reasonCode}`) }}
+                <template v-if="shipment.reasonCode || shipment.reason">
+                    {{ $tc('ld-vectura.shipments.labelCancelReason') }}:
+                    {{ shipment.reason || cancelReasonLabel(shipment.reasonCode) }}
+                </template>
+                <template v-if="actorLabel(shipment.cancelActor)">
+                    · {{ $tc('ld-vectura.shipments.labelCancelActor', { name: actorLabel(shipment.cancelActor) }, 0) }}
+                </template>
             </p>
         </li>
     </ul>
