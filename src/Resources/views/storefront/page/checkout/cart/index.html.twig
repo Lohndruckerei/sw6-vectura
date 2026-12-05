@@ -1,8 +1,8 @@
 {% sw_extends '@Storefront/storefront/page/checkout/cart/index.html.twig' %}
 
-{# Positionen ohne Vectura-Verpackungszuschlag zählen (lv-surcharge ist keine Ware; Testbericht 04.12.2026, F5) #}
+{# Nur Ware zählt (good == true): ohne Zuschläge (lv-surcharge, lz-payment-surcharge), Rabatte, Gutscheine; gleiche Regel wie LdPecunia (F5) #}
 {% block page_checkout_cart_header %}
-    {% set lvGoodsCount = page.cart.lineItems|length - page.cart.lineItems|filter(lvItem => lvItem.type == 'lv-surcharge')|length %}
+    {% set lvGoodsCount = page.cart.lineItems|filter(lvItem => lvItem.good)|length %}
     <h1 class="cart-main-header d-inline-block">
         {{ 'checkout.cartHeader'|trans|sw_sanitize }}
     </h1>
