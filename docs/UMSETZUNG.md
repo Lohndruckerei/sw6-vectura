@@ -202,7 +202,7 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     Schlüssel ein Flow-Ereignis `Event\ShipmentFlowEvent` mit Bestellung (Mail an den Kunden möglich, Werte
     `shipment`, `trackingCodes`, `trackingUrls`, `carrierKey`, `positions`; `shipped` nur mit Benachrichtigung).
   - Admin-API: `GET|POST /api/_action/ld-vectura/order/{orderId}/shipments`, `POST /api/_action/ld-vectura/shipment/{id}/cancel`
-    (Rechte `order:read` bzw. `order:update`). Die Oberfläche an der Bestellung ist noch offen (Bereich Arbeitsplatz).
+    (Rechte `order:read` bzw. `order:update`). Oberfläche an der Bestellung: Karte „Sendungen“ (Abschnitt 5, Runde 18-2).
   - Versandmail (gebaut auf `kern/abholung`): Mail-Template-Typ `ld_vectura_shipment_shipped` mit Vorlage „Ihre Sendung
     ist unterwegs“ (de/en, Absendername „Versand Logistik“, Sendungsnummern mit Tracking-Links, ohne Nummer ein
     Spedition-Hinweis) und Flow „Vectura: Versandmail …“ auf `ld_vectura.shipment.shipped`, **inaktiv** ausgeliefert; im Testshop seit 04.12.2026 eingeschaltet (F4 a, eine Mail je Sendung, KONZEPT §9 Punkt 14).
@@ -214,7 +214,7 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     - **Häkchen (3 c):** `notifyCustomer` in `registerExternal` und `POST …/order/{orderId}/shipments` (Vorgabe: von
       Hand `false`, Lieferant `true`). `ShipmentStatusEvent` kommt immer (Ordo usw. sehen jede Sendung), das
       Flow-Ereignis `shipped` nur mit Benachrichtigung; `notifyCustomer` steht im Payload. Das Häkchen in der
-      Oberfläche baut der Bereich Arbeitsplatz.
+      Oberfläche steht in der Karte „Sendungen“ an der Bestellung (Abschnitt 5, Vorgabe an).
     - **Positionen (4 a):** Flow-Wert `positions` (`ShipmentFlowEvent::positions`: Name, Artikelnummer, versandte
       Menge, Bestellreihenfolge); die Vorlage zeigt Name und Menge. `Migration1796601600ShipmentMailPositions`
       ersetzt nur Übersetzungen, deren Betreff und Texte einer ausgelieferten Fassung entsprechen (Prüfsummen in
@@ -418,6 +418,31 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
 - **Format-Staffel** als Tabelle mit Live-Vorschau („Platte 1.250 mm → 23,00 €“).
 - Carrier-Chips über `lv-chip` mit fester Kategorie-Farbe (neu in DESIGN.md eintragen).
 - ACL-Rollen: `ld_vectura.viewer`, `.editor`, `.cost`, `.admin`; nicht erlaubte Bereiche deaktiviert mit Tooltip.
+- **Sendungen an der Bestellung** (Runde 18-2, `arbeitsplatz/sendungen-bestellung`): Karte `lv-order-shipments` unter
+  den Positionen in `sw-order-detail-general` (Override in `extension/sw-order-detail-general`, Block
+  `sw_order_detail_general_line_items_card` mit `{% parent %}`, wie LieferLotse).
+  - Liste über `GET …/order/{orderId}/shipments`, neueste zuerst: Status (`lv-status`: Versendet = ok, Storniert = off),
+    Herkunft als `lv-chip` (Lieferant c1 `regular-cloud-download`, Von Hand c3 `regular-user`, Interne Produktion /
+    In-house production c2 `regular-printer`, Paketschein c4), Carrier-Chip mit fester Carrier-Farbe, Gruppe
+    (`groupKey`, nur wenn es mehr als `default` gibt), Positionen mit Menge (Namen aus `order_line_item`),
+    Sendungsnummern mit Tracking-Link (`trackingUrls` gleich indiziert), Zeitpunkt und „gemeldet von“. Storno mit Grund.
+    Leerer Zustand mit einem Satz und Knopf.
+  - „Gemeldet von“ aus `actor.name`, „storniert von“ aus `cancelActor.name` (`forOrder`, Vertrag `contract/sendung-actor`
+    bd763a4, sendungen.md §2, Kern auf `kern/sendung-actor`). Sind sie `null`, zeigt die Karte nur die Herkunft.
+    `sourceKey` wird nicht angezeigt (ID ohne lesbaren Namen). Unbekannte `reasonCode` erscheinen als Schlüssel.
+  - Sendung von Hand: Dialog nur mit Ware (`good === true`, wie die Positionszähler in Vectura und Pecunia; Zuschläge
+    wie `lv-surcharge`, Rabatte, Gutschriften nie) und Positionen (Häkchen, Menge; Vorgabe = offene Menge aus
+    Bestellmenge minus nicht stornierte Sendungen), Sendungsnummern (eine je Zeile, auch Komma/Semikolon; leer = ohne Tracking), Häkchen
+    „Kunden benachrichtigen“ (Vorgabe **an**, wird immer ausdrücklich gesendet). `externalId = manual:<uuid>` je
+    geöffnetem Dialog, damit ein Doppelklick keine zweite Sendung erzeugt. Carrier wird aus der Nummer erkannt
+    (kein Auswahlfeld). Warnungen (`quantity_exceeded`, `tracking_code_invalid`, `carrier_unknown`,
+    `duplicate_tracking` mit nachgetragenen Positionen) und `created = false` als Banner; Fehlercodes
+    `LD_VECTURA__*` als Satz mit Handlungshinweis, `INVALID_INPUT` mit dem Grund der API.
+  - Storno mit Rückfrage (`sw-modal`): Grund (`manual` Sonstiges, `wrong_address`, `duplicate`), Erläuterung, „Kunde
+    muss etwas tun“ (`customerActionRequired`).
+  - Rechte: Karte nur mit `order:read`; Anlegen und Stornieren nur mit `order:update`, Knöpfe sonst ausgeblendet.
+  - Hilfsfunktionen ohne Vue in `component/lv-order-shipments/shipments.js` (Aufruf, Fehler- und Warnungstexte,
+    Nummern trennen, offene Mengen).
 
 ---
 

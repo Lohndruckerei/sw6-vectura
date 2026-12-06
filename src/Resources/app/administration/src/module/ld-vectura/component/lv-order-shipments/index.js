@@ -1,0 +1,314 @@
+import template from './lv-order-shipments.html.twig';
+import './lv-order-shipments.scss';
+import { request, apiErrorMessage, warningMessages, splitTrackingCodes, openQuantities } from './shipments';
+
+const { Criteria } = Shopware.Data;
+
+/** Herkunft (`origin`) → Chip (DESIGN 7.3): Farbe und Icon fest, Text aus Snippet. */
+const ORIGINS = {
+    supplier_message: { color: 'c1', icon: 'regular-cloud-download' },
+    manual: { color: 'c3', icon: 'regular-user' },
+    internal: { color: 'c2', icon: 'regular-printer' },
+    label: { color: 'c4', icon: 'regular-file-text' },
+};
+
+/** Carrier-Farben laut DESIGN.md 3 (in allen Plugins gleich). */
+const CARRIER_COLORS = { gls: 'c1', dpd: 'c2', dhl: 'c3', ups: 'c4' };
+
+/** Gründe für ein Storno von Hand (`reasonCode`, Vertrag Sendungen Abschnitt 3). */
+export const CANCEL_REASONS = ['manual', 'wrong_address', 'duplicate'];
+
+/**
+ * Sendungen an der Bestellung (Runde 18-2): Liste, Sendung von Hand anlegen, Storno.
+ * Lesen mit `order:read`, Anlegen und Storno mit `order:update` (wie die Vectura-API).
+ */
+export default {
+    template,
+
+    inject: ['repositoryFactory', 'acl'],
+
+    mixins: [Shopware.Mixin.getByName('lv-design'), Shopware.Mixin.getByName('notification')],
+
+    props: {
+        orderId: {
+            type: String,
+            required: true,
+        },
+    },
+
+    data() {
+        return {
+            shipments: [],
+            lineItems: [],
+            isLoading: false,
+            loadError: null,
+            // Anlegen
+            createForm: null,
+            createErrors: [],
+            isSaving: false,
+            result: null,
+            // Storno
+            cancelItem: null,
+            cancelForm: { reasonCode: 'manual', reason: '', customerActionRequired: false },
+            cancelError: null,
+            isCancelling: false,
+        };
+    },
+
+    computed: {
+        canRead() {
+            return this.acl.can('order:read');
+        },
+
+        canEdit() {
+            return this.acl.can('order:update');
+        },
+
+        lineItemRepository() {
+            return this.repositoryFactory.create('order_line_item');
+        },
+
+        lineItemMap() {
+            return Object.fromEntries(this.lineItems.map((item) => [item.id, item]));
+        },
+
+        /**
+         * Versendbare Positionen: nur Ware (`good === true`), gleiche Regel wie die Positionszähler in Vectura und
+         * Pecunia. Zuschläge (z. B. lv-surcharge „Verpackung mit Kantenschutz“), Rabatte und Gutschriften nie.
+         */
+        shippableItems() {
+            return this.lineItems.filter((item) => item.good);
+        },
+
+        open() {
+            return openQuantities(this.shippableItems, this.shipments);
+        },
+
+        activeCount() {
+            return this.shipments.filter((shipment) => shipment.status !== 'cancelled').length;
+        },
+
+        /** Gruppen nur nennen, wenn es mehr als eine gibt oder eine andere als `default`. */
+        showGroups() {
+            const keys = new Set(this.shipments.map((shipment) => shipment.groupKey ?? 'default'));
+
+            return keys.size > 1 || !keys.has('default');
+        },
+
+        resultMessages() {
+            return this.result ? warningMessages(this.result.warnings ?? [], this.lineItemMap, this.$tc.bind(this)) : [];
+        },
+
+        cancelReasonOptions() {
+            return CANCEL_REASONS.map((value) => ({
+                value,
+                label: this.$tc(`ld-vectura.shipments.cancelReasons.${value}`),
+            }));
+        },
+
+        selectedCount() {
+            return this.createForm?.rows.filter((row) => row.selected && row.quantity > 0).length ?? 0;
+        },
+    },
+
+    watch: {
+        orderId: {
+            immediate: true,
+            handler() {
+                this.load();
+            },
+        },
+    },
+
+    methods: {
+        async load() {
+            if (!this.canRead || !this.orderId) {
+                return;
+            }
+
+            this.isLoading = true;
+            this.loadError = null;
+            try {
+                const [shipments] = await Promise.all([
+                    request('get', `/_action/ld-vectura/order/${this.orderId}/shipments`),
+                    this.lineItems.length ? Promise.resolve() : this.loadLineItems(),
+                ]);
+                this.shipments = [...(shipments ?? [])].reverse();
+            } catch (error) {
+                this.shipments = [];
+                this.loadError = apiErrorMessage(error, this.$tc.bind(this));
+            } finally {
+                this.isLoading = false;
+            }
+        },
+
+        async loadLineItems() {
+            const criteria = new Criteria(1, 500);
+            criteria.addFilter(Criteria.equals('orderId', this.orderId));
+            criteria.addSorting(Criteria.sort('position', 'ASC'));
+            const items = await this.lineItemRepository.search(criteria, Shopware.Context.api);
+            this.lineItems = [...items]
+                .filter((item) => !item.parentId)
+                .map((item) => ({
+                    id: item.id,
+                    good: item.good === true,
+                    label: item.label,
+                    productNumber: item.payload?.productNumber ?? null,
+                    quantity: item.quantity,
+                }));
+        },
+
+        // ---------- Anzeige ----------
+        statusState(shipment) {
+            return shipment.status === 'cancelled' ? 'off' : 'ok';
+        },
+
+        statusLabel(shipment) {
+            return this.$tc(`ld-vectura.shipments.status.${shipment.status === 'cancelled' ? 'cancelled' : 'shipped'}`);
+        },
+
+        originChip(shipment) {
+            const origin = ORIGINS[shipment.origin] ? shipment.origin : 'manual';
+
+            return { ...ORIGINS[origin], label: this.$tc(`ld-vectura.shipments.origins.${origin}`) };
+        },
+
+        carrierColor(carrierKey) {
+            return CARRIER_COLORS[String(carrierKey ?? '').toLowerCase()] ?? 'c4';
+        },
+
+        groupLabel(shipment) {
+            const key = shipment.groupKey ?? 'default';
+
+            return key === 'default' ? this.$tc('ld-vectura.shipments.groupDefault') : key;
+        },
+
+        lineItemLabel(orderLineItemId) {
+            return this.lineItemMap[orderLineItemId]?.label ?? this.$tc('ld-vectura.shipments.unknownLineItem');
+        },
+
+        /**
+         * Wer gemeldet bzw. storniert hat (`actor` / `cancelActor` aus forOrder, Vertrag sendungen.md §2):
+         * Name, sonst null – dann zeigt die Karte nur die Herkunft.
+         */
+        actorLabel(actor) {
+            const name = typeof actor?.name === 'string' ? actor.name.trim() : '';
+
+            return name !== '' ? name : null;
+        },
+
+        /** Bekannte Gründe als Text, sonst der Schlüssel selbst (z. B. von anderen Plugins). */
+        cancelReasonLabel(reasonCode) {
+            const key = `ld-vectura.shipments.cancelReasons.${reasonCode}`;
+
+            return this.$te(key) ? this.$tc(key) : reasonCode;
+        },
+
+        dateLabel(value) {
+            return value ? Shopware.Utils.format.date(value) : '–';
+        },
+
+        trackingUrl(shipment, index) {
+            return shipment.trackingUrls?.[index] ?? null;
+        },
+
+        // ---------- Anlegen ----------
+        openCreate() {
+            this.result = null;
+            this.createErrors = [];
+            this.createForm = {
+                // Ein Schlüssel je Formular: Doppelklick liefert dieselbe Sendung (Vertrag 1, externalId).
+                externalId: `manual:${Shopware.Utils.createId()}`,
+                trackingText: '',
+                notifyCustomer: true,
+                rows: this.shippableItems.map((item) => {
+                    const open = this.open[item.id] ?? item.quantity;
+
+                    return {
+                        id: item.id,
+                        label: item.label,
+                        productNumber: item.productNumber,
+                        ordered: item.quantity,
+                        open,
+                        selected: open > 0,
+                        quantity: open > 0 ? open : item.quantity,
+                    };
+                }),
+            };
+        },
+
+        closeCreate() {
+            this.createForm = null;
+        },
+
+        async submitCreate() {
+            const form = this.createForm;
+            const lineItems = form.rows
+                .filter((row) => row.selected && row.quantity > 0)
+                .map((row) => ({ orderLineItemId: row.id, quantity: Math.round(row.quantity) }));
+
+            this.createErrors = [];
+            if (lineItems.length === 0) {
+                this.createErrors = [this.$tc('ld-vectura.shipments.errorNoLineItems')];
+
+                return;
+            }
+
+            this.isSaving = true;
+            try {
+                this.result = await request('post', `/_action/ld-vectura/order/${this.orderId}/shipments`, {
+                    lineItems,
+                    trackingCodes: splitTrackingCodes(form.trackingText),
+                    notifyCustomer: !!form.notifyCustomer,
+                    externalId: form.externalId,
+                });
+                this.createForm = null;
+                this.createNotificationSuccess({
+                    message: this.$tc(this.result.created
+                        ? 'ld-vectura.shipments.successCreated'
+                        : 'ld-vectura.shipments.successExisting'),
+                });
+                await this.load();
+            } catch (error) {
+                this.createErrors = [apiErrorMessage(error, this.$tc.bind(this))];
+            } finally {
+                this.isSaving = false;
+            }
+        },
+
+        // ---------- Storno ----------
+        openCancel(shipment) {
+            this.cancelItem = shipment;
+            this.cancelError = null;
+            this.cancelForm = { reasonCode: 'manual', reason: '', customerActionRequired: false };
+        },
+
+        closeCancel() {
+            this.cancelItem = null;
+        },
+
+        async submitCancel() {
+            this.isCancelling = true;
+            this.cancelError = null;
+            try {
+                const data = await request('post', `/_action/ld-vectura/shipment/${this.cancelItem.shipmentId}/cancel`, {
+                    reasonCode: this.cancelForm.reasonCode,
+                    reason: this.cancelForm.reason.trim() || null,
+                    customerActionRequired: !!this.cancelForm.customerActionRequired,
+                });
+                this.cancelItem = null;
+                this.result = null;
+                this.createNotificationSuccess({
+                    message: this.$tc(data?.cancelled
+                        ? 'ld-vectura.shipments.successCancelled'
+                        : 'ld-vectura.shipments.successAlreadyCancelled'),
+                });
+                await this.load();
+            } catch (error) {
+                this.cancelError = apiErrorMessage(error, this.$tc.bind(this));
+            } finally {
+                this.isCancelling = false;
+            }
+        },
+    },
+};

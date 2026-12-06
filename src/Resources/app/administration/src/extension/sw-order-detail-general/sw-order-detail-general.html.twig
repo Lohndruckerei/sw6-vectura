@@ -1,0 +1,5 @@
+{% block sw_order_detail_general_line_items_card %}
+{% parent %}
+
+<lv-order-shipments :order-id="$route.params.id" />
+{% endblock %}
