@@ -232,7 +232,7 @@ Sendung und keine Mail.“ und bei `addedLineItems` „… Positionen ergänzt.�
 Der Flow „Vectura: Versandmail …“ wird weiter **ausgeschaltet** ausgeliefert und im Live-Shop von Hand eingeschaltet.
 Im Testshop LD-DEV ist er eingeschaltet.
 
-### 5.5 Positionsnummer „Best.-Nr. - Pos.“ (Entwurf 06.12.2026, Benutzer vec-24-1 b, Ordo F27 a)
+### 5.5 Positionsnummer „Best.-Nr. - Pos.“ (umgesetzt in v0.15.0, 06.12.2026, Benutzer vec-24-1 b, Ordo F27 a)
 
 Vectura nennt Positionen überall mit der Positionsnummer vorweg, in derselben Schreibweise wie Ordo, Opus, Proba,
 Partnerportal und Mensura (N3 „Einstellungen wie Best.-Nr. …“, `RepeatOf::label`): **Bestellnummer, Leerzeichen,
