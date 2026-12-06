@@ -119,6 +119,11 @@
             <argument type="service" id="order_delivery.repository"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentStatusProvider"/>
             <argument type="service" id="event_dispatcher"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Shipment\DeliveryStateUpdater"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Shipment\DeliveryStateUpdater">
+            <argument type="service" id="Shopware\Core\System\StateMachine\StateMachineRegistry"/>
+            <argument type="service" id="logger"/>
         </service>
         <service id="Lohndruckerei\Vectura\Event\ShipmentFlowEventCollector">
             <argument type="service" id="Shopware\Core\Framework\Event\BusinessEventCollector"/>

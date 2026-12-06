@@ -84,4 +84,17 @@ final class ShipmentMailContentTest extends TestCase
         $changed['subject'] .= ' (angepasst)';
         self::assertNull(Migration1796601600ShipmentMailPositions::replacementFor($changed));
     }
+
+    public function testLinkSentenceOnlyWithTrackingUrl(): void
+    {
+        foreach ([[ShipmentMailContent::german(), 'Link beim Versanddienstleister'], [ShipmentMailContent::english(), "carrier's link"]] as [$content, $sentence]) {
+            $html = self::render($content['content_html'], self::values());
+            self::assertTrue(str_contains($html, $sentence));
+
+            // Carrier unbekannt: Nummer ohne Link → kein Satz zum Link
+            $html = self::render($content['content_html'], ['trackingUrls' => []] + self::values());
+            self::assertTrue(str_contains($html, 'TEST0001'));
+            self::assertFalse(str_contains($html, $sentence));
+        }
+    }
 }

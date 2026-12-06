@@ -26,6 +26,9 @@ use Shopware\Core\Checkout\Order\OrderCollection;
 use Shopware\Core\Checkout\Order\OrderEntity;
 use Shopware\Core\Framework\Api\Context\AdminApiSource;
 use Shopware\Core\Framework\Context;
+use Shopware\Core\System\StateMachine\Aggregation\StateMachineState\StateMachineStateEntity;
+use Lohndruckerei\Vectura\Service\Shipment\DeliveryStateUpdater;
+use Psr\Log\NullLogger;
 
 /**
  * registerExternal ohne Datenbank (Repositories im Speicher): Idempotenz über externalId, Nummern an der Lieferung,
@@ -43,7 +46,7 @@ final class ShipmentServiceTest extends TestCase
     private MemoryRepository $deliveries;
     private RecordingDispatcher $dispatcher;
 
-    private function service(): ShipmentService
+    private function service(?DeliveryStateUpdater $deliveryState = null, string $state = 'open'): ShipmentService
     {
         $item = new OrderLineItemEntity();
         $item->setId(self::ITEM);
@@ -51,12 +54,14 @@ final class ShipmentServiceTest extends TestCase
         $item->setLabel('Testplakat A1');
         $item->setPosition(1);
         $item->setPayload(['productNumber' => 'TEST-1']);
+        $item->setGood(true);
 
         $item2 = new OrderLineItemEntity();
         $item2->setId(self::ITEM2);
         $item2->setQuantity(1);
         $item2->setLabel('Testbanner');
         $item2->setPosition(2);
+        $item2->setGood(true);
 
         $position = new OrderDeliveryPositionEntity();
         $position->setId('0190a0b0c0d0e0f00000000000000005');
@@ -66,6 +71,10 @@ final class ShipmentServiceTest extends TestCase
         $delivery->setId(self::DELIVERY);
         $delivery->setTrackingCodes(['ALT12345']);
         $delivery->setPositions(new OrderDeliveryPositionCollection([$position]));
+        $stateEntity = new StateMachineStateEntity();
+        $stateEntity->setId('0190a0b0c0d0e0f000000000000000c1');
+        $stateEntity->setTechnicalName($state);
+        $delivery->setStateMachineState($stateEntity);
 
         $order = new OrderEntity();
         $order->setId(self::ORDER);
@@ -92,6 +101,7 @@ final class ShipmentServiceTest extends TestCase
             $this->deliveries,
             new ShipmentStatusProvider($this->shipments, new MemoryRepository(CarrierCollection::class, CarrierEntity::class, [$carrier])),
             $this->dispatcher,
+            $deliveryState,
         );
     }
 
@@ -163,7 +173,7 @@ final class ShipmentServiceTest extends TestCase
         self::assertSame(1, \count($this->deliveries->writes));
     }
 
-    public function testRepeatAddsMissingPositionSilently(): void
+    public function testRepeatAddsMissingPositionAndReportsIt(): void
     {
         $service = $this->service();
         $context = Context::createDefaultContext();
@@ -179,13 +189,23 @@ final class ShipmentServiceTest extends TestCase
             [['orderLineItemId' => self::ITEM, 'quantity' => 2], ['orderLineItemId' => self::ITEM2, 'quantity' => 1]],
             $this->shipments->entities[$first['shipmentId']]->getLineItems(),
         );
-        // kein Ereignis, keine Mail, keine zweite Sendung
-        self::assertSame(2, \count($this->dispatcher->events));
+        // Ergänzung 06.12.2026: Ereignis nur für die angehängte Position, ohne Mail; keine zweite Sendung
+        self::assertSame(3, \count($this->dispatcher->events));
+        $supplement = $this->dispatcher->events[2];
+        self::assertTrue($supplement instanceof ShipmentStatusEvent);
+        self::assertSame(ShipmentStatusEvent::SHIPPED, $supplement->getKey());
+        self::assertSame($first['shipmentId'], $supplement->getPayload()['shipmentId']);
+        self::assertSame([['orderLineItemId' => self::ITEM2, 'quantity' => 1]], $supplement->getPayload()['lineItems']);
+        self::assertTrue($supplement->getPayload()['supplement']);
+        self::assertFalse($supplement->getPayload()['notifyCustomer']);
+        self::assertSame(['00340434161094042557'], $supplement->getPayload()['trackingCodes']);
+        self::assertFalse($this->dispatcher->events[0]->getPayload()['supplement']);
         self::assertSame(1, \count($this->shipments->entities));
 
-        // dieselbe Meldung noch einmal: nichts mehr nachzutragen
+        // dieselbe Meldung noch einmal: nichts mehr nachzutragen, kein Ereignis
         $third = $service->registerExternal(['lineItems' => [['orderLineItemId' => self::ITEM2, 'quantity' => null]]] + self::input('ordo:3'), $context);
         self::assertSame([], $third['warnings'][0]['addedLineItems']);
+        self::assertSame(3, \count($this->dispatcher->events));
     }
 
     public function testPartlyNewCodesCreateShipment(): void
@@ -471,5 +491,90 @@ final class ShipmentServiceTest extends TestCase
         self::assertNull($rows[1]['sourceKey']);
         self::assertNull(ShipmentStatusProvider::actor(null));
         self::assertNull(ShipmentStatusProvider::actor([]));
+    }
+
+    /**
+     * Lieferstatus-Baustein, der Übergänge nur aufzeichnet (ohne State Machine).
+     */
+    private static function recordingStates(): DeliveryStateUpdater
+    {
+        return new class(null, new NullLogger()) extends DeliveryStateUpdater {
+            /** @var list<string> */
+            public array $actions = [];
+
+            protected function transition(string $deliveryId, string $action, Context $context): void
+            {
+                $this->actions[] = $action;
+            }
+        };
+    }
+
+    public function testDeliveryStateFollowsShipments(): void
+    {
+        // Lieferung enthält nur ITEM (Menge 2)
+        $states = self::recordingStates();
+        $service = $this->service($states);
+        $context = Context::createDefaultContext();
+
+        $service->registerExternal(['lineItems' => [['orderLineItemId' => self::ITEM, 'quantity' => 1]]] + self::input('ordo:1'), $context);
+        self::assertSame(['ship_partially'], $states->actions);
+
+        $states = self::recordingStates();
+        $service = $this->service($states);
+        $first = $service->registerExternal(self::input('ordo:1'), $context);
+        self::assertSame(['ship'], $states->actions);
+
+        // Storno: nichts mehr versendet → reopen (Lieferung steht im Test weiter auf open, daher neu mit shipped)
+        $states = self::recordingStates();
+        $service = $this->service($states, 'shipped');
+        $first = $service->registerExternal(self::input('ordo:1'), $context);
+        $service->cancel($first['shipmentId'], ['reasonCode' => 'wrong_address'], $context);
+        self::assertSame(['reopen'], $states->actions);
+    }
+
+    public function testDeliveryStateNotForcedFromOtherStates(): void
+    {
+        $states = self::recordingStates();
+        $service = $this->service($states, 'returned');
+        $result = $service->registerExternal(self::input('ordo:1'), Context::createDefaultContext());
+
+        self::assertTrue($result['created']);
+        self::assertSame([], $states->actions);
+    }
+
+    public function testDeliveryStateErrorDoesNotStopShipment(): void
+    {
+        $states = new class(null, new NullLogger()) extends DeliveryStateUpdater {
+            protected function transition(string $deliveryId, string $action, Context $context): void
+            {
+                throw new \RuntimeException('Übergang nicht erlaubt');
+            }
+        };
+        $service = $this->service($states);
+        $result = $service->registerExternal(self::input('ordo:1'), Context::createDefaultContext());
+
+        self::assertTrue($result['created']);
+        self::assertSame(2, \count($this->dispatcher->events));
+    }
+
+    public function testDeliveryStateRules(): void
+    {
+        self::assertNull(DeliveryStateUpdater::target([], []));
+        self::assertSame('open', DeliveryStateUpdater::target(['a' => 2], []));
+        self::assertSame('shipped_partially', DeliveryStateUpdater::target(['a' => 2, 'b' => 1], ['a' => 2]));
+        self::assertSame('shipped_partially', DeliveryStateUpdater::target(['a' => 2], ['a' => 1]));
+        self::assertSame('shipped', DeliveryStateUpdater::target(['a' => 2, 'b' => 1], ['a' => 3, 'b' => 1, 'x' => 5]));
+
+        self::assertSame([], DeliveryStateUpdater::actions('shipped', 'shipped'));
+        self::assertSame(['ship'], DeliveryStateUpdater::actions('open', 'shipped'));
+        self::assertSame(['ship_partially'], DeliveryStateUpdater::actions('open', 'shipped_partially'));
+        self::assertSame(['ship'], DeliveryStateUpdater::actions('shipped_partially', 'shipped'));
+        self::assertSame(['reopen'], DeliveryStateUpdater::actions('shipped_partially', 'open'));
+        self::assertSame(['reopen'], DeliveryStateUpdater::actions('shipped', 'open'));
+        self::assertSame(['reopen', 'ship_partially'], DeliveryStateUpdater::actions('shipped', 'shipped_partially'));
+        foreach (['returned', 'returned_partially', 'cancelled'] as $other) {
+            self::assertNull(DeliveryStateUpdater::actions($other, 'shipped'));
+            self::assertNull(DeliveryStateUpdater::actions($other, 'open'));
+        }
     }
 }
