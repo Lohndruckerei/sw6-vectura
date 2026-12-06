@@ -328,9 +328,15 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     bewusst nie (`lvShipping.status = manual`). Folge: Versand → Abholung behält die Tarif-Versandkosten;
     Abholung → Versand bleibt bei 0 €. Die Beträge muss die Administration von Hand anpassen (Versandkosten-Feld der
     Bestellung); eine automatische Neuberechnung wäre ein Eingriff in Shopwares Bestellbearbeitung und ist an die
-    Hauptsitzung gemeldet. **Offen, nicht geprüft:** Bei „Neu berechnen“ gibt der `VecturaCartProcessor` im Fall
-    `manual` die Position `lv-surcharge` (Verpackungszuschlag) nicht weiter; vermutlich entfällt sie dann
-    (unabhängig vom Wechsel der Versandart) – im Shop prüfen.
+    Hauptsitzung gemeldet.
+  - **Verpackungszuschlag beim Neuberechnen** (Fehler aus dem Shop-Test, Bestellung 10364, unabhängig vom Wechsel):
+    `POST /api/_action/order/{id}/recalculate` entfernte `lv-surcharge`. Ursache: `OrderConverter::convertToCart` legt
+    die Position in den Ausgangs-Warenkorb (`$original`), `$toCalculate` beginnt leer und jeder Processor übernimmt nur
+    seine Typen; der `VecturaCartProcessor` kehrte bei gespeicherten Versandkosten (`manual`, wegen
+    `SKIP_DELIVERY_PRICE_RECALCULATION` in `ADMIN_EDIT_ORDER_PERMISSIONS`) vorher zurück, also übernahm niemand die
+    Position, und `RecalculationService::deleteOldLineItems` löschte sie. Jetzt übernimmt
+    `VecturaCartProcessor::keepStoredSurcharge` im Fall `manual` den Zuschlag aus der Bestellung mit seinem
+    gespeicherten Betrag (wie die Versandkosten; kein Neuberechnen aus dem Tarif, keine Doppelung).
 - **Abholung** (gebaut auf `kern/abholung`, KONZEPT 9 Punkt 14):
   - Versandart „Abholung“ (`ld_vectura_pickup`, 0 €, alle Storefront-Kanäle) mit der Regel „Vectura: Abholung möglich“
     als Verfügbarkeit. Bedingung `ldVecturaPickupAllowed` (Rule Builder, Gruppe Warenkorb) liest die Cart-Extension

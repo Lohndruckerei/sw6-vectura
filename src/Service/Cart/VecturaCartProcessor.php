@@ -48,7 +48,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   Ist „Abholung“ gewählt, kostet der Versand 0 € ohne Verpackungszuschlag.
  *
  * Kein passender aktiver Tarif → Shopware-Betrag bleibt (sicherer Rückfall). Manuelle Versandkosten aus der
- * Admin-Bestellbearbeitung werden nie überschrieben.
+ * Admin-Bestellbearbeitung werden nie überschrieben; ein gespeicherter Verpackungszuschlag bleibt dann mit seinem
+ * Betrag erhalten (keepStoredSurcharge).
  */
 class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorInterface
 {
@@ -102,6 +103,7 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
         }
         if ($original->hasExtension(DeliveryProcessor::MANUAL_SHIPPING_COSTS) || $toCalculate->hasExtension(DeliveryProcessor::MANUAL_SHIPPING_COSTS)) {
             $toCalculate->addArrayExtension(self::EXTENSION, ['status' => 'manual']);
+            self::keepStoredSurcharge($original, $toCalculate);
 
             return;
         }
@@ -234,6 +236,24 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
         $lineItem->setPrice($this->priceCalculator->calculate(new QuantityPriceDefinition($amount, $rules, 1), $context));
 
         $cart->add($lineItem);
+    }
+
+    /**
+     * Gespeicherte Versandkosten (Admin-Bestellbearbeitung, „Neu berechnen“): Den Verpackungszuschlag `lv-surcharge`
+     * aus der Bestellung mit seinem gespeicherten Betrag übernehmen, wie die Versandkosten selbst.
+     *
+     * Hintergrund: Shopware baut beim Neuberechnen (`RecalculationService::recalculate`) den Warenkorb aus der Bestellung
+     * (`OrderConverter::convertToCart`, die Position steht in `$original`); `$toCalculate` beginnt ohne Positionen, und
+     * jeder Processor übernimmt nur seine eigenen Typen. Ohne diesen Schritt übernimmt niemand `lv-surcharge`, und
+     * `deleteOldLineItems` löscht die Position aus der Bestellung (Shop-Test 10364, 06.12.2026).
+     */
+    public static function keepStoredSurcharge(Cart $original, Cart $toCalculate): void
+    {
+        foreach ($original->getLineItems()->filterType(self::SURCHARGE_TYPE) as $lineItem) {
+            if (!$toCalculate->has($lineItem->getId()) && $lineItem->getPrice() !== null) {
+                $toCalculate->add($lineItem);
+            }
+        }
     }
 
     /**
