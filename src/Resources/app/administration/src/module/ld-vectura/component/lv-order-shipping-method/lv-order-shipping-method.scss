@@ -27,6 +27,15 @@ $lv-border: var(--color-border-primary-default, #d1d9e0);
     font-weight: 600;
 }
 
+.lv-order-shipping-method__loader {
+    position: static;
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+    margin-left: 4px;
+    background: none;
+}
+
 .lv-order-shipping-method__table {
     width: 100%;
     border-collapse: collapse;

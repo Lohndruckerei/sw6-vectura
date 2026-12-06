@@ -53,8 +53,20 @@
                 :hint="$tc('ld-vectura.shippingMethod.hintMethod', { name: methodName(currentId) }, 0)"
             />
 
+            <mt-banner
+                v-if="previewError"
+                variant="critical"
+            >
+                {{ previewError }}
+            </mt-banner>
+
             <div class="lv-order-shipping-method__label">
                 {{ $tc('ld-vectura.shippingMethod.labelPreview') }}
+                <mt-loader
+                    v-if="isPreviewing"
+                    size="16px"
+                    class="lv-order-shipping-method__loader"
+                />
                 <sw-help-text :text="$tc('ld-vectura.shippingMethod.helpPreview')" />
             </div>
             <table class="lv-order-shipping-method__table">
@@ -89,11 +101,22 @@
             </p>
 
             <mt-banner
-                v-for="(warning, index) in expectedWarnings"
-                :key="`expected-${index}`"
+                v-for="(warning, index) in previewWarnings"
+                :key="`preview-${index}`"
                 :variant="warning.variant"
             >
                 {{ warning.text }}
+                <ul
+                    v-if="warning.details.length > 0"
+                    class="lv-order-shipping-method__details"
+                >
+                    <li
+                        v-for="(detail, detailIndex) in warning.details"
+                        :key="detailIndex"
+                    >
+                        {{ detail }}
+                    </li>
+                </ul>
             </mt-banner>
         </template>
 
@@ -167,7 +190,7 @@
                     size="small"
                     variant="primary"
                     :is-loading="isSaving"
-                    :disabled="isUnchanged || isSaving || undefined"
+                    :disabled="!canConfirm || undefined"
                     @click="submit"
                 >
                     {{ $tc('ld-vectura.shippingMethod.buttonConfirm') }}

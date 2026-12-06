@@ -6,7 +6,6 @@ import {
     primaryDelivery,
     changeErrorMessage,
     changeWarnings,
-    READY_FIELD,
 } from './shipping-method';
 
 const { Criteria } = Shopware.Data;
@@ -17,8 +16,8 @@ const { Criteria } = Shopware.Data;
  * bestätigen → Kern-Endpunkt `POST /api/_action/ld-vectura/order/{orderId}/shipping-method` → Ergebnis mit den
  * echten Beträgen und Warnungen. Danach lädt die Bestellseite eine frische Entwurfsversion.
  *
- * Der Endpunkt kennt (noch) keinen Trockenlauf: Die Vorschau zeigt deshalb die bisherigen Beträge und „wird neu
- * berechnet“; die neuen Beträge stehen nach dem Umstellen im Ergebnis.
+ * Die Vorschau ist ein Trockenlauf desselben Endpunkts (`dryRun: true`, Vertrag e0e3602): gleiche Antwort, nichts
+ * gespeichert, kein Ereignis, keine Mail. Bestätigt wird erst danach mit dem echten Aufruf.
  */
 export default {
     template,
@@ -41,12 +40,6 @@ export default {
             type: String,
             required: true,
         },
-
-        /** Anzahl nicht stornierter Sendungen (aus der Sendungskarte), für den Hinweis vor dem Umstellen. */
-        activeShipments: {
-            type: Number,
-            default: 0,
-        },
     },
 
     data() {
@@ -58,6 +51,11 @@ export default {
             isSaving: false,
             error: null,
             result: null,
+            // Trockenlauf
+            preview: null,
+            isPreviewing: false,
+            previewError: null,
+            previewToken: 0,
         };
     },
 
@@ -129,20 +127,15 @@ export default {
             return this.$tc(`ld-vectura.shippingMethod.taxStatus.${status === 'net' || status === 'tax-free' ? 'net' : 'gross'}`);
         },
 
-        /** Was schon passiert ist und nach dem Umstellen bleibt (Vertrag: gesperrt wird nichts). */
-        expectedWarnings() {
-            if (this.isUnchanged) {
-                return [];
-            }
-            const warnings = [];
-            if (this.activeShipments > 0) {
-                warnings.push({ code: 'had_shipments' });
-            }
-            if (this.order?.customFields?.[READY_FIELD]) {
-                warnings.push({ code: 'pickup_ready_sent' });
-            }
+        /** Warnungen aus dem Trockenlauf (gleiche Objekte wie beim echten Umstellen). */
+        previewWarnings() {
+            return this.preview ? changeWarnings(this.preview.warnings, this.$tc.bind(this)) : [];
+        },
 
-            return changeWarnings(warnings, this.$tc.bind(this));
+        /** Bestätigen erst, wenn der Trockenlauf zur gewählten Versandart fertig und fehlerfrei ist. */
+        canConfirm() {
+            return !this.isUnchanged && !!this.preview && this.preview.shippingMethodId === this.selectedId
+                && !this.isPreviewing && !this.previewError && !this.isSaving;
         },
 
         resultWarnings() {
@@ -150,40 +143,32 @@ export default {
         },
 
         previewRows() {
-            const before = {
+            if (this.preview && !this.isPreviewing) {
+                return this.responseRows(this.preview, this.currentId);
+            }
+            const pending = this.isUnchanged ? '–' : this.$tc('ld-vectura.shippingMethod.textCalculating');
+
+            return this.rows({
                 method: this.methodName(this.currentId),
                 pickup: isPickup(this.currentId),
                 shipping: this.money(this.order?.shippingTotal),
                 total: this.money(this.order?.amountTotal),
-            };
-            const recalculated = this.$tc('ld-vectura.shippingMethod.textRecalculated');
-            const after = {
+            }, {
                 method: this.isUnchanged ? '–' : this.methodName(this.selectedId),
                 pickup: this.isUnchanged ? null : isPickup(this.selectedId),
-                shipping: this.isUnchanged ? '–' : recalculated,
-                total: this.isUnchanged ? '–' : recalculated,
-            };
-
-            return this.rows(before, after, true);
+                shipping: pending,
+                total: pending,
+            }, true);
         },
 
         resultRows() {
-            if (!this.result) {
-                return [];
-            }
-            const data = this.result;
+            return this.result ? this.responseRows(this.result, this.result.previousShippingMethodId) : [];
+        },
+    },
 
-            return this.rows({
-                method: this.methodName(data.previousShippingMethodId),
-                pickup: !!data.previousPickup,
-                shipping: this.money(data.shippingCosts?.before),
-                total: this.money(data.amountTotal?.before),
-            }, {
-                method: this.methodName(data.shippingMethodId),
-                pickup: !!data.pickup,
-                shipping: this.money(data.shippingCosts?.after),
-                total: this.money(data.amountTotal?.after),
-            }, false);
+    watch: {
+        selectedId() {
+            this.runPreview();
         },
     },
 
@@ -230,6 +215,67 @@ export default {
             ];
         },
 
+        /** Zeilen aus einer Antwort des Endpunkts (Trockenlauf oder echt). */
+        responseRows(data, previousShippingMethodId) {
+            return this.rows({
+                method: this.methodName(previousShippingMethodId),
+                pickup: !!data.previousPickup,
+                shipping: this.money(data.shippingCosts?.before),
+                total: this.money(data.amountTotal?.before),
+            }, {
+                method: this.methodName(data.shippingMethodId),
+                pickup: !!data.pickup,
+                shipping: this.money(data.shippingCosts?.after),
+                total: this.money(data.amountTotal?.after),
+            }, false);
+        },
+
+        body(dryRun) {
+            return {
+                shippingMethodId: this.selectedId,
+                orderDeliveryId: this.delivery.id,
+                dryRun,
+            };
+        },
+
+        /**
+         * Trockenlauf zur gewählten Versandart. Nur die Antwort des letzten Aufrufs zählt (schnelles Umwählen).
+         */
+        async runPreview() {
+            const token = ++this.previewToken;
+            this.preview = null;
+            this.previewError = null;
+            this.error = null;
+            if (this.isUnchanged || !this.delivery) {
+                this.isPreviewing = false;
+
+                return;
+            }
+            this.isPreviewing = true;
+            try {
+                const data = await request('post', `/_action/ld-vectura/order/${this.orderId}/shipping-method`, this.body(true));
+                if (token !== this.previewToken) {
+                    return;
+                }
+                if (data?.dryRun !== true) {
+                    // Sicherheitsnetz: Ein Kern ohne Trockenlauf hätte umgestellt – dann Ergebnis zeigen, nicht bestätigen lassen.
+                    this.result = { ...data, previousShippingMethodId: this.currentId };
+                    await this.reloadOrder();
+
+                    return;
+                }
+                this.preview = data;
+            } catch (error) {
+                if (token === this.previewToken) {
+                    this.previewError = changeErrorMessage(error, this.$tc.bind(this));
+                }
+            } finally {
+                if (token === this.previewToken) {
+                    this.isPreviewing = false;
+                }
+            }
+        },
+
         async open() {
             if (this.disabledReason) {
                 return;
@@ -237,12 +283,15 @@ export default {
             this.isOpen = true;
             this.error = null;
             this.result = null;
+            this.preview = null;
+            this.previewError = null;
             this.selectedId = null;
             await this.loadMethods();
         },
 
         close() {
             this.isOpen = false;
+            this.previewToken += 1;
         },
 
         async loadMethods() {
@@ -264,17 +313,14 @@ export default {
         },
 
         async submit() {
-            if (this.isUnchanged || this.isSaving) {
+            if (!this.canConfirm) {
                 return;
             }
             const previousShippingMethodId = this.currentId;
             this.isSaving = true;
             this.error = null;
             try {
-                const data = await request('post', `/_action/ld-vectura/order/${this.orderId}/shipping-method`, {
-                    shippingMethodId: this.selectedId,
-                    orderDeliveryId: this.delivery.id,
-                });
+                const data = await request('post', `/_action/ld-vectura/order/${this.orderId}/shipping-method`, this.body(false));
                 this.result = { ...data, previousShippingMethodId };
                 this.createNotificationSuccess({
                     message: this.$tc('ld-vectura.shippingMethod.success', { name: this.methodName(data.shippingMethodId) }, 0),

@@ -485,7 +485,7 @@
             "hintMethod": "Bisher: {name}",
             "optionCurrent": "{name} (bisher)",
             "labelPreview": "Vorschau vorher → nachher",
-            "helpPreview": "Was sich an der Bestellung ändert. Die neuen Beträge rechnet Vectura erst beim Umstellen aus, z. B. 12,90 € → 0,00 € bei Abholung; sie stehen danach im Ergebnis.",
+            "helpPreview": "Was sich an der Bestellung ändert, z. B. Versandkosten 12,90 € → 0,00 € bei Abholung. Vectura rechnet dafür probehalber, ohne zu speichern; erst „Versandart umstellen“ ändert die Bestellung.",
             "columnBefore": "Vorher",
             "columnAfter": "Nachher",
             "rows": {
@@ -496,7 +496,7 @@
             },
             "pickupYes": "Ja",
             "pickupNo": "Nein",
-            "textRecalculated": "wird beim Umstellen neu berechnet",
+            "textCalculating": "wird berechnet …",
             "hintAmounts": "Beträge {status} in {currency}, wie in der Bestellung.",
             "taxStatus": {
                 "gross": "brutto",

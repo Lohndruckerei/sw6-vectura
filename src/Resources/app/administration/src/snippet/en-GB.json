@@ -485,7 +485,7 @@
             "hintMethod": "Currently: {name}",
             "optionCurrent": "{name} (current)",
             "labelPreview": "Preview before → after",
-            "helpPreview": "What changes on the order. Vectura calculates the new amounts when changing, e.g. €12.90 → €0.00 for pickup; they are shown in the result afterwards.",
+            "helpPreview": "What changes on the order, e.g. shipping costs €12.90 → €0.00 for pickup. Vectura calculates this as a trial run without saving; only \"Change shipping method\" changes the order.",
             "columnBefore": "Before",
             "columnAfter": "After",
             "rows": {
@@ -496,7 +496,7 @@
             },
             "pickupYes": "Yes",
             "pickupNo": "No",
-            "textRecalculated": "recalculated when changing",
+            "textCalculating": "calculating …",
             "hintAmounts": "Amounts {status} in {currency}, as in the order.",
             "taxStatus": {
                 "gross": "gross",

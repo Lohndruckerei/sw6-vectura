@@ -9,10 +9,7 @@
     :is-loading="isLoading"
 >
     <template #headerRight>
-        <lv-order-shipping-method
-            :order-id="orderId"
-            :active-shipments="activeCount"
-        />
+        <lv-order-shipping-method :order-id="orderId" />
         <mt-button
             v-if="canEdit && shipments.length > 0"
             size="small"

@@ -574,13 +574,14 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
 - **Versandart umstellen** (`arbeitsplatz/versandart-umstellen`, Benutzer 06.12.2026): Shopware 6.7 sperrt die
   Versandart in der Bestellbearbeitung und rechnet die Versandkosten nicht neu. Knopf „Versandart umstellen“ in der
   Kopfzeile der Sendungskarte (Komponente `lv-order-shipping-method`, Hilfsfunktionen in `shipping-method.js`).
-  - Dialog: neue Versandart (aktive Versandarten, die bisherige mit „(bisher)“), Vorschau vorher → nachher (Versandart,
-    Abholung ja/nein, Versandkosten, Gesamtsumme). Der Endpunkt hat **keinen Trockenlauf**: Vor dem Bestätigen zeigt
-    die Vorschau die bisherigen Beträge und „wird beim Umstellen neu berechnet“, dazu vorab die Hinweise
-    `had_shipments` (nicht stornierte Sendungen in der Karte) und `pickup_ready_sent` (`ld_vectura_pickup_ready`).
-    Nach dem Bestätigen zeigt das Ergebnis die echten Beträge aus der Antwort (`shippingCosts`, `amountTotal`).
-  - `POST …/order/{orderId}/shipping-method` mit `shippingMethodId` und `orderDeliveryId` (Hauptlieferung, sonst die
-    erste). Warnungen als Banner: `had_shipments`, `pickup_ready_sent`, `manual_shipping_costs` (von Hand gesetzte
+  - Dialog: neue Versandart (aktive Versandarten, die bisherige mit „(bisher)“) → sofort **Trockenlauf**
+    (`dryRun: true`, Vertrag e0e3602, Kern f863dbc) → Vorschau vorher → nachher (Versandart, Abholung ja/nein,
+    Versandkosten, Gesamtsumme) mit den Warnungen des Trockenlaufs → „Versandart umstellen“ (echter Aufruf,
+    `dryRun: false`) → Ergebnis mit den echten Beträgen. Bestätigen erst, wenn der Trockenlauf zur gewählten Versandart
+    fehlerfrei da ist; bei schnellem Umwählen zählt nur die letzte Antwort. Antwortet der Kern auf einen Trockenlauf
+    ohne `dryRun: true` (alter Kern), zeigt der Dialog das als Ergebnis (es wurde dann schon umgestellt).
+  - `POST …/order/{orderId}/shipping-method` mit `shippingMethodId`, `orderDeliveryId` (Hauptlieferung, sonst die
+    erste) und `dryRun`. Warnungen als Banner: `had_shipments`, `pickup_ready_sent`, `manual_shipping_costs` (von Hand gesetzte
     Versandkosten bleiben), `shipping_method_blocked` mit `reason`, `cart_errors` mit den Einzelmeldungen
     (Stufe + Shopwares Text). Fehlercodes `UNCHANGED`, `ORDER_NOT_FOUND`, `DELIVERY_NOT_FOUND`,
     `SHIPPING_METHOD_NOT_FOUND`, `INVALID_INPUT` als Satz.
