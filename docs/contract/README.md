@@ -7,7 +7,7 @@ Einkaufspreise, EK-Regeln und Deckung kommen im Vertrag nie vor.
 |---|---|---|
 | `schema/cart-extension.schema.json` | Cart-Extension `lvShipping` (Rechenweg ohne Einkaufspreise) | ✅ Schritt 2 |
 | `store-api.yaml` | `POST /store-api/ld-vectura/estimate`, `GET /store-api/ld-vectura/order/{id}/shipments` | geplant (2F, 5F) |
-| `sendungen.md` | Dienste `ShipmentService::registerExternal`, `ShipmentStatusProvider::forOrder`, Ereignisse `ld_vectura.shipment.*` | ✅ umgesetzt in v0.5.0 (schema 1, nur `shipped`/`cancelled`); Ergänzung Runde 9 (Abschnitt 5: `notifyCustomer`, Positionen in der Mail, `duplicate_tracking`) Entwurf 04.12.2026, Prüfung Ordo; 5.5 Positionsnummer `positionNumber` („Best.-Nr. - Pos.“) Entwurf 06.12.2026 |
+| `sendungen.md` | Dienste `ShipmentService::registerExternal`, `ShipmentStatusProvider::forOrder`, Ereignisse `ld_vectura.shipment.*` | ✅ umgesetzt in v0.5.0 (schema 1, nur `shipped`/`cancelled`); Ergänzung Runde 9 (Abschnitt 5: `notifyCustomer`, Positionen in der Mail, `duplicate_tracking`) Entwurf 04.12.2026, Prüfung Ordo; 5.5 Positionsnummer `positionNumber` („Best.-Nr. - Pos.“) Entwurf 06.12.2026; Abschnitt 7 Reklamation „Transportschaden“ (Schadensfrist, Schadensfall, `ordo.complaint.transport_damage`, `ld_vectura.damage.reported`, Ersatzsendung mit `complaintId`) Entwurf 06.12.2026, Prüfung Ordo |
 | `logistik-vorschlaege.md` | `GET /api/_action/ld-vectura/logistics/suggestions` (Vectura → Mensura), Kosten-Tabelle `ld_vectura_shipping_cost`, Rang, Express-Schlüssel | ✅ umgesetzt in v0.8.0 |
 | `fixtures/cart/` | Beispielfälle mit Sollwerten | Schritt 2: als PHPUnit-Fälle in `tests/Backend/Unit/TariffCalculatorTest.php` |
 
