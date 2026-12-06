@@ -562,6 +562,8 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     `LD_VECTURA__*` als Satz mit Handlungshinweis, `INVALID_INPUT` mit dem Grund der API.
   - Storno mit Rückfrage (`sw-modal`): Grund (`manual` Sonstiges, `wrong_address`, `duplicate`), Erläuterung, „Kunde
     muss etwas tun“ (`customerActionRequired`).
+  - Wechsel zu einer anderen Bestellung ohne Neuladen: Positionen, Sendungen und Ergebnis werden zurückgesetzt und neu
+    geladen; späte Antworten der vorigen Bestellung werden verworfen (vorher „Unbekannte Position“).
   - Rechte: Karte nur mit `order:read`; Anlegen und Stornieren nur mit `order:update`, Knöpfe sonst ausgeblendet.
   - Hilfsfunktionen ohne Vue in `component/lv-order-shipments/shipments.js` (Aufruf, Fehler- und Warnungstexte,
     Nummern trennen, offene Mengen).
@@ -580,6 +582,11 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     `dryRun: false`) → Ergebnis mit den echten Beträgen. Bestätigen erst, wenn der Trockenlauf zur gewählten Versandart
     fehlerfrei da ist; bei schnellem Umwählen zählt nur die letzte Antwort. Antwortet der Kern auf einen Trockenlauf
     ohne `dryRun: true` (alter Kern), zeigt der Dialog das als Ergebnis (es wurde dann schon umgestellt).
+  - Warnungen im Trockenlauf mit eigenen Texten, wo das Ergebnis in der Vergangenheit spricht
+    (`manual_shipping_costs`, `shipping_method_blocked`: „würde trotzdem umgestellt“; `warningsPreview.*`).
+  - Beschriftung der Beträge: Versandkosten (`shippingTotal`) nach Steuerstatus der Bestellung (B2B: netto),
+    Gesamtsumme (`amountTotal`) immer „inkl. MwSt.“ (steuerfrei: „ohne MwSt.“). Eine Summe ohne MwSt. für „nachher“
+    liefert die Antwort nicht.
   - `POST …/order/{orderId}/shipping-method` mit `shippingMethodId`, `orderDeliveryId` (Hauptlieferung, sonst die
     erste) und `dryRun`. Warnungen als Banner: `had_shipments`, `pickup_ready_sent`, `manual_shipping_costs` (von Hand gesetzte
     Versandkosten bleiben), `shipping_method_blocked` mit `reason`, `cart_errors` mit den Einzelmeldungen

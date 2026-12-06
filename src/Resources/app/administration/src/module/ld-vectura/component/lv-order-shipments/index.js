@@ -41,6 +41,7 @@ export default {
         return {
             shipments: [],
             lineItems: [],
+            lineItemsOrderId: null,
             isLoading: false,
             loadError: null,
             // Anlegen
@@ -121,6 +122,11 @@ export default {
         orderId: {
             immediate: true,
             handler() {
+                // Beim Wechsel zu einer anderen Bestellung (ohne Neuladen) gehören die Positionen der vorigen nicht dazu.
+                this.lineItems = [];
+                this.lineItemsOrderId = null;
+                this.shipments = [];
+                this.result = null;
                 this.load();
             },
         },
@@ -132,27 +138,40 @@ export default {
                 return;
             }
 
+            const orderId = this.orderId;
             this.isLoading = true;
             this.loadError = null;
             try {
                 const [shipments] = await Promise.all([
-                    request('get', `/_action/ld-vectura/order/${this.orderId}/shipments`),
-                    this.lineItems.length ? Promise.resolve() : this.loadLineItems(),
+                    request('get', `/_action/ld-vectura/order/${orderId}/shipments`),
+                    this.lineItemsOrderId === orderId ? Promise.resolve() : this.loadLineItems(orderId),
                 ]);
+                if (orderId !== this.orderId) {
+                    return;
+                }
                 this.shipments = [...(shipments ?? [])].reverse();
             } catch (error) {
+                if (orderId !== this.orderId) {
+                    return;
+                }
                 this.shipments = [];
                 this.loadError = apiErrorMessage(error, this.$tc.bind(this));
             } finally {
-                this.isLoading = false;
+                if (orderId === this.orderId) {
+                    this.isLoading = false;
+                }
             }
         },
 
-        async loadLineItems() {
+        async loadLineItems(orderId = this.orderId) {
             const criteria = new Criteria(1, 500);
-            criteria.addFilter(Criteria.equals('orderId', this.orderId));
+            criteria.addFilter(Criteria.equals('orderId', orderId));
             criteria.addSorting(Criteria.sort('position', 'ASC'));
             const items = await this.lineItemRepository.search(criteria, Shopware.Context.api);
+            if (orderId !== this.orderId) {
+                return;
+            }
+            this.lineItemsOrderId = orderId;
             this.lineItems = [...items]
                 .filter((item) => !item.parentId)
                 .map((item) => ({

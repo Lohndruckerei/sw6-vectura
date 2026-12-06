@@ -121,15 +121,27 @@ export default {
             return this.order?.currency?.isoCode ?? 'EUR';
         },
 
-        taxStatusLabel() {
-            const status = this.order?.price?.taxStatus ?? this.order?.taxStatus ?? 'gross';
+        taxStatus() {
+            return this.order?.price?.taxStatus ?? this.order?.taxStatus ?? 'gross';
+        },
 
-            return this.$tc(`ld-vectura.shippingMethod.taxStatus.${status === 'net' || status === 'tax-free' ? 'net' : 'gross'}`);
+        /**
+         * Beschriftung der Beträge: `shippingTotal` folgt dem Steuerstatus der Bestellung (B2B: netto),
+         * `amountTotal` ist immer der Endbetrag inkl. MwSt. (steuerfrei: ohne MwSt.).
+         */
+        amountLabels() {
+            const shipping = this.taxStatus === 'gross' ? 'gross' : 'net';
+            const total = this.taxStatus === 'tax-free' ? 'taxFree' : 'inclTax';
+
+            return {
+                shipping: this.$tc(`ld-vectura.shippingMethod.taxStatus.${shipping}`),
+                total: this.$tc(`ld-vectura.shippingMethod.taxStatus.${total}`),
+            };
         },
 
         /** Warnungen aus dem Trockenlauf (gleiche Objekte wie beim echten Umstellen). */
         previewWarnings() {
-            return this.preview ? changeWarnings(this.preview.warnings, this.$tc.bind(this)) : [];
+            return this.preview ? changeWarnings(this.preview.warnings, this.$tc.bind(this), true) : [];
         },
 
         /** Bestätigen erst, wenn der Trockenlauf zur gewählten Versandart fertig und fehlerfrei ist. */

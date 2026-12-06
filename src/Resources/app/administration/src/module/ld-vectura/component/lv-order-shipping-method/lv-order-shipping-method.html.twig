@@ -84,7 +84,13 @@
                         :key="row.key"
                         :class="{ 'is--changed': row.changed }"
                     >
-                        <th>{{ $tc(`ld-vectura.shippingMethod.rows.${row.key}`) }}</th>
+                        <th>
+                            {{ $tc(`ld-vectura.shippingMethod.rows.${row.key}`) }}
+                            <span
+                                v-if="amountLabels[row.key]"
+                                class="lv-order-shipping-method__tax"
+                            >{{ amountLabels[row.key] }}</span>
+                        </th>
                         <td :class="{ 'is--num': row.key === 'shipping' || row.key === 'total' }">{{ row.before }}</td>
                         <td class="is--arrow">
                             <mt-icon
@@ -97,7 +103,7 @@
                 </tbody>
             </table>
             <p class="lv-order-shipping-method__hint">
-                {{ $tc('ld-vectura.shippingMethod.hintAmounts', { status: taxStatusLabel, currency: currencyCode }, 0) }}
+                {{ $tc('ld-vectura.shippingMethod.hintAmounts', { currency: currencyCode }, 0) }}
             </p>
 
             <mt-banner
@@ -141,7 +147,13 @@
                         :key="row.key"
                         :class="{ 'is--changed': row.changed }"
                     >
-                        <th>{{ $tc(`ld-vectura.shippingMethod.rows.${row.key}`) }}</th>
+                        <th>
+                            {{ $tc(`ld-vectura.shippingMethod.rows.${row.key}`) }}
+                            <span
+                                v-if="amountLabels[row.key]"
+                                class="lv-order-shipping-method__tax"
+                            >{{ amountLabels[row.key] }}</span>
+                        </th>
                         <td :class="{ 'is--num': row.key === 'shipping' || row.key === 'total' }">{{ row.before }}</td>
                         <td class="is--arrow">
                             <mt-icon
@@ -154,7 +166,7 @@
                 </tbody>
             </table>
             <p class="lv-order-shipping-method__hint">
-                {{ $tc('ld-vectura.shippingMethod.hintAmounts', { status: taxStatusLabel, currency: currencyCode }, 0) }}
+                {{ $tc('ld-vectura.shippingMethod.hintAmounts', { currency: currencyCode }, 0) }}
             </p>
 
             <mt-banner

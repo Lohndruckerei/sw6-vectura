@@ -67,22 +67,28 @@ export function changeErrorMessage(error, tc) {
     return tc('ld-vectura.shippingMethod.errors.UNKNOWN', { status: status ?? '–' }, 0);
 }
 
+/** Warnungen, deren Text im Ergebnis in der Vergangenheit steht und in der Vorschau eine eigene Form hat. */
+export const PREVIEW_WORDING = ['manual_shipping_costs', 'shipping_method_blocked'];
+
 /**
  * Warnungen der Antwort (Objekte mit `code`) als Einträge `{ variant, text, details[] }` für Banner.
- * `cart_errors` bringt Shopwares Meldungen (Englisch) als Einzelzeilen mit.
+ * `cart_errors` bringt Shopwares Meldungen (Englisch) als Einzelzeilen mit. `preview` = Trockenlauf: Texte im
+ * Konjunktiv („würde umgestellt“), es ist noch nichts passiert.
  */
-export function changeWarnings(warnings, tc) {
+export function changeWarnings(warnings, tc, preview = false) {
+    const text = (code) => tc(`ld-vectura.shippingMethod.${preview && PREVIEW_WORDING.includes(code) ? 'warningsPreview' : 'warnings'}.${code}`);
+
     return (warnings ?? []).map((warning) => {
         const code = typeof warning === 'string' ? warning : warning?.code;
         switch (code) {
             case 'had_shipments':
             case 'pickup_ready_sent':
             case 'manual_shipping_costs':
-                return { variant: 'attention', text: tc(`ld-vectura.shippingMethod.warnings.${code}`), details: [] };
+                return { variant: 'attention', text: text(code), details: [] };
             case 'shipping_method_blocked':
                 return {
                     variant: 'attention',
-                    text: tc('ld-vectura.shippingMethod.warnings.shipping_method_blocked'),
+                    text: text('shipping_method_blocked'),
                     details: warning.reason
                         ? [tc('ld-vectura.shippingMethod.warnings.reason', { reason: warning.reason }, 0)]
                         : [],

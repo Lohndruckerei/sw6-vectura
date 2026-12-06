@@ -497,10 +497,12 @@
             "pickupYes": "Yes",
             "pickupNo": "No",
             "textCalculating": "calculating …",
-            "hintAmounts": "Amounts {status} in {currency}, as in the order.",
+            "hintAmounts": "Amounts in {currency}. Shipping costs as in the order, the total is the order's final amount.",
             "taxStatus": {
                 "gross": "gross",
-                "net": "net"
+                "net": "net",
+                "inclTax": "incl. VAT",
+                "taxFree": "excl. VAT (tax-free)"
             },
             "buttonConfirm": "Change shipping method",
             "buttonClose": "Close",
@@ -525,6 +527,10 @@
                 "reason": "Reason: {reason}",
                 "cart_errors": "Shopware reports while recalculating:",
                 "other": "Notice from the interface: {code}"
+            },
+            "warningsPreview": {
+                "manual_shipping_costs": "The shipping costs are set manually and would remain unchanged when changing. Adjust them in the order afterwards if needed.",
+                "shipping_method_blocked": "According to its availability rule, the new shipping method is actually blocked for this order (e.g. pickup although a line item cannot be picked up). It would be changed anyway – please check first."
             },
             "errors": {
                 "ORDER_NOT_FOUND": "The order was not found. Reload the page.",

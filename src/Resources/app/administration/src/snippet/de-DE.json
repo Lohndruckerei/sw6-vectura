@@ -497,10 +497,12 @@
             "pickupYes": "Ja",
             "pickupNo": "Nein",
             "textCalculating": "wird berechnet …",
-            "hintAmounts": "Beträge {status} in {currency}, wie in der Bestellung.",
+            "hintAmounts": "Beträge in {currency}. Versandkosten wie in der Bestellung, die Gesamtsumme ist der Endbetrag der Bestellung.",
             "taxStatus": {
                 "gross": "brutto",
-                "net": "netto"
+                "net": "netto",
+                "inclTax": "inkl. MwSt.",
+                "taxFree": "ohne MwSt. (steuerfrei)"
             },
             "buttonConfirm": "Versandart umstellen",
             "buttonClose": "Schließen",
@@ -525,6 +527,10 @@
                 "reason": "Grund: {reason}",
                 "cart_errors": "Shopware meldet beim Neuberechnen (Text auf Englisch):",
                 "other": "Hinweis der Schnittstelle: {code}"
+            },
+            "warningsPreview": {
+                "manual_shipping_costs": "Die Versandkosten sind von Hand gesetzt und würden beim Umstellen unverändert bleiben. Bei Bedarf danach in der Bestellung anpassen.",
+                "shipping_method_blocked": "Die neue Versandart ist für diese Bestellung laut ihrer Verfügbarkeitsregel eigentlich gesperrt (z. B. Abholung, obwohl eine Position nicht abholbar ist). Sie würde trotzdem umgestellt – bitte vorher prüfen."
             },
             "errors": {
                 "ORDER_NOT_FOUND": "Die Bestellung wurde nicht gefunden. Seite neu laden.",

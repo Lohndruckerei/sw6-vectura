@@ -81,6 +81,13 @@ $lv-border: var(--color-border-primary-default, #d1d9e0);
     }
 }
 
+.lv-order-shipping-method__tax {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: $lv-text3;
+}
+
 .lv-order-shipping-method__hint {
     margin: 8px 0 16px;
     font-size: 13px;
