@@ -44,6 +44,7 @@ final class ShipmentServiceTest extends TestCase
 
     private MemoryRepository $shipments;
     private MemoryRepository $deliveries;
+    private MemoryRepository $orders;
     private RecordingDispatcher $dispatcher;
 
     private function service(?DeliveryStateUpdater $deliveryState = null, string $state = 'open'): ShipmentService
@@ -97,7 +98,7 @@ final class ShipmentServiceTest extends TestCase
 
         return new ShipmentService(
             $this->shipments,
-            new MemoryRepository(OrderCollection::class, OrderEntity::class, [$order]),
+            $this->orders = new MemoryRepository(OrderCollection::class, OrderEntity::class, [$order]),
             $this->deliveries,
             new ShipmentStatusProvider($this->shipments, new MemoryRepository(CarrierCollection::class, CarrierEntity::class, [$carrier])),
             $this->dispatcher,
@@ -259,7 +260,7 @@ final class ShipmentServiceTest extends TestCase
         $flow = $this->dispatcher->events[1];
         self::assertTrue($flow instanceof ShipmentFlowEvent);
         self::assertSame(
-            [['orderLineItemId' => self::ITEM, 'label' => 'Testplakat A1', 'productNumber' => 'TEST-1', 'quantity' => 2]],
+            [['orderLineItemId' => self::ITEM, 'positionNumber' => '10323 - 1', 'label' => 'Testplakat A1', 'productNumber' => 'TEST-1', 'quantity' => 2]],
             $flow->getValues()['positions'],
         );
     }
@@ -383,10 +384,14 @@ final class ShipmentServiceTest extends TestCase
         self::assertTrue($payload['notifyCustomer']);
         self::assertTrue($this->dispatcher->events[1] instanceof ShipmentFlowEvent);
 
-        // forOrder zeigt die Gruppe
-        $provider = new ShipmentStatusProvider($this->shipments, new MemoryRepository(CarrierCollection::class, CarrierEntity::class));
+        // forOrder zeigt die Gruppe und die Positionsnummer „Best.-Nr. - Pos.“ (sendungen.md 5.5)
+        $provider = new ShipmentStatusProvider($this->shipments, new MemoryRepository(CarrierCollection::class, CarrierEntity::class), $this->orders);
         $rows = $provider->forOrder(self::ORDER, Context::createDefaultContext());
         self::assertSame('g:2026-12-08:adresse-1', $rows[0]['groupKey']);
+        self::assertSame('10323 - 1', $rows[0]['lineItems'][0]['positionNumber']);
+        // ohne Bestell-Repository (alte Verdrahtung): Feld da, aber null
+        $rows = (new ShipmentStatusProvider($this->shipments, new MemoryRepository(CarrierCollection::class, CarrierEntity::class)))->forOrder(self::ORDER, Context::createDefaultContext());
+        self::assertNull($rows[0]['lineItems'][0]['positionNumber']);
     }
 
     public function testInternalRepeatSameExternalIdWithoutEvent(): void
@@ -602,8 +607,12 @@ final class ShipmentServiceTest extends TestCase
         self::assertNull($position['quantity']);
         self::assertTrue($position['quantityUnknown']);
 
-        // forOrder zeigt den Eintrag ebenso
+        // forOrder zeigt den Eintrag ebenso, mit Positionsnummer „Best.-Nr. - Pos.“ (sendungen.md 5.5)
         self::assertSame([$unknown], ShipmentStatusProvider::lineItems($this->shipments->entities[$second['shipmentId']]));
+        self::assertSame(
+            [['orderLineItemId' => self::ITEM, 'positionNumber' => '10323 - 1', 'quantity' => null, 'quantityUnknown' => true]],
+            ShipmentStatusProvider::lineItems($this->shipments->entities[$second['shipmentId']], [self::ITEM => '10323 - 1']),
+        );
     }
 
     public function testMailPositionsSkipZeroQuantities(): void
@@ -621,7 +630,7 @@ final class ShipmentServiceTest extends TestCase
         self::assertSame([], ShipmentFlowEvent::positions($order, [['orderLineItemId' => self::ITEM, 'quantity' => null]]));
         // Menge unbekannt nur mit Kennzeichen; mit zugleich gemeldeter Menge gilt die Menge
         self::assertSame(
-            [['orderLineItemId' => self::ITEM, 'label' => 'Aluverbund', 'productNumber' => null, 'quantity' => null, 'quantityUnknown' => true]],
+            [['orderLineItemId' => self::ITEM, 'positionNumber' => null, 'label' => 'Aluverbund', 'productNumber' => null, 'quantity' => null, 'quantityUnknown' => true]],
             ShipmentFlowEvent::positions($order, [['orderLineItemId' => self::ITEM, 'quantity' => null, 'quantityUnknown' => true]]),
         );
         self::assertSame(1, ShipmentFlowEvent::positions($order, [

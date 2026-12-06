@@ -149,6 +149,14 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
     }
 }
 
+// Positionsnummer „269453 - 1:“ vor der Position (sendungen.md 5.5)
+.lv-order-shipments__pos {
+    margin-right: 4px;
+    color: $lv-text2;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 .lv-order-shipments__muted {
     display: block;
     color: $lv-text2;

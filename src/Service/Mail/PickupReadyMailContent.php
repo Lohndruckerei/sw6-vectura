@@ -13,6 +13,7 @@ namespace Lohndruckerei\Vectura\Service\Mail;
  * Fassung 2 (06.12.2026, Fund aus dem Opus-Test, Bestellung 10350): Den Abholhinweis aus dem Checkout (`hint`, z. B.
  * „Abholung nach Fertigstellung, wir melden uns.“) zeigt die Mail nicht mehr, er widerspricht „ist abholbereit“;
  * stattdessen „Bitte nennen Sie bei der Abholung Ihre Bestellnummer …“.
+ * Fassung 3 (06.12.2026, vec-24-1 b): jede Position mit `positionNumber` „Best.-Nr. - Pos.“ vorweg (sendungen.md 5.5).
  *
  * Bei jeder Textänderung die Prüfsumme der bisherigen Fassung in `PREVIOUS_VERSIONS` aufnehmen und eine Migration
  * anlegen, die nur unveränderte Vorlagen aktualisiert (wie Migration1797120000PickupReadyMailOrderNumber).
@@ -23,9 +24,9 @@ final class PickupReadyMailContent
      * SHA-1 über `subject + "\0" + content_html + "\0" + content_plain` der ausgelieferten Fassungen je Sprache.
      */
     public const PREVIOUS_VERSIONS = [
-        // Fassung 1 (v0.12.0, kern/sendung-intern), mit Abholhinweis aus dem Checkout
-        'de-DE' => ['b9fba84c17e49f304725ca97e966f0a052b16a88'],
-        'en-GB' => ['cbadcdf5ae78329c7fd14b4c0bfefffff0bb528f'],
+        // Fassung 1 (v0.12.0, kern/sendung-intern), mit Abholhinweis aus dem Checkout; Fassung 2 (v0.13, Bestellnummer)
+        'de-DE' => ['b9fba84c17e49f304725ca97e966f0a052b16a88', 'ee09ea3c55f60730a96687cbe693905a0e56208a'],
+        'en-GB' => ['cbadcdf5ae78329c7fd14b4c0bfefffff0bb528f', '49a1f484870172b627a5fcc64e9ea0b44283d16a'],
     ];
 
     /**
@@ -73,7 +74,7 @@ final class PickupReadyMailContent
         <p>Zur Abholung bereit:</p>
         <ul>
             {% for position in positions %}
-                <li>{{ position.quantity }} × {{ position.label }}</li>
+                <li>{% if position.positionNumber|default(null) %}{{ position.positionNumber }}: {% endif %}{{ position.quantity }} × {{ position.label }}</li>
             {% endfor %}
         </ul>
     {% endif %}
@@ -90,7 +91,7 @@ TWIG,
 Ihre Bestellung {{ order.orderNumber }} ist abholbereit.
 {% if positions is defined and positions is not empty %}
 Zur Abholung bereit:
-{% for position in positions %}- {{ position.quantity }} × {{ position.label }}{{ '' }}
+{% for position in positions %}- {% if position.positionNumber|default(null) %}{{ position.positionNumber }}: {% endif %}{{ position.quantity }} × {{ position.label }}{{ '' }}
 {% endfor %}
 {% endif %}
 
@@ -122,7 +123,7 @@ TWIG,
         <p>Ready for pickup:</p>
         <ul>
             {% for position in positions %}
-                <li>{{ position.quantity }} × {{ position.label }}</li>
+                <li>{% if position.positionNumber|default(null) %}{{ position.positionNumber }}: {% endif %}{{ position.quantity }} × {{ position.label }}</li>
             {% endfor %}
         </ul>
     {% endif %}
@@ -139,7 +140,7 @@ Dear {{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }},
 Your order {{ order.orderNumber }} is ready for pickup.
 {% if positions is defined and positions is not empty %}
 Ready for pickup:
-{% for position in positions %}- {{ position.quantity }} × {{ position.label }}{{ '' }}
+{% for position in positions %}- {% if position.positionNumber|default(null) %}{{ position.positionNumber }}: {% endif %}{{ position.quantity }} × {{ position.label }}{{ '' }}
 {% endfor %}
 {% endif %}
 

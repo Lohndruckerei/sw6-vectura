@@ -154,6 +154,10 @@
                             :key="item.orderLineItemId"
                         >
                             <span
+                                v-if="item.positionNumber"
+                                class="lv-order-shipments__pos"
+                            >{{ item.positionNumber }}:</span>
+                            <span
                                 v-if="isQuantityUnknown(item)"
                                 class="lv-order-shipments__qty is--unknown"
                                 :title="$tc('ld-vectura.shipments.helpQuantityUnknown')"
@@ -268,6 +272,10 @@
                         />
                     </td>
                     <td>
+                        <span
+                            v-if="row.positionNumber"
+                            class="lv-order-shipments__pos"
+                        >{{ row.positionNumber }}:</span>
                         <strong>{{ row.label }}</strong>
                         <span
                             v-if="row.productNumber"

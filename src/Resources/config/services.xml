@@ -113,6 +113,7 @@
         <service id="Lohndruckerei\Vectura\Service\ShipmentStatusProvider" public="true">
             <argument type="service" id="ld_vectura_shipment.repository"/>
             <argument type="service" id="ld_vectura_carrier.repository"/>
+            <argument type="service" id="order.repository"/>
         </service>
         <service id="Lohndruckerei\Vectura\Service\ShipmentService" public="true">
             <argument type="service" id="ld_vectura_shipment.repository"/>
