@@ -1,6 +1,6 @@
 import template from './lv-order-shipments.html.twig';
 import './lv-order-shipments.scss';
-import { request, apiErrorMessage, warningMessages, splitTrackingCodes, openQuantities } from './shipments';
+import { request, apiErrorMessage, warningMessages, splitTrackingCodes, openQuantities, positionNumber } from './shipments';
 import { pickupNote } from '../lv-order-shipping-method/shipping-method';
 
 const { Criteria } = Shopware.Data;
@@ -108,6 +108,16 @@ export default {
             }));
         },
 
+        /**
+         * Bestellnummer für die Positionsnummer im Dialog (aus Shopwares Bestellseite; nur wenn der Store schon diese
+         * Bestellung hält, nach einem Wechsel ohne Neuladen sonst die vorige).
+         */
+        orderNumber() {
+            const order = Shopware.Store.get('swOrderDetail').order;
+
+            return order?.id === this.orderId ? order.orderNumber ?? null : null;
+        },
+
         /** Vermerk `ld_vectura_pickup_changed` der Bestellung (aus Shopwares Bestellseite, lädt nach dem Umstellen neu). */
         pickupNote() {
             return pickupNote(Shopware.Store.get('swOrderDetail').order?.customFields);
@@ -177,6 +187,7 @@ export default {
                 .map((item) => ({
                     id: item.id,
                     good: item.good === true,
+                    position: item.position,
                     label: item.label,
                     productNumber: item.payload?.productNumber ?? null,
                     quantity: item.quantity,
@@ -260,6 +271,7 @@ export default {
 
                     return {
                         id: item.id,
+                        positionNumber: positionNumber(this.orderNumber, item.position),
                         label: item.label,
                         productNumber: item.productNumber,
                         ordered: item.quantity,
