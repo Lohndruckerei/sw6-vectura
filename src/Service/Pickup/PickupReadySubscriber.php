@@ -22,7 +22,8 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * Subscriber einfach nichts.
  *
  * Gelesen wird nur über Methoden, die das Ereignis haben muss: `getOrderId()`, `getContext()` und `getValues()['opus']`
- * (`shipmentGroup.lineItemIds`, `groupKey`, `label`). Fehler hier dürfen Opus' Aktion „Abholbereit“ nicht abbrechen:
+ * (`shipmentGroup.lineItems` mit der Menge der Gruppe ab Opus-Vertrag 0.13, sonst `lineItemIds` mit der Bestellmenge,
+ * `groupKey`, `label`). Fehler hier dürfen Opus' Aktion „Abholbereit“ nicht abbrechen:
  * Sie werden protokolliert, die Mail entfällt dann.
  */
 final class PickupReadySubscriber implements EventSubscriberInterface
@@ -66,16 +67,36 @@ final class PickupReadySubscriber implements EventSubscriberInterface
         $opus = method_exists($event, 'getValues') ? ($event->getValues()['opus'] ?? null) : null;
         $group = \is_array($opus) && \is_array($opus['shipmentGroup'] ?? null) ? $opus['shipmentGroup'] : [];
 
-        $flowEvent = self::flowEvent($this->loadOrder(strtolower($orderId), $context), $group, $context);
-        if ($flowEvent !== null) {
-            $this->eventDispatcher->dispatch($flowEvent, PickupReadyFlowEvent::NAME);
+        $order = $this->loadOrder(strtolower($orderId), $context);
+        $flowEvent = self::flowEvent($order, $group, $context);
+        if ($order === null || $flowEvent === null) {
+            return;
+        }
+        $this->eventDispatcher->dispatch($flowEvent, PickupReadyFlowEvent::NAME);
+        $this->markReady($order, \is_string($group['groupKey'] ?? null) ? $group['groupKey'] : null, $context);
+    }
+
+    /**
+     * Merker `order.customFields.ld_vectura_pickup_ready` {at, groupKeys}: „Abholbereit“ wurde ausgelöst. Grundlage des
+     * Vermerks beim späteren Wechsel der Versandart (PickupChangeSubscriber); Fehler hier verhindern die Mail nicht.
+     */
+    private function markReady(OrderEntity $order, ?string $groupKey, Context $context): void
+    {
+        try {
+            $current = $order->getCustomFields()[PickupChange::READY_FIELD] ?? null;
+            $marker = PickupChange::readyMarker(\is_array($current) ? $current : null, $groupKey, new \DateTimeImmutable());
+            $context->scope(Context::SYSTEM_SCOPE, function (Context $system) use ($order, $marker): void {
+                $this->orderRepository->update([['id' => $order->getId(), 'customFields' => [PickupChange::READY_FIELD => $marker]]], $system);
+            });
+        } catch (\Throwable $e) {
+            $this->logger->warning('LdVectura: Merker „Abholbereit“ nicht gespeichert: ' . $e->getMessage(), ['exception' => $e]);
         }
     }
 
     /**
      * Flow-Ereignis für eine Bestellung, null = keine Abholbestellung (kein `ld_vectura_pickup` mit schema 1).
      *
-     * @param array<string, mixed> $group `shipmentGroup` aus Opus (lineItemIds, groupKey, label)
+     * @param array<string, mixed> $group `shipmentGroup` aus Opus (lineItems ab 0.13, lineItemIds, groupKey, label)
      */
     public static function flowEvent(?OrderEntity $order, array $group, Context $context): ?PickupReadyFlowEvent
     {
@@ -97,7 +118,7 @@ final class PickupReadySubscriber implements EventSubscriberInterface
                 'source' => 'opus',
             ],
             $context,
-            PickupReadyFlowEvent::positionsFor($order, $group['lineItemIds'] ?? null),
+            PickupReadyFlowEvent::positionsFor($order, $group['lineItemIds'] ?? null, $group['lineItems'] ?? null),
         );
     }
 

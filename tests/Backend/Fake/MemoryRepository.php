@@ -98,6 +98,27 @@ class MemoryRepository extends EntityRepository
         return new EntityWrittenContainerEvent($context, new NestedEventCollection(), []);
     }
 
+    /** Versionen werden nicht nachgebildet, nur festgehalten (Aufruf, Version). */
+    public function createVersion(string $id, Context $context, ?string $name = null, ?string $versionId = null): string
+    {
+        $versionId ??= '0190a0b0c0d0e0f0000000000000beef';
+        $this->writes[] = ['createVersion', [['id' => $id, 'versionId' => $versionId]]];
+
+        return $versionId;
+    }
+
+    public function merge(string $versionId, Context $context): void
+    {
+        $this->writes[] = ['merge', [['versionId' => $versionId]]];
+    }
+
+    public function delete(array $ids, Context $context): EntityWrittenContainerEvent
+    {
+        $this->writes[] = ['delete', array_map(static fn (array $id): array => $id + ['versionId' => $context->getVersionId()], $ids)];
+
+        return new EntityWrittenContainerEvent($context, new NestedEventCollection(), []);
+    }
+
     /**
      * @param array<string, mixed> $row
      */

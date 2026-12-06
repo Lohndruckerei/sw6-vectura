@@ -6,6 +6,7 @@ namespace Lohndruckerei\Vectura\Service\Pickup;
 
 use Lohndruckerei\Vectura\Migration\Migration1796428800PickupAndShipmentMail;
 use Shopware\Core\Checkout\Cart\LineItem\LineItem;
+use Shopware\Core\Checkout\Order\Aggregate\OrderLineItem\OrderLineItemEntity;
 
 /**
  * Abholung als festgehaltener Wert (Vertrag docs/contract/README.md, Abschnitt Abholung), reine PHP-Klasse.
@@ -62,12 +63,63 @@ final class PickupSnapshot
      */
     public static function latestDeliveryDate(iterable $lineItems): ?string
     {
-        $latest = null;
+        $payloads = [];
         foreach ($lineItems as $lineItem) {
-            if (!$lineItem->isGood()) {
-                continue;
+            if ($lineItem->isGood()) {
+                $payloads[] = $lineItem->getPayload();
             }
-            $value = $lineItem->getPayloadValue('ldDeliveryDate');
+        }
+
+        return self::latestDate($payloads);
+    }
+
+    /**
+     * Wie latestDeliveryDate(), aber aus den Positionen einer Bestellung (Wechsel der Versandart im Admin): nur
+     * Warenpositionen (`good == true`), Termin aus `payload.ldDeliveryDate`.
+     *
+     * @param iterable<OrderLineItemEntity>|null $lineItems
+     */
+    public static function latestOrderDeliveryDate(?iterable $lineItems): ?string
+    {
+        $payloads = [];
+        foreach ($lineItems ?? [] as $lineItem) {
+            $vars = $lineItem->getVars();
+            if (($vars['good'] ?? false) === true && \is_array($vars['payload'] ?? null)) {
+                $payloads[] = $vars['payload'];
+            }
+        }
+
+        return self::latestDate($payloads);
+    }
+
+    /**
+     * Neuer Wert für eine Bestellung, deren Versandart im Admin auf „Abholung“ gewechselt wurde: Form wie beim
+     * Bestellabschluss (fromCart), Adresse der internen Quelle, Hinweis in der Sprache der Bestellung, `date` aus den
+     * Positionen.
+     *
+     * @param iterable<OrderLineItemEntity>|null $lineItems
+     *
+     * @return array{schema: int, address: ?string, hint: ?string, hintKey: string, date: ?string}
+     */
+    public static function fromOrder(?string $address, ?string $hint, ?iterable $lineItems): array
+    {
+        return [
+            'schema' => self::SCHEMA,
+            'address' => self::text($address),
+            'hint' => $hint === self::HINT_KEY ? null : self::text($hint),
+            'hintKey' => self::HINT_KEY,
+            'date' => self::latestOrderDeliveryDate($lineItems),
+        ];
+    }
+
+    /**
+     * @param iterable<array<string, mixed>> $payloads
+     */
+    private static function latestDate(iterable $payloads): ?string
+    {
+        $latest = null;
+        foreach ($payloads as $payload) {
+            $value = $payload['ldDeliveryDate'] ?? null;
             if (!\is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1
                 || \DateTimeImmutable::createFromFormat('!Y-m-d', $value)?->format('Y-m-d') !== $value) {
                 continue;

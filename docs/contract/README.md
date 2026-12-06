@@ -119,3 +119,62 @@ oder umgekehrt, soll dies entsprechend auch überall angepasst werden.“
 
 `pickup` = neuer Zustand, `previous` = vorher, `pickupData` = neuer Feldinhalt oder `null` (weg von Abholung). Jede
 Auslösung hat eine eigene `eventId`. Opus bildet darauf offene Sendungsgruppen neu (Opus-Entwicklung, 06.12.2026).
+
+#### Versandart umstellen per Admin-API (Ergänzung 06.12.2026, Entwurf; Benutzer 06.12.2026, nur für Vecturas Administration)
+
+`POST /api/_action/ld-vectura/order/{orderId}/shipping-method`, Recht `order:update`.
+
+```json
+{ "shippingMethodId": "…", "orderDeliveryId": "…", "dryRun": false }
+```
+
+`orderDeliveryId` ist optional, ohne Angabe gilt die Hauptlieferung (`primaryOrderDeliveryId`, sonst die erste Lieferung).
+Andere Felder im Body werden mit `LD_VECTURA__INVALID_INPUT` abgelehnt (kein stilles Umstellen bei Tippfehlern).
+
+**Trockenlauf** (*Ergänzung 06.12.2026, Entwurf; für die Vorschau „vorher → nachher“ im Dialog*): `dryRun` (bool,
+optional, Vorgabe `false`; kein Bool → `LD_VECTURA__INVALID_INPUT`). Mit `dryRun: true` läuft derselbe Ablauf in
+einer Entwurfsversion bis einschließlich Neuberechnen, ohne Merge; die Antwort (Kosten, Summe, Warnungen) kommt aus der
+Entwurfsversion, danach wird sie verworfen. Die Bestellung bleibt unverändert: kein Ereignis
+`ld_vectura.pickup.changed`, keine Flows und Mails, kein Abholfeld, kein Vermerk. Die Antwort trägt zusätzlich
+`dryRun: true` (sonst `false`). Fehler wie beim Umstellen (auch `unchanged`).
+
+**Ablauf** wie Shopwares Bestellbearbeitung, im Hintergrund: Entwurfsversion anlegen → Versandart der Lieferung ändern →
+neu berechnen → zusammenführen (merge). Beim Neuberechnen rechnet Vectura die Versandkosten **für diesen Aufruf**
+ausdrücklich neu für die neue Versandart: Abholung 0 € ohne Verpackungszuschlag, Versand nach Tarif inkl.
+Verpackungszuschlag bzw. ohne passenden Tarif Shopwares Preis der Versandart (Rückfall). Sonst gilt weiter
+„gespeicherte Versandkosten nicht überschreiben“. Ausnahme: Waren die Versandkosten vorher **von Hand** gesetzt
+(gespeicherter Betrag ≠ Vecturas Betrag für die bisherige Versandart nach heutigem Tarif), bleiben sie unverändert,
+Warnung `manual_shipping_costs`. Nach dem Merge greift der Abschnitt oben (Feld, Ereignis `ld_vectura.pickup.changed`,
+Vermerk). Lieferung, Positionen und Sendungen behalten ihre IDs.
+
+**Antwort** (`200`, `data`):
+
+```json
+{
+  "orderId": "…", "orderDeliveryId": "…", "shippingMethodId": "…",
+  "pickup": true, "previousPickup": false,
+  "shippingCosts": { "before": 12.9, "after": 0.0 },
+  "amountTotal": { "before": 210.5, "after": 197.6 },
+  "warnings": [
+    { "code": "had_shipments" },
+    { "code": "shipping_method_blocked", "reason": "rule not matching or inactive" },
+    { "code": "cart_errors", "errors": [{ "key": "…", "level": 10, "message": "…" }] }
+  ]
+}
+```
+
+`shippingCosts` = `order.shippingTotal`, `amountTotal` = `order.amountTotal` (Währung der Bestellung, brutto bzw. netto
+nach Steuerstatus der Bestellung). Warnungen sind Objekte mit `code` (Ergänzung 06.12.2026 nach dem Shop-Test):
+- `had_shipments` – nicht stornierte Sendungen vorhanden;
+- `pickup_ready_sent` – „Abholbereit“ schon ausgelöst;
+- `manual_shipping_costs` – Versandkosten waren von Hand gesetzt und bleiben (siehe oben);
+- `shipping_method_blocked` mit `reason` – die neue Versandart ist laut ihrer Verfügbarkeitsregel für diese Bestellung
+  gesperrt (z. B. Abholung, obwohl eine Position nicht abholbar ist); umgestellt wird trotzdem;
+- `cart_errors` mit `errors[{ key, level, message }]` – übrige Meldungen aus Shopwares Neuberechnung (`key` =
+  Shopwares `messageKey`, `level` 0 Hinweis / 10 Warnung / 20 Fehler, `message` Shopwares Text, Englisch). Harmlose
+  Wechsel-Hinweise (`shipping-method-changed`, `payment-method-changed`) entfallen.
+
+**Fehler** (`errors[0].code`): `LD_VECTURA__ORDER_NOT_FOUND` (404), `LD_VECTURA__DELIVERY_NOT_FOUND` (404, Lieferung
+gehört nicht zur Bestellung), `LD_VECTURA__SHIPPING_METHOD_NOT_FOUND` (404), `LD_VECTURA__UNCHANGED` (400, gleiche
+Versandart), `LD_VECTURA__INVALID_INPUT` (400, `shippingMethodId` fehlt oder ist keine ID). Bei einem Fehler bleibt die
+Bestellung unverändert (Entwurfsversion wird verworfen).

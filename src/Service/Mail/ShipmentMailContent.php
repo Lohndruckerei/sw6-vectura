@@ -7,7 +7,8 @@ namespace Lohndruckerei\Vectura\Service\Mail;
 /**
  * Inhalt der Versandmail „Ihre Sendung ist unterwegs“ (Mail-Template-Typ `ld_vectura_shipment_shipped`). Variablen aus
  * dem Flow-Ereignis `ld_vectura.shipment.shipped`: `order`, `trackingCodes`, `trackingUrls`, `carrierKey`, `shipment`
- * (Vertrags-Inhalt) und `positions` (Positionen dieser Sendung mit Name und Menge, Vertrag sendungen.md 5.2). Ohne
+ * (Vertrags-Inhalt) und `positions` (Positionen dieser Sendung mit Name und Menge, Vertrag sendungen.md 5.2; „weiteres
+ * Paket ohne Stückzahl“ ohne Menge: „weiteres Paket zu: …“ / „additional parcel for: …“). Ohne
  * Sendungsnummer (Spedition) entfällt die Liste der Nummern; der Satz zum Link beim Versanddienstleister steht nur, wenn
  * es mindestens einen Tracking-Link gibt (Carrier unbekannt → kein Link, kein Satz).
  *
@@ -21,8 +22,9 @@ final class ShipmentMailContent
      */
     public const PREVIOUS_VERSIONS = [
         // v0.6.0 (kern/abholung), ohne Positionen; v0.7 (kern/versandmail-sendung), Link-Satz auch ohne Link
-        'de-DE' => ['658368e82f293a7bd7e3d98b9ca74aed2f20f252', '036610ec6884bbd2c356eef72dc7a1ecd304fda4'],
-        'en-GB' => ['a99ea99321784e36709c18fb654b0a6fea9a842e', 'b2dae86e949203945f46686600ac50af2c98e842'],
+        // v0.13 (kern/sendung-intern, Link-Satz nur mit Link)
+        'de-DE' => ['658368e82f293a7bd7e3d98b9ca74aed2f20f252', '036610ec6884bbd2c356eef72dc7a1ecd304fda4', 'e90043d60fddb86aefd424922aebe6dc1cdec578'],
+        'en-GB' => ['a99ea99321784e36709c18fb654b0a6fea9a842e', 'b2dae86e949203945f46686600ac50af2c98e842', '77fca10abc1bfb9d527f1b59711e484740c833b2'],
     ];
 
     /**
@@ -49,7 +51,7 @@ final class ShipmentMailContent
         <p>In dieser Sendung:</p>
         <ul>
             {% for position in positions %}
-                <li>{{ position.quantity }} × {{ position.label }}</li>
+                <li>{% if position.quantityUnknown|default(false) %}weiteres Paket zu: {{ position.label }}{% else %}{{ position.quantity }} × {{ position.label }}{% endif %}</li>
             {% endfor %}
         </ul>
     {% endif %}
@@ -73,7 +75,7 @@ TWIG,
 Ihre Bestellung {{ order.orderNumber }} ist ganz oder teilweise unterwegs.
 {% if positions is defined and positions is not empty %}
 In dieser Sendung:
-{% for position in positions %}- {{ position.quantity }} × {{ position.label }}{{ '' }}
+{% for position in positions %}- {% if position.quantityUnknown|default(false) %}weiteres Paket zu: {{ position.label }}{% else %}{{ position.quantity }} × {{ position.label }}{% endif %}{{ '' }}
 {% endfor %}
 {% endif %}
 {% if trackingCodes is not empty %}
@@ -106,7 +108,7 @@ TWIG,
         <p>In this shipment:</p>
         <ul>
             {% for position in positions %}
-                <li>{{ position.quantity }} × {{ position.label }}</li>
+                <li>{% if position.quantityUnknown|default(false) %}additional parcel for: {{ position.label }}{% else %}{{ position.quantity }} × {{ position.label }}{% endif %}</li>
             {% endfor %}
         </ul>
     {% endif %}
@@ -130,7 +132,7 @@ Dear {{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }},
 Your order {{ order.orderNumber }} has been shipped in full or in part.
 {% if positions is defined and positions is not empty %}
 In this shipment:
-{% for position in positions %}- {{ position.quantity }} × {{ position.label }}{{ '' }}
+{% for position in positions %}- {% if position.quantityUnknown|default(false) %}additional parcel for: {{ position.label }}{% else %}{{ position.quantity }} × {{ position.label }}{% endif %}{{ '' }}
 {% endfor %}
 {% endif %}
 {% if trackingCodes is not empty %}

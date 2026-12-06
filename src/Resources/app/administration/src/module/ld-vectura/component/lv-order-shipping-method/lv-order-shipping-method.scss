@@ -1,0 +1,99 @@
+// „Versandart umstellen“ an der Bestellung (Knopf in der Sendungskarte). Farben nur als Token (DESIGN.md 8).
+
+$lv-text2: var(--color-text-secondary-default, #52667a);
+$lv-text3: var(--color-text-tertiary-default, #8a97a6);
+$lv-border: var(--color-border-primary-default, #d1d9e0);
+
+.lv-order-shipping-method {
+    display: inline-flex;
+}
+
+.lv-order-shipping-method__trigger {
+    display: inline-flex;
+}
+
+.lv-order-shipping-method__modal {
+    .mt-banner {
+        margin-bottom: 16px;
+    }
+}
+
+.lv-order-shipping-method__label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 8px 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.lv-order-shipping-method__loader {
+    position: static;
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+    margin-left: 4px;
+    background: none;
+}
+
+.lv-order-shipping-method__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+
+    th,
+    td {
+        padding: 8px 12px;
+        border-bottom: 1px solid $lv-border;
+        text-align: left;
+    }
+
+    thead th {
+        font-size: 12px;
+        font-weight: 600;
+        color: $lv-text2;
+    }
+
+    tbody th {
+        width: 30%;
+        font-weight: 500;
+        color: $lv-text2;
+    }
+
+    .is--num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .is--arrow {
+        width: 24px;
+        padding: 8px 0;
+        color: $lv-text3;
+    }
+
+    .is--muted {
+        color: $lv-text3;
+        font-style: italic;
+    }
+
+    tr.is--changed td:last-child {
+        font-weight: 600;
+        color: var(--lv-brand-ink);
+    }
+}
+
+.lv-order-shipping-method__tax {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: $lv-text3;
+}
+
+.lv-order-shipping-method__hint {
+    margin: 8px 0 16px;
+    font-size: 13px;
+    color: $lv-text2;
+}
+
+.lv-order-shipping-method__details {
+    margin: 4px 0 0 18px;
+}

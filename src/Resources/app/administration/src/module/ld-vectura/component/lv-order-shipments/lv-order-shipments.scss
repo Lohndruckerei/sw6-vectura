@@ -7,6 +7,12 @@ $lv-border: var(--color-border-primary-default, #d1d9e0);
 $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
 .lv-order-shipments {
+    // Kopfzeile: „Versandart umstellen“ und „Sendung von Hand anlegen“ nebeneinander
+    .mt-card__titles-right-slot {
+        display: flex;
+        gap: 8px;
+    }
+
     .mt-banner {
         margin-bottom: 16px;
     }
@@ -135,6 +141,12 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
     min-width: 40px;
     color: $lv-text2;
     font-variant-numeric: tabular-nums;
+
+    // „Menge unbekannt“ (weiteres Paket ohne Stückzahl): Text statt Zahl, schwächer
+    &.is--unknown {
+        font-style: italic;
+        color: $lv-text3;
+    }
 }
 
 .lv-order-shipments__muted {

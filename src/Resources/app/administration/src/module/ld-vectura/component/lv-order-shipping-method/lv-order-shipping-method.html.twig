@@ -1,0 +1,222 @@
+{% block lv_order_shipping_method %}
+<span
+    class="lv-order-shipping-method"
+    :class="lvDesignClass"
+>
+    <span
+        v-tooltip="{ message: disabledReason, disabled: !disabledReason }"
+        class="lv-order-shipping-method__trigger"
+    >
+        <mt-button
+            size="small"
+            variant="secondary"
+            :disabled="!!disabledReason || undefined"
+            @click="open"
+        >
+            <mt-icon
+                name="regular-exchange-s"
+                size="16px"
+            />
+            {{ $tc('ld-vectura.shippingMethod.button') }}
+        </mt-button>
+    </span>
+
+    <sw-modal
+        v-if="isOpen"
+        class="lv-order-shipping-method__modal"
+        :class="lvDesignClass"
+        :title="$tc('ld-vectura.shippingMethod.title')"
+        variant="default"
+        :is-loading="isLoadingMethods"
+        @modal-close="close"
+    >
+        <!-- Schritt 1: wählen und Vorschau -->
+        <template v-if="!result">
+            <mt-banner variant="info">
+                {{ $tc('ld-vectura.shippingMethod.intro') }}
+            </mt-banner>
+
+            <mt-banner
+                v-if="error"
+                variant="critical"
+            >
+                {{ error }}
+            </mt-banner>
+
+            <mt-select
+                v-model="selectedId"
+                name="shippingMethodId"
+                :options="methodOptions"
+                :label="$tc('ld-vectura.shippingMethod.labelMethod')"
+                :placeholder="$tc('ld-vectura.shippingMethod.placeholderMethod')"
+                :help-text="$tc('ld-vectura.shippingMethod.helpMethod')"
+                :hint="$tc('ld-vectura.shippingMethod.hintMethod', { name: methodName(currentId) }, 0)"
+            />
+
+            <mt-banner
+                v-if="previewError"
+                variant="critical"
+            >
+                {{ previewError }}
+            </mt-banner>
+
+            <div class="lv-order-shipping-method__label">
+                {{ $tc('ld-vectura.shippingMethod.labelPreview') }}
+                <mt-loader
+                    v-if="isPreviewing"
+                    size="16px"
+                    class="lv-order-shipping-method__loader"
+                />
+                <sw-help-text :text="$tc('ld-vectura.shippingMethod.helpPreview')" />
+            </div>
+            <table class="lv-order-shipping-method__table">
+                <thead>
+                    <tr>
+                        <th />
+                        <th>{{ $tc('ld-vectura.shippingMethod.columnBefore') }}</th>
+                        <th class="is--arrow" />
+                        <th>{{ $tc('ld-vectura.shippingMethod.columnAfter') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr
+                        v-for="row in previewRows"
+                        :key="row.key"
+                        :class="{ 'is--changed': row.changed }"
+                    >
+                        <th>
+                            {{ $tc(`ld-vectura.shippingMethod.rows.${row.key}`) }}
+                            <span
+                                v-if="amountLabels[row.key]"
+                                class="lv-order-shipping-method__tax"
+                            >{{ amountLabels[row.key] }}</span>
+                        </th>
+                        <td :class="{ 'is--num': row.key === 'shipping' || row.key === 'total' }">{{ row.before }}</td>
+                        <td class="is--arrow">
+                            <mt-icon
+                                name="regular-long-arrow-right"
+                                size="12px"
+                            />
+                        </td>
+                        <td :class="{ 'is--num': row.key === 'shipping' || row.key === 'total', 'is--muted': row.muted && !isUnchanged }">{{ row.after }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="lv-order-shipping-method__hint">
+                {{ $tc('ld-vectura.shippingMethod.hintAmounts', { currency: currencyCode }, 0) }}
+            </p>
+
+            <mt-banner
+                v-for="(warning, index) in previewWarnings"
+                :key="`preview-${index}`"
+                :variant="warning.variant"
+            >
+                {{ warning.text }}
+                <ul
+                    v-if="warning.details.length > 0"
+                    class="lv-order-shipping-method__details"
+                >
+                    <li
+                        v-for="(detail, detailIndex) in warning.details"
+                        :key="detailIndex"
+                    >
+                        {{ detail }}
+                    </li>
+                </ul>
+            </mt-banner>
+        </template>
+
+        <!-- Schritt 2: Ergebnis mit echten Beträgen -->
+        <template v-else>
+            <mt-banner variant="positive">
+                {{ $tc('ld-vectura.shippingMethod.resultIntro') }}
+            </mt-banner>
+
+            <table class="lv-order-shipping-method__table">
+                <thead>
+                    <tr>
+                        <th />
+                        <th>{{ $tc('ld-vectura.shippingMethod.columnBefore') }}</th>
+                        <th class="is--arrow" />
+                        <th>{{ $tc('ld-vectura.shippingMethod.columnAfter') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr
+                        v-for="row in resultRows"
+                        :key="row.key"
+                        :class="{ 'is--changed': row.changed }"
+                    >
+                        <th>
+                            {{ $tc(`ld-vectura.shippingMethod.rows.${row.key}`) }}
+                            <span
+                                v-if="amountLabels[row.key]"
+                                class="lv-order-shipping-method__tax"
+                            >{{ amountLabels[row.key] }}</span>
+                        </th>
+                        <td :class="{ 'is--num': row.key === 'shipping' || row.key === 'total' }">{{ row.before }}</td>
+                        <td class="is--arrow">
+                            <mt-icon
+                                name="regular-long-arrow-right"
+                                size="12px"
+                            />
+                        </td>
+                        <td :class="{ 'is--num': row.key === 'shipping' || row.key === 'total' }">{{ row.after }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="lv-order-shipping-method__hint">
+                {{ $tc('ld-vectura.shippingMethod.hintAmounts', { currency: currencyCode }, 0) }}
+            </p>
+
+            <mt-banner
+                v-for="(warning, index) in resultWarnings"
+                :key="`result-${index}`"
+                :variant="warning.variant"
+            >
+                {{ warning.text }}
+                <ul
+                    v-if="warning.details.length > 0"
+                    class="lv-order-shipping-method__details"
+                >
+                    <li
+                        v-for="(detail, detailIndex) in warning.details"
+                        :key="detailIndex"
+                    >
+                        {{ detail }}
+                    </li>
+                </ul>
+            </mt-banner>
+        </template>
+
+        <template #modal-footer>
+            <template v-if="!result">
+                <mt-button
+                    size="small"
+                    variant="secondary"
+                    @click="close"
+                >
+                    {{ $tc('global.default.cancel') }}
+                </mt-button>
+                <mt-button
+                    size="small"
+                    variant="primary"
+                    :is-loading="isSaving"
+                    :disabled="!canConfirm || undefined"
+                    @click="submit"
+                >
+                    {{ $tc('ld-vectura.shippingMethod.buttonConfirm') }}
+                </mt-button>
+            </template>
+            <mt-button
+                v-else
+                size="small"
+                variant="primary"
+                @click="close"
+            >
+                {{ $tc('ld-vectura.shippingMethod.buttonClose') }}
+            </mt-button>
+        </template>
+    </sw-modal>
+</span>
+{% endblock %}

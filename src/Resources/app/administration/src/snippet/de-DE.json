@@ -465,6 +465,81 @@
                 "duplicate_tracking": "Die Sendungsnummern ({codes}) stecken schon in einer Sendung.",
                 "duplicate_added": "Dort wurde eine Position ergänzt. | Dort wurden {count} Positionen ergänzt.",
                 "other": "Hinweis der Schnittstelle: {code}"
+            },
+            "textQuantityUnknown": "Menge unbekannt",
+            "helpQuantityUnknown": "Weiteres Paket ohne Stückzahl, z. B. ein zweites Paket derselben Position, dessen Inhalt der Lieferant nicht gemeldet hat.",
+            "note": {
+                "toPickup": "Versandart am {date} auf „Abholung“ umgestellt – bitte prüfen:",
+                "toShipping": "Versandart am {date} von „Abholung“ auf Versand umgestellt – bitte prüfen:",
+                "hadShipments": "Es gab schon Sendungen; sie bleiben bestehen.",
+                "pickupReady": "Die Mail „Abholbereit“ war schon verschickt."
+            }
+        },
+        "shippingMethod": {
+            "button": "Versandart umstellen",
+            "title": "Versandart umstellen",
+            "intro": "Stellt die Versandart der Bestellung um und rechnet die Versandkosten neu nach Tarif, z. B. von DHL auf „Abholung“ (0 €). Bestehende Sendungen und verschickte Mails bleiben, gesperrt wird nichts.",
+            "labelMethod": "Neue Versandart",
+            "placeholderMethod": "Versandart wählen …",
+            "helpMethod": "Versandart, mit der die Bestellung künftig geliefert wird, z. B. „Abholung“, wenn der Kunde die Ware selbst holt. Die Versandkosten rechnet Vectura dafür neu.",
+            "hintMethod": "Bisher: {name}",
+            "optionCurrent": "{name} (bisher)",
+            "labelPreview": "Vorschau vorher → nachher",
+            "helpPreview": "Was sich an der Bestellung ändert, z. B. Versandkosten 12,90 € → 0,00 € bei Abholung. Vectura rechnet dafür probehalber, ohne zu speichern; erst „Versandart umstellen“ ändert die Bestellung.",
+            "columnBefore": "Vorher",
+            "columnAfter": "Nachher",
+            "rows": {
+                "method": "Versandart",
+                "pickup": "Abholung",
+                "shipping": "Versandkosten",
+                "total": "Gesamtsumme"
+            },
+            "pickupYes": "Ja",
+            "pickupNo": "Nein",
+            "textCalculating": "wird berechnet …",
+            "hintAmounts": "Beträge in {currency}. Versandkosten wie in der Bestellung, die Gesamtsumme ist der Endbetrag der Bestellung.",
+            "taxStatus": {
+                "gross": "brutto",
+                "net": "netto",
+                "inclTax": "inkl. MwSt.",
+                "taxFree": "ohne MwSt. (steuerfrei)"
+            },
+            "buttonConfirm": "Versandart umstellen",
+            "buttonClose": "Schließen",
+            "resultIntro": "Die Versandart ist umgestellt. So hat sich die Bestellung geändert:",
+            "success": "Versandart auf „{name}“ umgestellt.",
+            "reloadFailed": "Die Versandart ist umgestellt, die Bestellung konnte aber nicht neu geladen werden. Bitte die Seite neu laden.",
+            "unknownMethod": "Unbekannte Versandart",
+            "disabledNoPermission": "Keine Berechtigung: Dafür braucht es das Recht, Bestellungen zu bearbeiten.",
+            "disabledLoading": "Die Bestellung wird noch geladen.",
+            "disabledNoDelivery": "Die Bestellung hat keine Lieferung, deren Versandart sich umstellen ließe.",
+            "disabledOpenEdits": "Erst die offenen Änderungen an der Bestellung speichern oder verwerfen, dann die Versandart umstellen.",
+            "levels": {
+                "notice": "Hinweis",
+                "warning": "Warnung",
+                "error": "Fehler"
+            },
+            "warnings": {
+                "had_shipments": "Zu dieser Bestellung gibt es schon Sendungen. Sie bleiben bestehen – bitte prüfen, ob noch etwas verschickt oder storniert werden muss.",
+                "pickup_ready_sent": "Die Mail „Abholbereit“ wurde schon verschickt. Sie wird nicht zurückgenommen – bitte den Kunden bei Bedarf informieren.",
+                "manual_shipping_costs": "Die Versandkosten waren von Hand gesetzt und bleiben unverändert. Bei Bedarf in der Bestellung anpassen.",
+                "shipping_method_blocked": "Die neue Versandart ist für diese Bestellung laut ihrer Verfügbarkeitsregel eigentlich gesperrt (z. B. Abholung, obwohl eine Position nicht abholbar ist). Umgestellt wurde trotzdem – bitte prüfen.",
+                "reason": "Grund: {reason}",
+                "cart_errors": "Shopware meldet beim Neuberechnen (Text auf Englisch):",
+                "other": "Hinweis der Schnittstelle: {code}"
+            },
+            "warningsPreview": {
+                "manual_shipping_costs": "Die Versandkosten sind von Hand gesetzt und würden beim Umstellen unverändert bleiben. Bei Bedarf danach in der Bestellung anpassen.",
+                "shipping_method_blocked": "Die neue Versandart ist für diese Bestellung laut ihrer Verfügbarkeitsregel eigentlich gesperrt (z. B. Abholung, obwohl eine Position nicht abholbar ist). Sie würde trotzdem umgestellt – bitte vorher prüfen."
+            },
+            "errors": {
+                "ORDER_NOT_FOUND": "Die Bestellung wurde nicht gefunden. Seite neu laden.",
+                "DELIVERY_NOT_FOUND": "Die Lieferung gehört nicht (mehr) zu dieser Bestellung. Seite neu laden und erneut versuchen.",
+                "SHIPPING_METHOD_NOT_FOUND": "Die gewählte Versandart gibt es nicht mehr. Seite neu laden und eine andere wählen.",
+                "UNCHANGED": "Die Bestellung hat diese Versandart schon. Bitte eine andere wählen.",
+                "INVALID_INPUT": "Die Eingabe ist unvollständig:",
+                "FORBIDDEN": "Keine Berechtigung: Dafür braucht es das Recht, Bestellungen zu bearbeiten.",
+                "UNKNOWN": "Die Versandart konnte nicht umgestellt werden (HTTP {status}). Die Bestellung ist unverändert; später erneut versuchen."
             }
         }
     },
@@ -485,7 +560,10 @@
     "sw-flow": {
         "triggers": {
             "ldVectura": "Vectura",
-            "shipment": "Sendung"
+            "shipment": "Sendung",
+            "pickup": "Abholung",
+            "ready": "Bereit",
+            "changed": "Geändert"
         }
     }
 }

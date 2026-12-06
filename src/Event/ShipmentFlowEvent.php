@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Event;
 
+use Lohndruckerei\Vectura\Service\Shipment\ShipmentPlanner;
 use Shopware\Core\Checkout\Order\Aggregate\OrderLineItem\OrderLineItemEntity;
 use Shopware\Core\Checkout\Order\OrderDefinition;
 use Shopware\Core\Checkout\Order\OrderEntity;
@@ -37,7 +38,7 @@ class ShipmentFlowEvent extends Event implements FlowEventAware, OrderAware, Mai
 
     /**
      * @param array<string, mixed> $payload
-     * @param list<array{orderLineItemId: string, label: string, productNumber: ?string, quantity: int}> $positions
+     * @param list<array{orderLineItemId: string, label: string, productNumber: ?string, quantity: int|null, quantityUnknown?: true}> $positions
      */
     public function __construct(
         string $name,
@@ -142,22 +143,33 @@ class ShipmentFlowEvent extends Event implements FlowEventAware, OrderAware, Mai
 
     /**
      * Positionen der Sendung für die Mail, in Bestellreihenfolge: Name der Bestellposition, Artikelnummer (Payload) und
-     * versandte Menge. Positionen, die die Bestellung nicht (mehr) kennt, entfallen.
+     * versandte Menge. Positionen, die die Bestellung nicht (mehr) kennt, und Menge 0 entfallen. „Weiteres Paket ohne
+     * Stückzahl“ steht mit `quantity: null, quantityUnknown: true` darin (sendungen.md 5.2).
      *
      * @param list<array{orderLineItemId: string, quantity: int|null}>|mixed $lineItems
      *
-     * @return list<array{orderLineItemId: string, label: string, productNumber: ?string, quantity: int}>
+     * @return list<array{orderLineItemId: string, label: string, productNumber: ?string, quantity: int|null, quantityUnknown?: true}>
      */
     public static function positions(OrderEntity $order, mixed $lineItems): array
     {
         $quantities = [];
+        $unknown = [];
         foreach (\is_array($lineItems) ? $lineItems : [] as $item) {
-            if (\is_array($item) && \is_string($item['orderLineItemId'] ?? null)) {
-                $quantities[$item['orderLineItemId']] = ($quantities[$item['orderLineItemId']] ?? 0) + (int) ($item['quantity'] ?? 0);
+            if (!\is_array($item) || !\is_string($item['orderLineItemId'] ?? null)) {
+                continue;
             }
+            if (ShipmentPlanner::isUnknown($item)) {
+                $unknown[$item['orderLineItemId']] = true;
+                continue;
+            }
+            $quantities[$item['orderLineItemId']] = ($quantities[$item['orderLineItemId']] ?? 0) + (int) ($item['quantity'] ?? 0);
         }
         // Positionen mit Menge 0 nie in der Mail (ältere Sendungen können sie noch enthalten)
         $quantities = array_filter($quantities, static fn (int $quantity): bool => $quantity > 0);
+        // weiteres Paket ohne Stückzahl: ohne Menge, nur wenn nicht zugleich eine Menge gemeldet ist
+        foreach (array_keys($unknown) as $id) {
+            $quantities[$id] ??= null;
+        }
         $orderLineItems = $order->getVars()['lineItems'] ?? null;
         if ($quantities === [] || !is_iterable($orderLineItems)) {
             return [];
@@ -165,19 +177,20 @@ class ShipmentFlowEvent extends Event implements FlowEventAware, OrderAware, Mai
 
         $result = [];
         foreach ($orderLineItems as $lineItem) {
-            if (!$lineItem instanceof OrderLineItemEntity || !isset($quantities[$lineItem->getId()])) {
+            if (!$lineItem instanceof OrderLineItemEntity || !\array_key_exists($lineItem->getId(), $quantities)) {
                 continue;
             }
             // getVars: nicht gesetzte Felder fehlen statt Fehler
             $vars = $lineItem->getVars();
             $payload = \is_array($vars['payload'] ?? null) ? $vars['payload'] : [];
+            $quantity = $quantities[$lineItem->getId()];
             $result[] = [
                 'position' => (int) ($vars['position'] ?? 0),
                 'orderLineItemId' => $lineItem->getId(),
                 'label' => \is_string($vars['label'] ?? null) ? $vars['label'] : '',
                 'productNumber' => \is_string($payload['productNumber'] ?? null) && $payload['productNumber'] !== '' ? $payload['productNumber'] : null,
-                'quantity' => $quantities[$lineItem->getId()],
-            ];
+                'quantity' => $quantity,
+            ] + ($quantity === null ? [ShipmentPlanner::QUANTITY_UNKNOWN => true] : []);
         }
         usort($result, static fn (array $a, array $b): int => $a['position'] <=> $b['position']);
 

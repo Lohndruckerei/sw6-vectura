@@ -9,6 +9,7 @@
     :is-loading="isLoading"
 >
     <template #headerRight>
+        <lv-order-shipping-method :order-id="orderId" />
         <mt-button
             v-if="canEdit && shipments.length > 0"
             size="small"
@@ -29,6 +30,26 @@
         variant="critical"
     >
         {{ loadError }}
+    </mt-banner>
+
+    <!-- Vermerk nach einem Wechsel der Versandart mit Sendungen bzw. „Abholbereit“ (ld_vectura_pickup_changed) -->
+    <mt-banner
+        v-if="pickupNote"
+        class="lv-order-shipments__note"
+        variant="attention"
+    >
+        <strong>{{ $tc(`ld-vectura.shipments.note.${pickupNote.direction}`, { date: dateTimeLabel(pickupNote.at) }, 0) }}</strong>
+        <ul
+            v-if="pickupNote.checks.length > 0"
+            class="lv-order-shipments__messages"
+        >
+            <li
+                v-for="check in pickupNote.checks"
+                :key="check"
+            >
+                {{ $tc(`ld-vectura.shipments.note.${check}`) }}
+            </li>
+        </ul>
     </mt-banner>
 
     <!-- Ergebnis der letzten Eingabe von Hand: Warnungen der API (Sendung trotzdem angelegt) -->
@@ -132,7 +153,17 @@
                             v-for="item in shipment.lineItems"
                             :key="item.orderLineItemId"
                         >
-                            <span class="lv-order-shipments__qty">{{ item.quantity }} ×</span>
+                            <span
+                                v-if="isQuantityUnknown(item)"
+                                class="lv-order-shipments__qty is--unknown"
+                                :title="$tc('ld-vectura.shipments.helpQuantityUnknown')"
+                            >
+                                {{ $tc('ld-vectura.shipments.textQuantityUnknown') }} ·
+                            </span>
+                            <span
+                                v-else
+                                class="lv-order-shipments__qty"
+                            >{{ item.quantity }} ×</span>
                             {{ lineItemLabel(item.orderLineItemId) }}
                         </li>
                     </ul>

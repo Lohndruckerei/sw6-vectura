@@ -63,6 +63,21 @@ final class ShipmentMailContentTest extends TestCase
         self::assertTrue(str_contains($plain, "In this shipment:\n- 2 × Testplakat A1\n- 1 × Testbanner\n"));
     }
 
+    public function testUnknownQuantityShowsAdditionalParcel(): void
+    {
+        // weiteres Paket ohne Stückzahl (vec-22-1 b): ohne Menge, Sendungsnummer und Link wie bisher
+        $values = self::values();
+        $values['positions'] = [['orderLineItemId' => 'a', 'label' => 'Aluverbund (Mensura-Demo)', 'productNumber' => null, 'quantity' => null, 'quantityUnknown' => true]];
+        foreach ([[ShipmentMailContent::german(), 'weiteres Paket zu: Aluverbund (Mensura-Demo)'], [ShipmentMailContent::english(), 'additional parcel for: Aluverbund (Mensura-Demo)']] as [$content, $text]) {
+            $html = self::render($content['content_html'], $values);
+            $plain = self::render($content['content_plain'], $values);
+            self::assertTrue(str_contains($html, '<li>' . $text . '</li>'));
+            self::assertTrue(str_contains($plain, '- ' . $text . "\n"));
+            self::assertFalse(str_contains($plain, '×'));
+            self::assertTrue(str_contains($plain, 'https://carrier.example/TEST0001'));
+        }
+    }
+
     public function testWithoutPositionsBlockIsLeftOut(): void
     {
         // z. B. ein Flow, der vor dem Update verzögert gespeichert wurde

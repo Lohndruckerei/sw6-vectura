@@ -12,7 +12,7 @@ use Lohndruckerei\Vectura\Event\ShipmentStatusEvent;
  *
  * @phpstan-type ShipmentRow array{
  *     shipmentId: string, orderId: string, orderNumber: ?string, orderDeliveryId: ?string, groupKey: string,
- *     sourceKey: ?string, lineItems: list<array{orderLineItemId: string, quantity: int}>, carrierKey: ?string,
+ *     sourceKey: ?string, lineItems: list<array{orderLineItemId: string, quantity: int|null, quantityUnknown?: true}>, carrierKey: ?string,
  *     trackingCodes: list<string>, trackingUrls: list<string>, origin: string, externalId: ?string,
  *     actor: ?array<string, mixed>, reasonCode?: ?string, reason?: ?string, customerActionRequired?: ?bool,
  *     notifyCustomer?: ?bool, supplement?: bool

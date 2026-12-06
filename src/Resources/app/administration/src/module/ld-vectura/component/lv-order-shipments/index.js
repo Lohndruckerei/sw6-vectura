@@ -1,6 +1,7 @@
 import template from './lv-order-shipments.html.twig';
 import './lv-order-shipments.scss';
 import { request, apiErrorMessage, warningMessages, splitTrackingCodes, openQuantities } from './shipments';
+import { pickupNote } from '../lv-order-shipping-method/shipping-method';
 
 const { Criteria } = Shopware.Data;
 
@@ -40,6 +41,7 @@ export default {
         return {
             shipments: [],
             lineItems: [],
+            lineItemsOrderId: null,
             isLoading: false,
             loadError: null,
             // Anlegen
@@ -106,6 +108,11 @@ export default {
             }));
         },
 
+        /** Vermerk `ld_vectura_pickup_changed` der Bestellung (aus Shopwares Bestellseite, lädt nach dem Umstellen neu). */
+        pickupNote() {
+            return pickupNote(Shopware.Store.get('swOrderDetail').order?.customFields);
+        },
+
         selectedCount() {
             return this.createForm?.rows.filter((row) => row.selected && row.quantity > 0).length ?? 0;
         },
@@ -115,6 +122,11 @@ export default {
         orderId: {
             immediate: true,
             handler() {
+                // Beim Wechsel zu einer anderen Bestellung (ohne Neuladen) gehören die Positionen der vorigen nicht dazu.
+                this.lineItems = [];
+                this.lineItemsOrderId = null;
+                this.shipments = [];
+                this.result = null;
                 this.load();
             },
         },
@@ -126,27 +138,40 @@ export default {
                 return;
             }
 
+            const orderId = this.orderId;
             this.isLoading = true;
             this.loadError = null;
             try {
                 const [shipments] = await Promise.all([
-                    request('get', `/_action/ld-vectura/order/${this.orderId}/shipments`),
-                    this.lineItems.length ? Promise.resolve() : this.loadLineItems(),
+                    request('get', `/_action/ld-vectura/order/${orderId}/shipments`),
+                    this.lineItemsOrderId === orderId ? Promise.resolve() : this.loadLineItems(orderId),
                 ]);
+                if (orderId !== this.orderId) {
+                    return;
+                }
                 this.shipments = [...(shipments ?? [])].reverse();
             } catch (error) {
+                if (orderId !== this.orderId) {
+                    return;
+                }
                 this.shipments = [];
                 this.loadError = apiErrorMessage(error, this.$tc.bind(this));
             } finally {
-                this.isLoading = false;
+                if (orderId === this.orderId) {
+                    this.isLoading = false;
+                }
             }
         },
 
-        async loadLineItems() {
+        async loadLineItems(orderId = this.orderId) {
             const criteria = new Criteria(1, 500);
-            criteria.addFilter(Criteria.equals('orderId', this.orderId));
+            criteria.addFilter(Criteria.equals('orderId', orderId));
             criteria.addSorting(Criteria.sort('position', 'ASC'));
             const items = await this.lineItemRepository.search(criteria, Shopware.Context.api);
+            if (orderId !== this.orderId) {
+                return;
+            }
+            this.lineItemsOrderId = orderId;
             this.lineItems = [...items]
                 .filter((item) => !item.parentId)
                 .map((item) => ({
@@ -206,6 +231,15 @@ export default {
 
         dateLabel(value) {
             return value ? Shopware.Utils.format.date(value) : '–';
+        },
+
+        /** „Weiteres Paket ohne Stückzahl“ (Vertrag Sendungen 5.2): `quantity: null`, `quantityUnknown: true`. */
+        isQuantityUnknown(item) {
+            return item.quantityUnknown === true || item.quantity === null || item.quantity === undefined;
+        },
+
+        dateTimeLabel(value) {
+            return value ? Shopware.Utils.format.date(value, { hour: '2-digit', minute: '2-digit' }) : '–';
         },
 
         trackingUrl(shipment, index) {
