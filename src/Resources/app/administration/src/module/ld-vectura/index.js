@@ -8,6 +8,7 @@ Shopware.Component.register('lv-entity-list', () => import('./component/lv-entit
 Shopware.Component.register('lv-detail-page', () => import('./component/lv-detail-page'));
 Shopware.Component.register('lv-setup-steps', () => import('./component/lv-setup-steps'));
 Shopware.Component.register('lv-order-shipments', () => import('./component/lv-order-shipments'));
+Shopware.Component.register('lv-order-shipping-method', () => import('./component/lv-order-shipping-method'));
 
 // Seiten
 Shopware.Component.register('lv-overview', () => import('./page/lv-overview'));

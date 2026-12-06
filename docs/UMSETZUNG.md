@@ -247,8 +247,8 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
       `ShipmentFlowEvent::positions` (`quantity: null`, `quantityUnknown: true`; `quantity: null` ohne Kennzeichen und 0
       bleiben draußen). Versandmail: „weiteres Paket zu: …“ / „additional parcel for: …“ statt „n × …“, Migration
       `Migration1797206400ShipmentMailQuantityUnknown` (ersetzt nur unveränderte Vorlagen, Prüfsummen der Fassung
-      v0.13 in `ShipmentMailContent::PREVIOUS_VERSIONS`). Die Anzeige „Menge unbekannt“ in der Sendungskarte baut der
-      Arbeitsplatz (heute stünde dort „ ד ohne Zahl; die offene Menge rechnet sie mit 0).
+      v0.13 in `ShipmentMailContent::PREVIOUS_VERSIONS`). Die Sendungskarte zeigt dafür „Menge unbekannt“
+      (`arbeitsplatz/versandart-umstellen`); die offene Menge rechnet sie mit 0.
     - **Link-Satz** (`kern/sendung-status`, Fehler aus dem Opus-Test N6a): „Den aktuellen Stand sehen Sie über den
       Link …“ steht nur mit mindestens einem Tracking-Link (Carrier unbekannt → kein Link). Migration
       `Migration1797033600ShipmentMailTrackingHint` (gleiche Logik wie 1796601600, ersetzt nur unveränderte
@@ -556,6 +556,30 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
   - Rechte: Karte nur mit `order:read`; Anlegen und Stornieren nur mit `order:update`, Knöpfe sonst ausgeblendet.
   - Hilfsfunktionen ohne Vue in `component/lv-order-shipments/shipments.js` (Aufruf, Fehler- und Warnungstexte,
     Nummern trennen, offene Mengen).
+  - „Menge unbekannt“: Positionen mit `quantityUnknown: true` bzw. `quantity: null` (weiteres Paket ohne Stückzahl)
+    zeigen „Menge unbekannt“ statt „n ד; die offene Menge rechnet sie weiter mit 0.
+  - Vermerk `order.customFields.ld_vectura_pickup_changed` (`{at, pickup, previous, hadShipments, pickupReady}`) als
+    Banner „Versandart am … auf „Abholung“ umgestellt / von „Abholung“ auf Versand umgestellt – bitte prüfen“ mit den
+    Punkten „Es gab schon Sendungen“ und „„Abholbereit“ war schon verschickt“. Gelesen aus der Bestellung der
+    Bestellseite (`Store swOrderDetail`).
+- **Versandart umstellen** (`arbeitsplatz/versandart-umstellen`, Benutzer 06.12.2026): Shopware 6.7 sperrt die
+  Versandart in der Bestellbearbeitung und rechnet die Versandkosten nicht neu. Knopf „Versandart umstellen“ in der
+  Kopfzeile der Sendungskarte (Komponente `lv-order-shipping-method`, Hilfsfunktionen in `shipping-method.js`).
+  - Dialog: neue Versandart (aktive Versandarten, die bisherige mit „(bisher)“), Vorschau vorher → nachher (Versandart,
+    Abholung ja/nein, Versandkosten, Gesamtsumme). Der Endpunkt hat **keinen Trockenlauf**: Vor dem Bestätigen zeigt
+    die Vorschau die bisherigen Beträge und „wird beim Umstellen neu berechnet“, dazu vorab die Hinweise
+    `had_shipments` (nicht stornierte Sendungen in der Karte) und `pickup_ready_sent` (`ld_vectura_pickup_ready`).
+    Nach dem Bestätigen zeigt das Ergebnis die echten Beträge aus der Antwort (`shippingCosts`, `amountTotal`).
+  - `POST …/order/{orderId}/shipping-method` mit `shippingMethodId` und `orderDeliveryId` (Hauptlieferung, sonst die
+    erste). Warnungen als Banner: `had_shipments`, `pickup_ready_sent`, `manual_shipping_costs` (von Hand gesetzte
+    Versandkosten bleiben), `shipping_method_blocked` mit `reason`, `cart_errors` mit den Einzelmeldungen
+    (Stufe + Shopwares Text). Fehlercodes `UNCHANGED`, `ORDER_NOT_FOUND`, `DELIVERY_NOT_FOUND`,
+    `SHIPPING_METHOD_NOT_FOUND`, `INVALID_INPUT` als Satz.
+  - Gesperrt (mit Tooltip) ohne `order:update`, ohne Lieferung und solange in Shopwares Bestellbearbeitung
+    Änderungen offen sind (`swOrderDetail.isEditing`). Nach dem Umstellen verwirft die Komponente die veraltete
+    Entwurfsversion der Seite, legt eine neue an und lädt die Bestellung (`swOrderDetailOnReloadEntityData`), so wie
+    Shopwares „Abbrechen“.
+  - Flow Builder: Text `sw-flow.triggers.changed` („Geändert“) für `ld_vectura.pickup.changed`.
 
 ---
 

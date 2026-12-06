@@ -1,6 +1,7 @@
 import template from './lv-order-shipments.html.twig';
 import './lv-order-shipments.scss';
 import { request, apiErrorMessage, warningMessages, splitTrackingCodes, openQuantities } from './shipments';
+import { pickupNote } from '../lv-order-shipping-method/shipping-method';
 
 const { Criteria } = Shopware.Data;
 
@@ -106,6 +107,11 @@ export default {
             }));
         },
 
+        /** Vermerk `ld_vectura_pickup_changed` der Bestellung (aus Shopwares Bestellseite, lädt nach dem Umstellen neu). */
+        pickupNote() {
+            return pickupNote(Shopware.Store.get('swOrderDetail').order?.customFields);
+        },
+
         selectedCount() {
             return this.createForm?.rows.filter((row) => row.selected && row.quantity > 0).length ?? 0;
         },
@@ -206,6 +212,15 @@ export default {
 
         dateLabel(value) {
             return value ? Shopware.Utils.format.date(value) : '–';
+        },
+
+        /** „Weiteres Paket ohne Stückzahl“ (Vertrag Sendungen 5.2): `quantity: null`, `quantityUnknown: true`. */
+        isQuantityUnknown(item) {
+            return item.quantityUnknown === true || item.quantity === null || item.quantity === undefined;
+        },
+
+        dateTimeLabel(value) {
+            return value ? Shopware.Utils.format.date(value, { hour: '2-digit', minute: '2-digit' }) : '–';
         },
 
         trackingUrl(shipment, index) {
