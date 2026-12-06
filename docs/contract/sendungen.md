@@ -82,7 +82,7 @@ Lesender Dienst zum Nachziehen, z. B. nach einem Ausfall.
 public function forOrder(string $orderId, Context $context): array
 ```
 
-Antwort je Sendung: `{ shipmentId, orderDeliveryId, groupKey, key, status, lineItems[{ orderLineItemId, quantity, quantityUnknown? }], carrierKey, trackingCodes[], trackingUrls[], occurredAt }`. Dabei ist `key` der letzte Status-Schlüssel als voller Ereignisname wie in Abschnitt 3 (`ld_vectura.shipment.shipped`; Ordo gleicht damit den Statuskatalog ab), `status` die Kurzform zur Anzeige (`shipped` | `cancelled`) und `occurredAt` der Zeitpunkt (abgestimmt mit Ordo 03.12.2026). Hat die Bestellung keine Sendungen, ist die Antwort eine leere Liste. Einträge „weiteres Paket ohne Stückzahl“ (Abschnitt 1)
+Antwort je Sendung: `{ shipmentId, orderDeliveryId, groupKey, key, status, lineItems[{ orderLineItemId, positionNumber, quantity, quantityUnknown? }], carrierKey, trackingCodes[], trackingUrls[], occurredAt }`. Dabei ist `key` der letzte Status-Schlüssel als voller Ereignisname wie in Abschnitt 3 (`ld_vectura.shipment.shipped`; Ordo gleicht damit den Statuskatalog ab), `status` die Kurzform zur Anzeige (`shipped` | `cancelled`) und `occurredAt` der Zeitpunkt (abgestimmt mit Ordo 03.12.2026). Hat die Bestellung keine Sendungen, ist die Antwort eine leere Liste. Einträge „weiteres Paket ohne Stückzahl“ (Abschnitt 1)
 stehen als `{ orderLineItemId, quantity: null, quantityUnknown: true }` darin (Ergänzung 06.12.2026, umgesetzt in v0.14.0); die
 Administration zeigt „Menge unbekannt“.
 
@@ -231,6 +231,29 @@ Sendung und keine Mail.“ und bei `addedLineItems` „… Positionen ergänzt.�
 
 Der Flow „Vectura: Versandmail …“ wird weiter **ausgeschaltet** ausgeliefert und im Live-Shop von Hand eingeschaltet.
 Im Testshop LD-DEV ist er eingeschaltet.
+
+### 5.5 Positionsnummer „Best.-Nr. - Pos.“ (Entwurf 06.12.2026, Benutzer vec-24-1 b, Ordo F27 a)
+
+Vectura nennt Positionen überall mit der Positionsnummer vorweg, in derselben Schreibweise wie Ordo, Opus, Proba,
+Partnerportal und Mensura (N3 „Einstellungen wie Best.-Nr. …“, `RepeatOf::label`): **Bestellnummer, Leerzeichen,
+Bindestrich, Leerzeichen, Position**, z. B. `269453 - 1`.
+
+- **Quelle:** `order.orderNumber` und `order_line_item.position` (1, 2, …) der Live-Version, nur Positionen der obersten
+  Ebene, wie bei Mensura N3. Keine eigene Zählung nur der Warenpositionen.
+- **Feld `positionNumber`** (string | null), nur zusätzlich, `schema` bleibt 1. `null`, wenn die Bestellnummer fehlt, die
+  Position kleiner als 1 ist oder die Position unter einer anderen hängt (`parentId`).
+  - in `positions` des Flow-Ereignisses der Versandmail (5.2) und der Mail „Abholbereit“:
+    `[{ orderLineItemId, positionNumber, label, productNumber, quantity, quantityUnknown? }]`;
+  - in `lineItems` von `forOrder` (Abschnitt 2) und damit in der Admin-API der Sendungen
+    (`GET /api/_action/ld-vectura/order/{orderId}/shipments`):
+    `{ orderLineItemId, positionNumber, quantity, quantityUnknown? }`. Die Administration zeigt sie in der Sendungskarte.
+  - Nicht im Ereignis-Inhalt `ld_vectura.shipment.*` (Abschnitt 3); Empfänger kennen `orderNumber` und die Position.
+- **Mails** (Versandmail und „Abholbereit“, HTML und Text, de und en): eine Zeile je Position, Nummer vorweg,
+  - `269453 - 1: 2 × Aluverbund` bzw. `269453 - 1: 2 × Aluminium composite`;
+  - weiteres Paket ohne Stückzahl: `269453 - 1: weiteres Paket zu: Aluverbund` bzw.
+    `269453 - 1: additional parcel for: …`;
+  - ohne `positionNumber` wie bisher ohne Nummer.
+  Vorhandene Vorlagen ersetzt eine Migration nur, wenn sie noch unverändert ausgeliefert sind (wie 5.2).
 
 ## 6. Interne Produktion: Meldung „Versand fertig“ von Opus (05.12.2026, Opus-Vertrag 0.12, N6a)
 
