@@ -85,5 +85,37 @@ folgenden Werte; das Template prüft deshalb nur, ob der Wert da ist.
 
 Festgehalten wird beim Umwandeln des Warenkorbs in die Bestellung (`CartConvertedEvent`), also schon beim Anlegen: die
 Bestellbestätigung (Flow `checkout.order.placed`) sieht den Wert ohne eigene Mail. Spätere Änderungen an der
-Abholadresse ändern alte Bestellungen nicht. Eine Bestellung, die nachträglich im Admin auf eine andere Versandart
-umgestellt wird, behält den Wert; maßgeblich für die Anzeige ist dann die Versandart der Lieferung.
+Abholadresse ändern alte Bestellungen nicht.
+
+### Wechsel der Versandart im Admin (Ergänzung 06.12.2026, Entwurf; Benutzer Runde 21, opus-r21-2 c)
+
+*Ersetzt die frühere Regel „behält den Wert“.* Benutzer: „Sofern von "Versand" auf "Abholung" manuell gewechselt wird,
+oder umgekehrt, soll dies entsprechend auch überall angepasst werden.“
+
+- **Auslöser:** Die Versandart einer Lieferung (`order_delivery.shippingMethodId`) der Bestellung wird nachträglich
+  geändert (Admin-Bestellbearbeitung oder Admin-API). Vectura ändert Versandart und Lieferadresse nie selbst.
+- **Feld aktuell halten:** auf Abholung → `order.customFields.ld_vectura_pickup` wird in Form schema 1 neu festgehalten
+  (Adresse und Hinweis wie beim Bestellabschluss, `date` aus den Positionen); weg von Abholung → das Feld wird entfernt.
+  Ab dann gilt wieder: **Feld vorhanden ⇔ Abholung.** Leser (Opus, Mails, Storefront) lesen weiter nur das Feld.
+- **Was schon passiert ist, bleibt:** Bestehende Sendungen werden nicht storniert, verschickte Mails nicht
+  zurückgenommen, der Lieferstatus folgt weiter den Sendungen. Gab es schon Sendungen oder „Abholbereit“, zeigt die
+  Administration an der Bestellung einen Hinweis zum Prüfen; gesperrt wird nichts.
+- **Ereignis** `ld_vectura.pickup.changed`: PHP-Ereignis `Lohndruckerei\Vectura\Event\PickupChangedEvent` (`getPayload()`)
+  und gleichnamiges Flow-Ereignis mit Bestellung. Nur bei einem echten Wechsel (nicht beim Bestellabschluss, nicht wenn
+  sich nur Adresse/Termin ändern). Lose koppeln: Empfänger hören auf den Namen.
+
+```json
+{
+  "schema": 1,
+  "eventId": "…",
+  "orderId": "…", "orderNumber": "10042",
+  "orderDeliveryId": "…",
+  "pickup": true,
+  "previous": false,
+  "pickupData": { "schema": 1, "address": "…", "hint": "…", "hintKey": "…", "date": "2026-12-14" },
+  "occurredAt": "2026-12-06T14:05:00+00:00"
+}
+```
+
+`pickup` = neuer Zustand, `previous` = vorher, `pickupData` = neuer Feldinhalt oder `null` (weg von Abholung). Jede
+Auslösung hat eine eigene `eventId`. Opus bildet darauf offene Sendungsgruppen neu (Opus-Entwicklung, 06.12.2026).
