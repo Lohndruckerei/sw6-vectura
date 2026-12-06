@@ -178,7 +178,7 @@ class DamageReportService
     }
 
     /**
-     * Werte aus Ordos Ereignis lesen: `complaint` (Vorschlag an Ordo), sonst die Werte selbst. Null ohne gültige
+     * Werte aus Ordos Ereignis lesen: `getValues()['complaint']` (Ordo-Vertrag 1.10, 5.7.8); ersatzweise die Werte selbst. Null ohne gültige
      * `complaintId` bzw. `orderId`.
      *
      * @param array<string, mixed> $values

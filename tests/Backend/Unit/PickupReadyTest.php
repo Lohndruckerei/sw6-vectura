@@ -131,6 +131,8 @@ final class PickupReadyTest extends TestCase
         self::assertSame('Mo–Fr 8–16 Uhr', $values['pickup']['hint']);
         self::assertSame('g1', $values['groupKey']);
         self::assertSame('Abholung 1', $values['groupLabel']);
+        self::assertNull($values['complaintId']);
+        self::assertNull($values['complaintNumber']);
 
         // Merker für einen späteren Wechsel der Versandart, nur dieser Schlüssel wird geschrieben
         self::assertSame(1, \count($this->orders->writes));
@@ -184,6 +186,15 @@ final class PickupReadyTest extends TestCase
         $positions = $this->dispatcher->events[0]->getValues()['positions'];
         self::assertSame([self::ITEM2], array_column($positions, 'orderLineItemId'));
         self::assertSame([1], array_column($positions, 'quantity'));
+    }
+
+    public function testComplaintGroupFromOpus014(): void
+    {
+        // Ersatzgruppe (Opus 0.14, sendungen.md 7.5): complaintId und complaintNumber unverändert weiter
+        $order = (new \ReflectionMethod(self::class, 'order'))->invoke(null, self::PICKUP);
+        $event = PickupReadySubscriber::flowEvent($order, ['groupKey' => 'g2', 'origin' => 'complaint', 'complaintId' => 'c-4711', 'complaintNumber' => 'REKLA_10500 - 1', 'lineItemIds' => [self::ITEM1]], Context::createDefaultContext());
+        self::assertSame('c-4711', $event->getValues()['complaintId']);
+        self::assertSame('REKLA_10500 - 1', $event->getValues()['complaintNumber']);
     }
 
     public function testNoMailWithoutPickup(): void

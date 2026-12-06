@@ -116,10 +116,18 @@ final class PickupReadySubscriber implements EventSubscriberInterface
                 'groupKey' => \is_string($group['groupKey'] ?? null) ? $group['groupKey'] : null,
                 'groupLabel' => \is_string($group['label'] ?? null) ? $group['label'] : null,
                 'source' => 'opus',
+                // Ersatzgruppe zu einer Reklamation (Opus 0.14, sendungen.md 7.5), sonst null
+                'complaintId' => self::text($group['complaintId'] ?? null, 64),
+                'complaintNumber' => self::text($group['complaintNumber'] ?? null, 100),
             ],
             $context,
             PickupReadyFlowEvent::positionsFor($order, $group['lineItemIds'] ?? null, $group['lineItems'] ?? null),
         );
+    }
+
+    private static function text(mixed $value, int $max): ?string
+    {
+        return \is_string($value) && trim($value) !== '' && mb_strlen(trim($value)) <= $max ? trim($value) : null;
     }
 
     private function loadOrder(string $orderId, Context $context): ?OrderEntity

@@ -10,7 +10,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Hört auf Ordos `ordo.complaint.transport_damage` (Ordo-Vertrag 1.10, 5.7.8; Vectura sendungen.md 7.2) **nur über den
- * Namen**, ohne Ordo-Klassen. Gelesen wird `getValues()` (Werte unter `complaint` oder direkt) und `getContext()`.
+ * Namen**, ohne Ordo-Klassen. Gelesen wird `getValues()['complaint']` (Ordo-Vertrag 1.10; ersatzweise die Werte direkt) und `getContext()`.
  * Fehler hier dürfen Ordo nie stören: Sie werden protokolliert, der Schadensfall fehlt dann.
  */
 final class TransportDamageSubscriber implements EventSubscriberInterface
