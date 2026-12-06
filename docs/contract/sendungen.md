@@ -277,6 +277,7 @@ zu `has()`; fehlt sie (ältere Vectura-Version), meldet Opus nichts an Vectura u
 | `notifyCustomer` | Häkchen „Kunden benachrichtigen“, Vorgabe an |
 | `actor` | `{ type: "user", userId, name }` des Mitarbeiters, der „Versand fertig“ auslöst (Pflicht) |
 | `occurredAt` | Zeitpunkt von „Versand fertig“ |
+| `complaintId`, `complaintNumber` | ab Opus 0.14 aus der Gruppe (Ersatzgruppe einer Reklamation), sonst `null`; Abschnitt 7.5 |
 
 Regeln:
 - Vectura legt **eine** Sendung an (auch mit mehreren Nummern), löst `ShipmentStatusEvent` `shipped` aus und mit
@@ -319,7 +320,8 @@ Kalendertage. Das liegt eher zu früh als zu spät. Bei `0` ist `deadline` das V
 ### 7.2 Eingang: Ereignis `ordo.complaint.transport_damage` (von Ordo)
 
 Vectura hört auf den Namen `ordo.complaint.transport_damage` (Flow-Ereignis, `ScalarValuesAware`) und liest die Werte
-`getValues()['complaint']`, ersatzweise die Werte selbst, nach Ordo-Vertrag 1.10, 5.7.8:
+unter `getValues()['complaint']` (festgelegt von Ordo, Vertrag 1.10, 5.7.8, wie `payment`, `stage`, `position`; als
+Rückfall auch auf oberster Ebene):
 
 ```json
 {
@@ -330,7 +332,8 @@ Vectura hört auf den Namen `ordo.complaint.transport_damage` (Flow-Ereignis, `S
 }
 ```
 
-*Bitte an Ordo:* Unter welchem Schlüssel stehen die Werte? Vorschlag `complaint` wie bei den übrigen `ordo.complaint.*`.
+Ordo hat den Entwurf geprüft (06.12.2026): Werte unter `complaint`, Zusatzfelder in `ld_vectura.damage.reported` (7.4)
+passen; doppelte Meldungen erkennt Ordo an der `eventId`.
 
 Ablauf:
 1. Je betroffener Sendung speichert Vectura einen **Schadensfall** (`ld_vectura_damage_report`). Betroffen sind die
@@ -433,3 +436,13 @@ Regeln für Ersatzsendungen:
   „Ersatzlieferung zu Reklamation …“ / „Replacement delivery for complaint …“ über den Positionen. Ohne Nummer:
   „Ersatzlieferung zu Ihrer Reklamation“. Neue Vorlagen per Migration nur, wenn unverändert (wie 5.2).
 - `forOrder` und die Antwort von `registerExternal` tragen `complaintId` und `complaintNumber`.
+
+**Ersatz aus der internen Produktion (Opus 0.14, mit Opus abgestimmt 06.12.2026):** Ab Opus 0.14 tragen alle
+Opus-Ereignisse mit `shipmentGroup` die Felder `complaintId` und `complaintNumber` (z. B. `REKLA_270001 - 1`, unverändert
+übernommen) und `origin = "complaint"`; bei normalen Gruppen sind beide `null`. Eine Ersatzgruppe ist immer eine eigene,
+neue Gruppe, ihre `lineItems` enthalten nur Ersatzmengen.
+- „Versand fertig“ (Abschnitt 6): Opus gibt `complaintId` und `complaintNumber` der Gruppe an `registerExternal` mit.
+  Die Sendung entsteht als Ersatzsendung mit allen Regeln oben.
+- „Abholbereit“ (`opus.shipment.pickup_ready`): Vectura liest `shipmentGroup.complaintId` und
+  `shipmentGroup.complaintNumber` und gibt sie im Flow-Ereignis `ld_vectura.pickup.ready` als Werte `complaintId` und
+  `complaintNumber` weiter (sonst `null`). Die Mail „Abholbereit“ bleibt unverändert.
