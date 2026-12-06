@@ -123,7 +123,8 @@ class DeliveryStateUpdater
             }
             $rows = [];
             foreach ($shipments as $shipment) {
-                $rows[] = ['status' => $shipment->getStatus(), 'lineItems' => $shipment->getLineItems()];
+                // Ersatzsendungen (complaintId) zählen nicht zum Lieferstatus (sendungen.md 7.5)
+                $rows[] = ['status' => $shipment->getStatus(), 'lineItems' => $shipment->getLineItems(), 'complaintId' => $shipment->getComplaintId()];
             }
             $target = self::target(self::orderedGoods($order, $delivery->getId()), ShipmentPlanner::shippedQuantities($rows));
             if ($target === null) {

@@ -79,6 +79,28 @@ final class ShipmentMailContentTest extends TestCase
         }
     }
 
+    public function testReplacementDeliveryForComplaint(): void
+    {
+        // Ersatzsendung (sendungen.md 7.5): Betreff und erste Zeile mit Reklamation
+        $values = ['shipment' => ['complaintId' => 'c-1', 'complaintNumber' => 'REKLA_10001 - 1']] + self::values();
+        $de = ShipmentMailContent::german();
+        self::assertSame('Ersatzlieferung zu Reklamation REKLA_10001 - 1 – Bestellung 10001', self::render($de['subject'], $values));
+        self::assertTrue(str_contains(self::render($de['content_plain'], $values), 'Ersatzlieferung zu Reklamation REKLA_10001 - 1 (Bestellung 10001): Der Ersatz ist unterwegs.'));
+        self::assertTrue(str_contains(self::render($de['content_html'], $values), '<p>Ersatzlieferung zu Reklamation REKLA_10001 - 1 (Bestellung 10001)'));
+        $en = ShipmentMailContent::english();
+        self::assertSame('Replacement delivery for complaint REKLA_10001 - 1 – order 10001', self::render($en['subject'], $values));
+
+        // ohne Nummer
+        $values['shipment']['complaintNumber'] = null;
+        self::assertSame('Ersatzlieferung zu Ihrer Reklamation – Bestellung 10001', self::render($de['subject'], $values));
+
+        // normale Sendung wie bisher
+        $normal = ['shipment' => ['complaintId' => null]] + self::values();
+        self::assertSame('Ihre Sendung zur Bestellung 10001 ist unterwegs', self::render($de['subject'], $normal));
+        self::assertSame('Ihre Sendung zur Bestellung 10001 ist unterwegs', self::render($de['subject'], self::values()));
+        self::assertTrue(str_contains(self::render($de['content_plain'], self::values()), 'Ihre Bestellung 10001 ist ganz oder teilweise unterwegs.'));
+    }
+
     public function testWithoutPositionsBlockIsLeftOut(): void
     {
         // z. B. ein Flow, der vor dem Update verzögert gespeichert wurde

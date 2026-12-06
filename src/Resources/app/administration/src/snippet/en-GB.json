@@ -563,7 +563,9 @@
             "shipment": "Shipment",
             "pickup": "Pickup",
             "ready": "Ready",
-            "changed": "Changed"
+            "changed": "Changed",
+            "damage": "Transport damage",
+            "reported": "Reported"
         }
     }
 }

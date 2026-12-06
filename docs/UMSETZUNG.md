@@ -258,6 +258,20 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
       „269453 - 1: 2 × Aluverbund“ bzw. „269453 - 1: weiteres Paket zu: …“; Migrationen
       `Migration1797292800ShipmentMailPositionNumber` und `Migration1797292860PickupReadyMailPositionNumber` ersetzen nur
       unveränderte Vorlagen (Prüfsummen der v0.14-Fassungen in den `PREVIOUS_VERSIONS`).
+    - **Reklamation „Transportschaden“** (`kern/reklamation`, Benutzer vec-25-1 a, Ordo F29 a, 06.12.2026, Vertrag
+      sendungen.md 7, Ordo-Vertrag 1.10 5.7.8): Versanddienstleister mit `damageClaimDays` (0 = unverzüglich) und
+      `damageClaimUrl`; Tabelle `ld_vectura_damage_report` (Migration `Migration1797379200DamageReport`, auch die neuen
+      Spalten an Carrier und Sendung). `TransportDamageSubscriber` hört nur über den Namen auf
+      `ordo.complaint.transport_damage` (Werte unter `complaint` oder direkt), `DamageReportService` legt je
+      betroffener Sendung einen Schadensfall an (ID fest aus Reklamation + Sendung, erneutes Ereignis behält „gemeldet“).
+      Frist = Versanddatum (Europe/Berlin) + Tage, eher zu früh. Admin-API `DamageReportController`
+      (`GET …/order/{orderId}/damage-reports` mit Datenblock und Text, `POST …/damage-report/{id}/reported`), danach
+      `DamageReportedEvent` und Flow-Ereignis `ld_vectura.damage.reported` (Werte `damage`). Ersatzsendung:
+      `registerExternal` mit `complaintId`/`complaintNumber`; Mengen aus dem Schadensfall bzw. der Bestellmenge, keine
+      `quantity_exceeded`, zählt nicht in `shippedQuantities` (Lieferstatus) und nicht in die Wiederholungsprüfung
+      normaler Sendungen; Nutzlast und `forOrder` mit `complaintId`/`complaintNumber`, `forOrder` mit `damageReports[]`.
+      Versandmail mit Betreff/Zeile „Ersatzlieferung zu Reklamation …“ (Migration `Migration1797379260ShipmentMailReplacement`,
+      nur unveränderte Vorlagen). Keine Schnittstelle zum Versanddienstleister (N6b).
     - **Link-Satz** (`kern/sendung-status`, Fehler aus dem Opus-Test N6a): „Den aktuellen Stand sehen Sie über den
       Link …“ steht nur mit mindestens einem Tracking-Link (Carrier unbekannt → kein Link). Migration
       `Migration1797033600ShipmentMailTrackingHint` (gleiche Logik wie 1796601600, ersetzt nur unveränderte

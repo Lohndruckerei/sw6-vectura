@@ -12,6 +12,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\PrimaryKey;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\Required;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\SearchRanking;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\IdField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\IntField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\ListField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\LongTextField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\ManyToManyAssociationField;
@@ -64,6 +65,9 @@ class CarrierDefinition extends EntityDefinition
             (new StringField('color', 'color', 4))->addFlags(new Required()),
             new BoolField('active', 'active'),
             new LongTextField('notes', 'notes'),
+            // Reklamation „Transportschaden“ (sendungen.md 7.1): Frist in Tagen (0 = unverzüglich), Link zum Formular
+            new IntField('damage_claim_days', 'damageClaimDays', 0, 365),
+            new StringField('damage_claim_url', 'damageClaimUrl', 500),
 
             new ManyToManyAssociationField(
                 'sources',

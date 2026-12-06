@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Service;
 
+use Lohndruckerei\Vectura\Core\Content\DamageReport\DamageReportCollection;
+use Lohndruckerei\Vectura\Core\Content\DamageReport\DamageReportEntity;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentCollection;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentDefinition;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentEntity;
@@ -49,6 +51,7 @@ class ShipmentService
      * @param EntityRepository<ShipmentCollection> $shipmentRepository
      * @param EntityRepository<OrderCollection> $orderRepository
      * @param EntityRepository<OrderDeliveryCollection> $orderDeliveryRepository
+     * @param EntityRepository<DamageReportCollection>|null $damageReportRepository Schadensfälle (sendungen.md 7)
      */
     public function __construct(
         private readonly EntityRepository $shipmentRepository,
@@ -57,6 +60,7 @@ class ShipmentService
         private readonly ShipmentStatusProvider $statusProvider,
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly ?DeliveryStateUpdater $deliveryState = null,
+        private readonly ?EntityRepository $damageReportRepository = null,
     ) {
     }
 
@@ -92,6 +96,9 @@ class ShipmentService
         }
         $requested = self::requestedLineItems($input['lineItems'] ?? null);
         $notify = self::notifyCustomer($input['notifyCustomer'] ?? null, $source);
+        // Ersatzsendung zu einer Ordo-Reklamation (sendungen.md 7.5)
+        $complaintId = self::complaintText($input['complaintId'] ?? null, 'complaintId', 64);
+        $complaintNumber = $complaintId === null ? null : self::complaintText($input['complaintNumber'] ?? null, 'complaintNumber', 100);
 
         $existing = $this->findByExternalId($externalId, $context);
         if ($existing !== null) {
@@ -116,16 +123,26 @@ class ShipmentService
 
         $shipments = $this->statusProvider->shipmentsOfOrder($order->getId(), $context);
         $cleaned = CarrierResolver::cleanCodes(\is_array($input['trackingCodes'] ?? null) ? array_values($input['trackingCodes']) : []);
-        $duplicate = self::duplicateOf($shipments, $cleaned['codes']);
+        $duplicate = self::duplicateOf($shipments, $cleaned['codes'], $complaintId);
+        $base = $ordered;
+        if ($complaintId !== null) {
+            // Ersatz kommt zur Originalmenge dazu: Grundlage ist die Menge der Reklamation, sonst die bestellte Menge
+            $base = array_replace($ordered, array_intersect_key($this->complaintQuantities($complaintId, $context), $ordered));
+            $complaintNumber ??= $this->complaintNumberOf($complaintId, $context);
+        }
         if ($duplicate !== null) {
-            return $this->repeated($duplicate, $order, $requested, $ordered, $shipments, $cleaned['codes'], self::parseTime($input['occurredAt'] ?? null), $context);
+            return $this->repeated($duplicate, $order, $requested, $base, $shipments, $cleaned['codes'], self::parseTime($input['occurredAt'] ?? null), $context);
         }
         $delivery = self::deliveryFor($order, array_column($requested, 'orderLineItemId'));
         if ($delivery === null) {
             throw ShipmentException::deliveryNotFound($order->getId());
         }
 
-        $plan = ShipmentPlanner::plan($requested, $ordered, ShipmentPlanner::shippedQuantities(self::rows($shipments)));
+        $plan = ShipmentPlanner::plan($requested, $base, ShipmentPlanner::shippedQuantities(self::rows($shipments), $complaintId));
+        if ($complaintId !== null) {
+            // Ersatz ist keine Überlieferung (sendungen.md 7.5)
+            $plan['warnings'] = [];
+        }
 
         $resolver = $this->statusProvider->carrierResolver($context);
         $carrier = $resolver->resolve(\is_string($input['carrierKey'] ?? null) ? $input['carrierKey'] : null, $cleaned['codes']);
@@ -154,6 +171,8 @@ class ShipmentService
                 'shippedAt' => $occurredAt,
                 'shippedEventId' => $eventId,
                 'actor' => $actor,
+                'complaintId' => $complaintId,
+                'complaintNumber' => $complaintNumber,
             ]], $system));
         } catch (\Throwable $e) {
             // gleichzeitige Meldung mit demselben externalId: die andere hat gewonnen
@@ -165,7 +184,9 @@ class ShipmentService
         }
 
         $this->mergeDeliveryCodes($delivery, $cleaned['codes'], [], $context);
-        $this->updateDeliveryState($order, $delivery->getId(), $context);
+        if ($complaintId === null) {
+            $this->updateDeliveryState($order, $delivery->getId(), $context);
+        }
 
         $shipment = $this->load($shipmentId, $context);
         $this->dispatch(ShipmentStatusEvent::SHIPPED, $eventId, $occurredAt, $shipment, $order, $resolver, $context, $notify);
@@ -265,7 +286,7 @@ class ShipmentService
             $requested,
             $shipment->getLineItems(),
             $ordered,
-            ShipmentPlanner::shippedQuantities(self::rows($shipments)),
+            ShipmentPlanner::shippedQuantities(self::rows($shipments), $shipment->getComplaintId()),
         );
         if ($supplement['added'] !== []) {
             $this->system($context, fn (Context $system) => $this->shipmentRepository->update([[
@@ -344,19 +365,20 @@ class ShipmentService
     }
 
     /**
-     * Nicht stornierte Sendung, in der alle Nummern schon stecken (Vertrag 5.3); ohne Nummern nie.
+     * Nicht stornierte Sendung, in der alle Nummern schon stecken (Vertrag 5.3); ohne Nummern nie. Verglichen werden
+     * nur Sendungen derselben Reklamation bzw. beide ohne (sendungen.md 7.5).
      *
      * @param iterable<ShipmentEntity> $shipments
      * @param list<string> $codes bereinigte, gültige Nummern
      */
-    public static function duplicateOf(iterable $shipments, array $codes): ?ShipmentEntity
+    public static function duplicateOf(iterable $shipments, array $codes, ?string $complaintId = null): ?ShipmentEntity
     {
         if ($codes === []) {
             return null;
         }
         $wanted = self::keys($codes);
         foreach ($shipments as $shipment) {
-            if ($shipment->getStatus() === ShipmentDefinition::STATUS_CANCELLED) {
+            if ($shipment->getStatus() === ShipmentDefinition::STATUS_CANCELLED || $shipment->getComplaintId() !== $complaintId) {
                 continue;
             }
             if (array_diff($wanted, self::keys(array_values($shipment->getTrackingCodes() ?? []))) === []) {
@@ -365,6 +387,68 @@ class ShipmentService
         }
 
         return null;
+    }
+
+    /**
+     * Freitext-Feld der Reklamation (sendungen.md 7.5): null bzw. leer = keine Angabe, sonst 1–$max Zeichen.
+     */
+    public static function complaintText(mixed $value, string $field, int $max): ?string
+    {
+        if ($value === null || (\is_string($value) && trim($value) === '')) {
+            return null;
+        }
+        $text = \is_string($value) ? trim($value) : '';
+        if ($text === '' || mb_strlen($text) > $max) {
+            throw ShipmentException::invalidInput(\sprintf('%s muss 1 bis %d Zeichen lang sein.', $field, $max));
+        }
+
+        return $text;
+    }
+
+    /**
+     * Mengen je Position aus den Schadensfällen derselben Reklamation (sendungen.md 7.5); leer ohne Schadensfall.
+     *
+     * @return array<string, int>
+     */
+    private function complaintQuantities(string $complaintId, Context $context): array
+    {
+        $result = [];
+        foreach ($this->damageReports($complaintId, $context) as $report) {
+            foreach ($report->getPositions() as $position) {
+                $id = \is_array($position) && \is_string($position['orderLineItemId'] ?? null) ? strtolower($position['orderLineItemId']) : null;
+                if ($id !== null && is_numeric($position['quantity'] ?? null) && (int) $position['quantity'] > 0) {
+                    $result[$id] = max($result[$id] ?? 0, (int) $position['quantity']);
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    private function complaintNumberOf(string $complaintId, Context $context): ?string
+    {
+        foreach ($this->damageReports($complaintId, $context) as $report) {
+            if ($report->getComplaintNumber() !== null) {
+                return $report->getComplaintNumber();
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return iterable<DamageReportEntity>
+     */
+    private function damageReports(string $complaintId, Context $context): iterable
+    {
+        if ($this->damageReportRepository === null) {
+            return [];
+        }
+
+        return $this->damageReportRepository->search(
+            (new Criteria())->addFilter(new EqualsFilter('complaintId', $complaintId)),
+            $context,
+        )->getEntities();
     }
 
     /**
@@ -493,12 +577,12 @@ class ShipmentService
     }
 
     /**
-     * @return iterable<array{status: string, lineItems: mixed}>
+     * @return iterable<array{status: string, lineItems: mixed, complaintId: ?string}>
      */
     private static function rows(ShipmentCollection $shipments): iterable
     {
         foreach ($shipments as $shipment) {
-            yield ['status' => $shipment->getStatus(), 'lineItems' => $shipment->getLineItems()];
+            yield ['status' => $shipment->getStatus(), 'lineItems' => $shipment->getLineItems(), 'complaintId' => $shipment->getComplaintId()];
         }
     }
 
@@ -552,6 +636,8 @@ class ShipmentService
             'trackingUrls' => $this->statusProvider->carrierResolver($context)->trackingUrls($shipment->getCarrierKey(), $codes),
             'created' => $created,
             'warnings' => $warnings,
+            'complaintId' => $shipment->getComplaintId(),
+            'complaintNumber' => $shipment->getComplaintNumber(),
         ];
     }
 
@@ -592,6 +678,8 @@ class ShipmentService
             'customerActionRequired' => $shipment->getCustomerActionRequired(),
             'notifyCustomer' => $notifyCustomer,
             'supplement' => $supplement,
+            'complaintId' => $shipment->getComplaintId(),
+            'complaintNumber' => $shipment->getComplaintNumber(),
         ]);
 
         // Andere Plugins sehen jede Sendung; Flow (Mail) bei `shipped` nur mit Benachrichtigung (Vertrag 5.1), bei

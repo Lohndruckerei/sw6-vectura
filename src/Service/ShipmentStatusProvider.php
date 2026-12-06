@@ -7,6 +7,7 @@ namespace Lohndruckerei\Vectura\Service;
 use Lohndruckerei\Vectura\Service\Order\PositionNumber;
 use Lohndruckerei\Vectura\Service\Shipment\ShipmentPlanner;
 use Lohndruckerei\Vectura\Core\Content\Carrier\CarrierCollection;
+use Lohndruckerei\Vectura\Core\Content\DamageReport\DamageReportCollection;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentCollection;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentDefinition;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentEntity;
@@ -32,11 +33,13 @@ class ShipmentStatusProvider
      * @param EntityRepository<ShipmentCollection> $shipmentRepository
      * @param EntityRepository<CarrierCollection> $carrierRepository
      * @param EntityRepository<OrderCollection>|null $orderRepository für `positionNumber` (sendungen.md 5.5)
+     * @param EntityRepository<DamageReportCollection>|null $damageReportRepository für `damageReports` (sendungen.md 7.3)
      */
     public function __construct(
         private readonly EntityRepository $shipmentRepository,
         private readonly EntityRepository $carrierRepository,
         private readonly ?EntityRepository $orderRepository = null,
+        private readonly ?EntityRepository $damageReportRepository = null,
     ) {
     }
 
@@ -58,6 +61,7 @@ class ShipmentStatusProvider
         $resolver = $this->carrierResolver($context);
         $shipments = $this->shipmentsOfOrder($orderId, $context);
         $numbers = $shipments->count() > 0 ? $this->positionNumbers($orderId, $context) : null;
+        $damage = $shipments->count() > 0 ? $this->damageReports($orderId, $context) : [];
         $result = [];
         foreach ($shipments as $shipment) {
             $cancelled = $shipment->getStatus() === ShipmentDefinition::STATUS_CANCELLED;
@@ -82,6 +86,10 @@ class ShipmentStatusProvider
                 'sourceKey' => $shipment->getSourceKey(),
                 'actor' => self::actor($shipment->getActor()),
                 'cancelActor' => self::actor($shipment->getCancelActor()),
+                // Reklamation (sendungen.md 7.3/7.5): Ersatzsendung zu …, Schadensfälle dieser Sendung
+                'complaintId' => $shipment->getComplaintId(),
+                'complaintNumber' => $shipment->getComplaintNumber(),
+                'damageReports' => $damage[$shipment->getId()] ?? [],
             ];
         }
 
@@ -140,6 +148,37 @@ class ShipmentStatusProvider
             $result[] = ShipmentPlanner::isUnknown($item)
                 ? $number + ShipmentPlanner::unknown($id)
                 : $number + ['quantity' => (int) ($item['quantity'] ?? 0)];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Schadensfälle je Sendung, kurz (sendungen.md 7.3).
+     *
+     * @return array<string, list<array{id: string, complaintId: string, complaintNumber: ?string, deadlineAt: ?string, reportedAt: ?string, carrierReference: ?string}>>
+     */
+    private function damageReports(string $orderId, Context $context): array
+    {
+        if ($this->damageReportRepository === null) {
+            return [];
+        }
+        $criteria = (new Criteria())
+            ->addFilter(new EqualsFilter('orderId', $orderId))
+            ->addSorting(new FieldSorting('createdAt'));
+        $result = [];
+        foreach ($this->damageReportRepository->search($criteria, $context)->getEntities() as $report) {
+            if ($report->getShipmentId() === null) {
+                continue;
+            }
+            $result[$report->getShipmentId()][] = [
+                'id' => $report->getId(),
+                'complaintId' => $report->getComplaintId(),
+                'complaintNumber' => $report->getComplaintNumber(),
+                'deadlineAt' => $report->getDeadlineAt()?->format('Y-m-d'),
+                'reportedAt' => $report->getReportedAt()?->format('Y-m-d'),
+                'carrierReference' => $report->getCarrierReference(),
+            ];
         }
 
         return $result;

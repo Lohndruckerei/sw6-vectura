@@ -6,6 +6,8 @@ namespace Lohndruckerei\Vectura\Tests\Backend\Unit;
 
 use Lohndruckerei\Vectura\Core\Content\Carrier\CarrierCollection;
 use Lohndruckerei\Vectura\Core\Content\Carrier\CarrierEntity;
+use Lohndruckerei\Vectura\Core\Content\DamageReport\DamageReportCollection;
+use Lohndruckerei\Vectura\Core\Content\DamageReport\DamageReportEntity;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentCollection;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentEntity;
 use Lohndruckerei\Vectura\Event\ShipmentFlowEvent;
@@ -45,6 +47,7 @@ final class ShipmentServiceTest extends TestCase
     private MemoryRepository $shipments;
     private MemoryRepository $deliveries;
     private MemoryRepository $orders;
+    private MemoryRepository $damage;
     private RecordingDispatcher $dispatcher;
 
     private function service(?DeliveryStateUpdater $deliveryState = null, string $state = 'open'): ShipmentService
@@ -103,6 +106,7 @@ final class ShipmentServiceTest extends TestCase
             new ShipmentStatusProvider($this->shipments, new MemoryRepository(CarrierCollection::class, CarrierEntity::class, [$carrier])),
             $this->dispatcher,
             $deliveryState,
+            $this->damage = new MemoryRepository(DamageReportCollection::class, DamageReportEntity::class),
         );
     }
 
@@ -613,6 +617,81 @@ final class ShipmentServiceTest extends TestCase
             [['orderLineItemId' => self::ITEM, 'positionNumber' => '10323 - 1', 'quantity' => null, 'quantityUnknown' => true]],
             ShipmentStatusProvider::lineItems($this->shipments->entities[$second['shipmentId']], [self::ITEM => '10323 - 1']),
         );
+    }
+
+    public function testReplacementShipmentUsesComplaintQuantityWithoutWarning(): void
+    {
+        // Reklamation „Transportschaden“ (sendungen.md 7.5): Original voll versendet, Ersatz für 1 von 2 Stück
+        $service = $this->service();
+        $context = Context::createDefaultContext();
+        $service->registerExternal(self::input(), $context);
+        $this->damage->upsert([[
+            'id' => '0190a0b0c0d0e0f000000000000000e1',
+            'orderId' => self::ORDER,
+            'complaintId' => 'c-4711',
+            'complaintNumber' => 'REKLA_10323 - 1',
+            'positions' => [['orderLineItemId' => self::ITEM, 'positionReference' => 'REKLA_10323 - 1', 'quantity' => 1]],
+        ]], $context);
+        $this->dispatcher->events = [];
+
+        // gleiche Sendungsnummer wie das Original: trotzdem keine Wiederholung, sondern eigene Ersatzsendung
+        $result = $service->registerExternal(['externalId' => 'opus:REKLA_10323 - 1', 'complaintId' => 'c-4711'] + self::input(), $context);
+
+        self::assertTrue($result['created']);
+        self::assertSame([], $result['warnings']);
+        self::assertSame('c-4711', $result['complaintId']);
+        self::assertSame('REKLA_10323 - 1', $result['complaintNumber']);
+        $shipment = $this->shipments->entities[$result['shipmentId']];
+        self::assertSame([['orderLineItemId' => self::ITEM, 'quantity' => 1]], $shipment->getLineItems());
+
+        $payload = $this->dispatcher->events[0]->getPayload();
+        self::assertSame('c-4711', $payload['complaintId']);
+        self::assertSame('REKLA_10323 - 1', $payload['complaintNumber']);
+        $flow = $this->dispatcher->events[1];
+        self::assertTrue($flow instanceof ShipmentFlowEvent);
+        self::assertSame('c-4711', $flow->getValues()['shipment']['complaintId']);
+
+        // Ersatz zählt nicht zur versendeten Menge (Lieferstatus, offene Menge)
+        $rows = [];
+        foreach ($this->shipments->entities as $entity) {
+            $rows[] = ['status' => $entity->getStatus(), 'lineItems' => $entity->getLineItems(), 'complaintId' => $entity->getComplaintId()];
+        }
+        self::assertSame([self::ITEM => 2], \Lohndruckerei\Vectura\Service\Shipment\ShipmentPlanner::shippedQuantities($rows));
+        self::assertSame([self::ITEM => 1], \Lohndruckerei\Vectura\Service\Shipment\ShipmentPlanner::shippedQuantities($rows, 'c-4711'));
+    }
+
+    public function testReplacementExplicitQuantityIsNoOverdelivery(): void
+    {
+        $service = $this->service();
+        $context = Context::createDefaultContext();
+        $service->registerExternal(self::input(), $context);
+
+        $input = ['externalId' => 'opus:REKLA_10323 - 1', 'complaintId' => 'c-1', 'complaintNumber' => 'REKLA_10323 - 1',
+            'lineItems' => [['orderLineItemId' => self::ITEM, 'quantity' => 5]], 'trackingCodes' => ['00340434161094042564']] + self::input();
+        $result = $service->registerExternal($input, $context);
+
+        self::assertSame([], $result['warnings']);
+        self::assertSame('REKLA_10323 - 1', $result['complaintNumber']);
+        self::assertSame(5, $this->shipments->entities[$result['shipmentId']]->getLineItems()[0]['quantity']);
+
+        // ohne Schadensfall und ohne Menge: bestellte Menge
+        $result = $service->registerExternal(['externalId' => 'opus:REKLA_10323 - 1-2', 'complaintId' => 'c-2', 'trackingCodes' => []] + self::input(), $context);
+        self::assertSame(2, $this->shipments->entities[$result['shipmentId']]->getLineItems()[0]['quantity']);
+        self::assertNull($result['complaintNumber']);
+    }
+
+    public function testComplaintFieldRules(): void
+    {
+        self::assertNull(ShipmentService::complaintText(null, 'complaintId', 64));
+        self::assertNull(ShipmentService::complaintText('  ', 'complaintId', 64));
+        self::assertSame('c-1', ShipmentService::complaintText(' c-1 ', 'complaintId', 64));
+        $code = null;
+        try {
+            ShipmentService::complaintText(str_repeat('x', 65), 'complaintId', 64);
+        } catch (ShipmentException $e) {
+            $code = $e->getErrorCode();
+        }
+        self::assertSame('invalid_input', $code);
     }
 
     public function testMailPositionsSkipZeroQuantities(): void

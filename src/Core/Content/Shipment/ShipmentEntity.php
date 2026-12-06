@@ -32,6 +32,10 @@ class ShipmentEntity extends Entity
 
     protected ?string $carrierKey = null;
 
+    protected ?string $complaintId = null;
+
+    protected ?string $complaintNumber = null;
+
     protected ?array $trackingCodes = [];
 
     protected \DateTimeInterface $shippedAt;
@@ -53,6 +57,26 @@ class ShipmentEntity extends Entity
     protected ?array $cancelActor = null;
 
     protected ?OrderEntity $order = null;
+
+    public function getComplaintId(): ?string
+    {
+        return $this->complaintId;
+    }
+
+    public function setComplaintId(?string $complaintId): void
+    {
+        $this->complaintId = $complaintId;
+    }
+
+    public function getComplaintNumber(): ?string
+    {
+        return $this->complaintNumber;
+    }
+
+    public function setComplaintNumber(?string $complaintNumber): void
+    {
+        $this->complaintNumber = $complaintNumber;
+    }
 
     public function getOrderId(): string
     {

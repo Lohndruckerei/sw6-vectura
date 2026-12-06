@@ -43,7 +43,7 @@ class ShipmentController
 
     /**
      * Sendung von Hand: `{ lineItems[{ orderLineItemId, quantity|null }], trackingCodes[], carrierKey?, externalId?,
-     * notifyCustomer? }`. Mail an den Kunden nur mit `notifyCustomer = true` (Häkchen, Vorgabe false; Vertrag 5.1).
+     * notifyCustomer?, complaintId?, complaintNumber? }`. Mail an den Kunden nur mit `notifyCustomer = true` (Häkchen, Vorgabe false; Vertrag 5.1).
      * `externalId` erzeugt der Admin-Client je Formular (z. B. `manual:<uuid>`), damit ein Doppelklick dieselbe Sendung
      * liefert; ohne Angabe gilt eine Zufalls-ID.
      */
@@ -66,6 +66,9 @@ class ShipmentController
             'occurredAt' => $body['occurredAt'] ?? null,
             'actor' => $this->actor($context),
             'notifyCustomer' => ShipmentService::notifyCustomer($body['notifyCustomer'] ?? false, ShipmentService::SOURCE_MANUAL),
+            // Ersatzsendung zu einer Reklamation (sendungen.md 7.5)
+            'complaintId' => $body['complaintId'] ?? null,
+            'complaintNumber' => $body['complaintNumber'] ?? null,
         ], $context));
     }
 

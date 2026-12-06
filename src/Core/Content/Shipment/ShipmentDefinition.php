@@ -81,6 +81,9 @@ class ShipmentDefinition extends EntityDefinition
             new BoolField('customer_action_required', 'customerActionRequired'),
             new JsonField('actor', 'actor'),
             new JsonField('cancel_actor', 'cancelActor'),
+            // Ersatzsendung zu einer Ordo-Reklamation (sendungen.md 7.5), ohne Fremdschlüssel
+            new StringField('complaint_id', 'complaintId', 64),
+            new StringField('complaint_number', 'complaintNumber', 100),
 
             new ManyToOneAssociationField('order', 'order_id', OrderDefinition::class, 'id', false),
         ]);

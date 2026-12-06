@@ -563,7 +563,9 @@
             "shipment": "Sendung",
             "pickup": "Abholung",
             "ready": "Bereit",
-            "changed": "Geändert"
+            "changed": "Geändert",
+            "damage": "Transportschaden",
+            "reported": "Gemeldet"
         }
     }
 }
