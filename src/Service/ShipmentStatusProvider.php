@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Service;
 
+use Lohndruckerei\Vectura\Service\Shipment\ShipmentPlanner;
 use Lohndruckerei\Vectura\Core\Content\Carrier\CarrierCollection;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentCollection;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentDefinition;
@@ -117,9 +118,13 @@ class ShipmentStatusProvider
     {
         $result = [];
         foreach ($shipment->getLineItems() as $item) {
-            if (\is_array($item) && \is_string($item['orderLineItemId'] ?? null)) {
-                $result[] = ['orderLineItemId' => $item['orderLineItemId'], 'quantity' => (int) ($item['quantity'] ?? 0)];
+            if (!\is_array($item) || !\is_string($item['orderLineItemId'] ?? null)) {
+                continue;
             }
+            // weiteres Paket ohne Stückzahl (sendungen.md §1, vec-22-1 b)
+            $result[] = ShipmentPlanner::isUnknown($item)
+                ? ShipmentPlanner::unknown($item['orderLineItemId'])
+                : ['orderLineItemId' => $item['orderLineItemId'], 'quantity' => (int) ($item['quantity'] ?? 0)];
         }
 
         return $result;

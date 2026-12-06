@@ -237,6 +237,18 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
       Positionen mit Menge 0 kommen nie in die Sendung (auch ausdrücklich 0), `ShipmentFlowEvent::positions` lässt
       sie in der Mail weg. Ausdrücklich angegebene Mengen bleiben wie bisher. Schon gespeicherte Sendungen mit 0
       (Testshop) ändert Vectura nicht.
+    - **Weiteres Paket ohne Stückzahl** (`kern/abholung-wechsel`, Benutzer vec-22-1 b, 06.12.2026, Vertrag sendungen.md
+      §1, §2, §3, 5.2; ersetzt „bestellte Menge mit `quantity_exceeded`“ oben): Ohne Menge und ohne offene Menge speichert
+      `ShipmentPlanner` den Eintrag `{ orderLineItemId, quantity: null, quantityUnknown: true }`, ohne Warnung; beim
+      Nachtragen (5.3) ebenso für eine neue Position. Eine unbekannte Menge zählt in `shippedQuantities` und damit im
+      Lieferstatus als 0 (die Position war schon voll versendet, der Status bleibt). Kommt später für dieselbe Position
+      der Sendung eine ausdrückliche Menge, ersetzt sie den Eintrag. Weitergereicht unverändert in
+      `ShipmentStatusProvider::lineItems` (forOrder, Ereignis `lineItems`, `addedLineItems`) und
+      `ShipmentFlowEvent::positions` (`quantity: null`, `quantityUnknown: true`; `quantity: null` ohne Kennzeichen und 0
+      bleiben draußen). Versandmail: „weiteres Paket zu: …“ / „additional parcel for: …“ statt „n × …“, Migration
+      `Migration1797206400ShipmentMailQuantityUnknown` (ersetzt nur unveränderte Vorlagen, Prüfsummen der Fassung
+      v0.13 in `ShipmentMailContent::PREVIOUS_VERSIONS`). Die Anzeige „Menge unbekannt“ in der Sendungskarte baut der
+      Arbeitsplatz (heute stünde dort „ ד ohne Zahl; die offene Menge rechnet sie mit 0).
     - **Link-Satz** (`kern/sendung-status`, Fehler aus dem Opus-Test N6a): „Den aktuellen Stand sehen Sie über den
       Link …“ steht nur mit mindestens einem Tracking-Link (Carrier unbekannt → kein Link). Migration
       `Migration1797033600ShipmentMailTrackingHint` (gleiche Logik wie 1796601600, ersetzt nur unveränderte

@@ -56,13 +56,33 @@ final class ShipmentPlannerTest extends TestCase
         self::assertSame([['orderLineItemId' => 'a', 'quantity' => 3]], $plan['lineItems']);
     }
 
-    public function testNullAfterFullShipmentTakesOrderedQuantityWithWarning(): void
+    public function testNullAfterFullShipmentIsQuantityUnknown(): void
     {
-        // Fund „0 ד (06.12.2026): weitere Paketnummer für eine schon versendete Position
+        // weiteres Paket ohne Stückzahl (vec-22-1 b): Menge unbekannt, keine Warnung
         $plan = ShipmentPlanner::plan([['orderLineItemId' => 'a', 'quantity' => null]], ['a' => 5], ['a' => 5]);
 
-        self::assertSame([['orderLineItemId' => 'a', 'quantity' => 5]], $plan['lineItems']);
-        self::assertSame([['code' => 'quantity_exceeded', 'orderLineItemId' => 'a', 'ordered' => 5, 'reported' => 10]], $plan['warnings']);
+        self::assertSame([['orderLineItemId' => 'a', 'quantity' => null, 'quantityUnknown' => true]], $plan['lineItems']);
+        self::assertSame([], $plan['warnings']);
+
+        // mit ausdrücklicher Menge bleibt es Überlieferung
+        $plan = ShipmentPlanner::plan([['orderLineItemId' => 'a', 'quantity' => 2]], ['a' => 5], ['a' => 5]);
+        self::assertSame([['orderLineItemId' => 'a', 'quantity' => 2]], $plan['lineItems']);
+        self::assertSame('quantity_exceeded', $plan['warnings'][0]['code']);
+
+        // teilweise versendet: ohne Menge die offene Menge wie bisher
+        $plan = ShipmentPlanner::plan([['orderLineItemId' => 'a', 'quantity' => null]], ['a' => 5], ['a' => 3]);
+        self::assertSame([['orderLineItemId' => 'a', 'quantity' => 2]], $plan['lineItems']);
+    }
+
+    public function testUnknownQuantityCountsAsZero(): void
+    {
+        $shipped = ShipmentPlanner::shippedQuantities([
+            ['status' => 'shipped', 'lineItems' => [['orderLineItemId' => 'a', 'quantity' => 5]]],
+            ['status' => 'shipped', 'lineItems' => [['orderLineItemId' => 'a', 'quantity' => null, 'quantityUnknown' => true]]],
+        ]);
+        self::assertSame(['a' => 5], $shipped);
+        self::assertTrue(ShipmentPlanner::isUnknown(['orderLineItemId' => 'a', 'quantity' => null, 'quantityUnknown' => true]));
+        self::assertFalse(ShipmentPlanner::isUnknown(['orderLineItemId' => 'a', 'quantity' => 0]));
     }
 
     public function testExplicitZeroIsLeftOut(): void
@@ -73,12 +93,23 @@ final class ShipmentPlannerTest extends TestCase
         self::assertSame([], $plan['warnings']);
     }
 
-    public function testSupplementNullForFullyShippedPositionTakesOrderedQuantity(): void
+    public function testSupplementNullForFullyShippedPositionIsQuantityUnknown(): void
     {
         $result = ShipmentPlanner::supplement([['orderLineItemId' => 'b', 'quantity' => null]], [['orderLineItemId' => 'a', 'quantity' => 1]], ['a' => 1, 'b' => 2], ['a' => 1, 'b' => 2]);
 
-        self::assertSame([['orderLineItemId' => 'b', 'quantity' => 2]], $result['added']);
-        self::assertSame('quantity_exceeded', $result['warnings'][0]['code']);
+        self::assertSame([['orderLineItemId' => 'b', 'quantity' => null, 'quantityUnknown' => true]], $result['added']);
+        self::assertSame([], $result['warnings']);
+        self::assertSame([['orderLineItemId' => 'a', 'quantity' => 1], ['orderLineItemId' => 'b', 'quantity' => null, 'quantityUnknown' => true]], $result['lineItems']);
+
+        // dieselbe Meldung noch einmal: nichts dazu
+        $again = ShipmentPlanner::supplement([['orderLineItemId' => 'b', 'quantity' => null]], $result['lineItems'], ['a' => 1, 'b' => 2], ['a' => 1, 'b' => 2]);
+        self::assertSame([], $again['added']);
+        self::assertSame($result['lineItems'], $again['lineItems']);
+
+        // später mit Menge: wird zur ausdrücklichen Menge
+        $later = ShipmentPlanner::supplement([['orderLineItemId' => 'b', 'quantity' => 1]], $result['lineItems'], ['a' => 1, 'b' => 2], ['a' => 1, 'b' => 2]);
+        self::assertSame([['orderLineItemId' => 'b', 'quantity' => 1]], $later['added']);
+        self::assertSame([['orderLineItemId' => 'a', 'quantity' => 1], ['orderLineItemId' => 'b', 'quantity' => 1]], $later['lineItems']);
     }
 
     public function testShippedQuantitiesIgnoreCancelled(): void

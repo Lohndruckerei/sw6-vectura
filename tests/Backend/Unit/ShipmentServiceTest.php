@@ -218,9 +218,9 @@ final class ShipmentServiceTest extends TestCase
 
         self::assertTrue($second['created']);
         self::assertSame(2, \count($this->shipments->entities));
-        // ganze Menge schon versendet → bestellte Menge mit Warnung (Fund „0 ד 06.12.2026); vorhandene Nummer nicht
-        // doppelt an der Lieferung
-        self::assertSame([['code' => 'quantity_exceeded', 'orderLineItemId' => self::ITEM, 'ordered' => 2, 'reported' => 4]], $second['warnings']);
+        // ganze Menge schon versendet → weiteres Paket ohne Stückzahl, keine Warnung (vec-22-1 b); vorhandene Nummer
+        // nicht doppelt an der Lieferung
+        self::assertSame([], $second['warnings']);
         self::assertSame(['ALT12345', '00340434161094042557', '00340434161094042564'], $this->deliveries->entities[self::DELIVERY]->getTrackingCodes());
     }
 
@@ -579,20 +579,31 @@ final class ShipmentServiceTest extends TestCase
         }
     }
 
-    public function testSecondParcelForShippedPositionKeepsQuantity(): void
+    public function testSecondParcelForShippedPositionHasUnknownQuantity(): void
     {
-        // Fund „0 ד (Bestellung 10366): weitere Paketnummer ohne Menge für eine vollständig versendete Position
+        // weiteres Paket ohne Stückzahl (Benutzer vec-22-1 b): weitere Paketnummer ohne Menge für eine vollständig
+        // versendete Position → Menge unbekannt, keine Warnung, Ereignis und Mail ohne Menge
         $service = $this->service();
         $context = Context::createDefaultContext();
         $service->registerExternal(self::input('ordo:p1'), $context);
         $second = $service->registerExternal(['trackingCodes' => ['00340434161234567891']] + self::input('ordo:p2'), $context);
 
+        $unknown = ['orderLineItemId' => self::ITEM, 'quantity' => null, 'quantityUnknown' => true];
         self::assertTrue($second['created']);
-        self::assertSame([['orderLineItemId' => self::ITEM, 'quantity' => 2]], $this->shipments->entities[$second['shipmentId']]->getLineItems());
-        self::assertSame('quantity_exceeded', $second['warnings'][0]['code']);
+        self::assertSame([], $second['warnings']);
+        self::assertSame([$unknown], $this->shipments->entities[$second['shipmentId']]->getLineItems());
+
+        $status = $this->dispatcher->events[2];
+        self::assertTrue($status instanceof ShipmentStatusEvent);
+        self::assertSame([$unknown], $status->getPayload()['lineItems']);
         $flow = $this->dispatcher->events[3];
         self::assertTrue($flow instanceof ShipmentFlowEvent);
-        self::assertSame(2, $flow->getValues()['positions'][0]['quantity']);
+        $position = $flow->getValues()['positions'][0];
+        self::assertNull($position['quantity']);
+        self::assertTrue($position['quantityUnknown']);
+
+        // forOrder zeigt den Eintrag ebenso
+        self::assertSame([$unknown], ShipmentStatusProvider::lineItems($this->shipments->entities[$second['shipmentId']]));
     }
 
     public function testMailPositionsSkipZeroQuantities(): void
@@ -607,5 +618,15 @@ final class ShipmentServiceTest extends TestCase
         $order->setLineItems(new OrderLineItemCollection([$item]));
 
         self::assertSame([], ShipmentFlowEvent::positions($order, [['orderLineItemId' => self::ITEM, 'quantity' => 0]]));
+        self::assertSame([], ShipmentFlowEvent::positions($order, [['orderLineItemId' => self::ITEM, 'quantity' => null]]));
+        // Menge unbekannt nur mit Kennzeichen; mit zugleich gemeldeter Menge gilt die Menge
+        self::assertSame(
+            [['orderLineItemId' => self::ITEM, 'label' => 'Aluverbund', 'productNumber' => null, 'quantity' => null, 'quantityUnknown' => true]],
+            ShipmentFlowEvent::positions($order, [['orderLineItemId' => self::ITEM, 'quantity' => null, 'quantityUnknown' => true]]),
+        );
+        self::assertSame(1, ShipmentFlowEvent::positions($order, [
+            ['orderLineItemId' => self::ITEM, 'quantity' => null, 'quantityUnknown' => true],
+            ['orderLineItemId' => self::ITEM, 'quantity' => 1],
+        ])[0]['quantity']);
     }
 }
