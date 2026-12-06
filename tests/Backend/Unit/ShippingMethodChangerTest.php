@@ -13,6 +13,7 @@ use Lohndruckerei\Vectura\Tests\Backend\Fake\MemoryRepository;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Shopware\Core\Checkout\Cart\Error\Error;
+use Shopware\Core\Checkout\Cart\Error\ErrorCollection;
 use Shopware\Core\Checkout\Cart\Order\OrderConverter;
 use Shopware\Core\Checkout\Cart\Order\RecalculationService;
 use Shopware\Core\Checkout\Cart\Processor;
@@ -70,8 +71,31 @@ final class ShippingMethodChangerTest extends TestCase
         return (new \ReflectionClass($class))->newInstanceWithoutConstructor();
     }
 
-    private static function changer(): ShippingMethodChanger
+    private MemoryRepository $orders;
+
+    private MemoryRepository $orderDeliveries;
+
+    /** @var list<Context> */
+    private array $recalculated = [];
+
+    private function changer(): ShippingMethodChanger
     {
+        $test = $this;
+        $recalculation = new class($test) extends RecalculationService {
+            public function __construct(private readonly ShippingMethodChangerTest $test)
+            {
+            }
+
+            public function recalculate(string $orderId, Context $context, array $salesChannelContextOptions = []): ErrorCollection
+            {
+                $this->test->recordRecalculation($context);
+
+                return new ErrorCollection();
+            }
+        };
+        $this->recalculated = [];
+        $this->orders = new MemoryRepository(OrderCollection::class, OrderEntity::class, [self::order()]);
+        $this->orderDeliveries = new MemoryRepository(OrderDeliveryCollection::class, OrderDeliveryEntity::class);
         $methods = [];
         foreach ([self::DHL, self::UPS] as $id) {
             $method = new ShippingMethodEntity();
@@ -80,15 +104,20 @@ final class ShippingMethodChangerTest extends TestCase
         }
 
         return new ShippingMethodChanger(
-            new MemoryRepository(OrderCollection::class, OrderEntity::class, [self::order()]),
-            new MemoryRepository(OrderDeliveryCollection::class, OrderDeliveryEntity::class),
+            $this->orders,
+            $this->orderDeliveries,
             new MemoryRepository(ShippingMethodCollection::class, ShippingMethodEntity::class, $methods),
             new MemoryRepository(ShipmentCollection::class, ShipmentEntity::class),
-            self::unused(RecalculationService::class),
+            $recalculation,
             self::unused(OrderConverter::class),
             self::unused(Processor::class),
             new NullLogger(),
         );
+    }
+
+    public function recordRecalculation(Context $context): void
+    {
+        $this->recalculated[] = $context;
     }
 
     private static function errorCode(callable $call): ?string
@@ -104,8 +133,12 @@ final class ShippingMethodChangerTest extends TestCase
 
     public function testInput(): void
     {
-        self::assertSame([self::DHL, null], ShippingMethodChanger::input(['shippingMethodId' => strtoupper(self::DHL)]));
-        self::assertSame([self::DHL, self::DELIVERY], ShippingMethodChanger::input(['shippingMethodId' => self::DHL, 'orderDeliveryId' => self::DELIVERY]));
+        self::assertSame([self::DHL, null, false], ShippingMethodChanger::input(['shippingMethodId' => strtoupper(self::DHL)]));
+        self::assertSame([self::DHL, self::DELIVERY, true], ShippingMethodChanger::input(['shippingMethodId' => self::DHL, 'orderDeliveryId' => self::DELIVERY, 'dryRun' => true]));
+        // unbekannte Felder und dryRun ohne Bool: abgelehnt, nicht still umgestellt
+        self::assertSame('invalid_input', self::errorCode(static fn () => ShippingMethodChanger::input(['shippingMethodId' => self::DHL, 'dryrun' => true])));
+        self::assertSame('invalid_input', self::errorCode(static fn () => ShippingMethodChanger::input(['shippingMethodId' => self::DHL, 'dryRun' => 'true'])));
+        self::assertSame('invalid_input', self::errorCode(static fn () => ShippingMethodChanger::input(['shippingMethodId' => self::DHL, 'dryRun' => 1])));
         self::assertSame('invalid_input', self::errorCode(static fn () => ShippingMethodChanger::input([])));
         self::assertSame('invalid_input', self::errorCode(static fn () => ShippingMethodChanger::input(['shippingMethodId' => 'dhl'])));
         self::assertSame('invalid_input', self::errorCode(static fn () => ShippingMethodChanger::input(['shippingMethodId' => self::DHL, 'orderDeliveryId' => 5])));
@@ -121,13 +154,38 @@ final class ShippingMethodChangerTest extends TestCase
 
     public function testErrors(): void
     {
-        $changer = self::changer();
+        $changer = $this->changer();
         $context = Context::createDefaultContext();
         self::assertSame('order_not_found', self::errorCode(fn () => $changer->change('0190a0b0c0d0e0f000000000000000ff', ['shippingMethodId' => self::UPS], $context)));
         self::assertSame('order_not_found', self::errorCode(fn () => $changer->change('x', ['shippingMethodId' => self::UPS], $context)));
         self::assertSame('delivery_not_found', self::errorCode(fn () => $changer->change(self::ORDER, ['shippingMethodId' => self::UPS, 'orderDeliveryId' => '0190a0b0c0d0e0f000000000000000ff'], $context)));
         self::assertSame('shipping_method_not_found', self::errorCode(fn () => $changer->change(self::ORDER, ['shippingMethodId' => '0190a0b0c0d0e0f000000000000000ee'], $context)));
         self::assertSame('unchanged', self::errorCode(fn () => $changer->change(self::ORDER, ['shippingMethodId' => self::DHL], $context)));
+    }
+
+    public function testDryRunDiscardsDraftWithoutMerge(): void
+    {
+        $changer = $this->changer();
+        $result = $changer->change(self::ORDER, ['shippingMethodId' => self::UPS, 'dryRun' => true], Context::createDefaultContext());
+
+        self::assertTrue($result['dryRun']);
+        self::assertSame(['before' => 12.9, 'after' => 12.9], $result['shippingCosts']);
+        self::assertSame(['createVersion', 'delete'], array_column($this->orders->writes, 0));
+        // verworfen wird die Entwurfsversion, nie die Live-Bestellung
+        self::assertSame('0190a0b0c0d0e0f0000000000000beef', $this->orders->writes[1][1][0]['versionId']);
+        // Versandart nur im Entwurf geändert, Neuberechnung im Entwurf mit Tarif-Kennzeichen
+        self::assertSame(self::UPS, $this->orderDeliveries->writes[0][1][0]['shippingMethodId']);
+        self::assertSame('0190a0b0c0d0e0f0000000000000beef', $this->recalculated[0]->getVersionId());
+        self::assertTrue($this->recalculated[0]->hasExtension(VecturaCartProcessor::TARIFF_RECALCULATION));
+    }
+
+    public function testChangeMergesDraft(): void
+    {
+        $changer = $this->changer();
+        $result = $changer->change(self::ORDER, ['shippingMethodId' => self::UPS], Context::createDefaultContext());
+
+        self::assertFalse($result['dryRun']);
+        self::assertSame(['createVersion', 'merge'], array_column($this->orders->writes, 0));
     }
 
     public function testWarnings(): void
