@@ -249,12 +249,17 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     ab. Das Ereignis ist kein Vertragsbestandteil (nur Flow Builder/Mail).
   - Werte für die Vorlage: `positions` (Positionen der Gruppe mit Bestellmenge; ohne bzw. ohne passende IDs alle
     Warenpositionen `good == true`; `PickupReadyFlowEvent::positionsFor`), `pickup` (address, hint, date),
-    `groupKey`, `groupLabel`, `source` (`opus`).
+    `groupKey`, `groupLabel`, `source` (`opus`); `pickup.hint` nutzt die Vorlage seit Fassung 2 nicht mehr.
   - `Migration1796947200PickupReadyMail`: Mail-Template-Typ `ld_vectura_pickup_ready` mit Vorlage „Ihre Bestellung ist
     abholbereit“ (de/en, `Mail\PickupReadyMailContent`; Abholadresse und Hinweis aus
     `order.customFields.ld_vectura_pickup`, ohne Adresse „teilen wir Ihnen gesondert mit“) und Flow „Vectura: Mail
     „Abholbereit““ auf `ld_vectura.pickup.ready`, **inaktiv** ausgeliefert wie die Versandmail (sendungen.md 5.4);
     im Testshop einschalten (Admin oder `PATCH /api/flow/{id}`, nicht per SQL, siehe oben).
+  - Fassung 2 (`kern/sendung-status`, 06.12.2026, Fund aus dem Opus-Test, Bestellung 10350): Der Abholhinweis aus dem
+    Checkout (`hint`, „Abholung nach Fertigstellung, wir melden uns.“) steht nicht mehr in der Mail, er widerspricht
+    „ist abholbereit“; stattdessen „Bitte nennen Sie bei der Abholung Ihre Bestellnummer …“ / „Please quote your order
+    number … when collecting.“ `Migration1797120000PickupReadyMailOrderNumber` ersetzt nur unveränderte Vorlagen
+    (Prüfsummen in `PickupReadyMailContent::PREVIOUS_VERSIONS`).
 - **Abholung** (gebaut auf `kern/abholung`, KONZEPT 9 Punkt 14):
   - Versandart „Abholung“ (`ld_vectura_pickup`, 0 €, alle Storefront-Kanäle) mit der Regel „Vectura: Abholung möglich“
     als Verfügbarkeit. Bedingung `ldVecturaPickupAllowed` (Rule Builder, Gruppe Warenkorb) liest die Cart-Extension
