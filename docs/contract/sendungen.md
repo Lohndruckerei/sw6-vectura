@@ -51,7 +51,7 @@ Antwort: `{ shipmentId, orderDeliveryId, groupKey, carrierKey, trackingCodes[], 
 (dann mit Warnung `duplicate_tracking`, Abschnitt 5.3). In beiden Fällen gibt es kein Ereignis; Ausnahme
 (Ergänzung 06.12.2026): angehängte Positionen in Fall 2 von 5.3 lösen `shipped` mit `supplement = true` aus.
 
-**Weiteres Paket ohne Stückzahl** (*Ergänzung 06.12.2026, Entwurf; Benutzer vec-22-1 b*): Meldet `registerExternal`
+**Weiteres Paket ohne Stückzahl** (*Ergänzung 06.12.2026, umgesetzt in v0.14.0; Benutzer vec-22-1 b*): Meldet `registerExternal`
 eine Position ohne Menge (`quantity = null`), die schon vollständig in nicht stornierten Sendungen steckt (offene Menge
 0), speichert Vectura sie in der neuen Sendung als `{ orderLineItemId, quantity: null, quantityUnknown: true }`, **ohne**
 Warnung `quantity_exceeded` (bisher: bestellte Menge mit Warnung). Die Position zählt schon als versendet; eine
@@ -83,7 +83,7 @@ public function forOrder(string $orderId, Context $context): array
 ```
 
 Antwort je Sendung: `{ shipmentId, orderDeliveryId, groupKey, key, status, lineItems[{ orderLineItemId, quantity, quantityUnknown? }], carrierKey, trackingCodes[], trackingUrls[], occurredAt }`. Dabei ist `key` der letzte Status-Schlüssel als voller Ereignisname wie in Abschnitt 3 (`ld_vectura.shipment.shipped`; Ordo gleicht damit den Statuskatalog ab), `status` die Kurzform zur Anzeige (`shipped` | `cancelled`) und `occurredAt` der Zeitpunkt (abgestimmt mit Ordo 03.12.2026). Hat die Bestellung keine Sendungen, ist die Antwort eine leere Liste. Einträge „weiteres Paket ohne Stückzahl“ (Abschnitt 1)
-stehen als `{ orderLineItemId, quantity: null, quantityUnknown: true }` darin (Ergänzung 06.12.2026, Entwurf); die
+stehen als `{ orderLineItemId, quantity: null, quantityUnknown: true }` darin (Ergänzung 06.12.2026, umgesetzt in v0.14.0); die
 Administration zeigt „Menge unbekannt“.
 
 *Ergänzung 05.12.2026 (für die Sendungsliste in der Administration, Runde 18-2, nur zusätzliche Felder):* Jede Sendung
@@ -136,7 +136,7 @@ Regeln für die Felder:
 - Bei `origin = manual` ist `actorType = user` und `actorUserId` gesetzt.
 - `notifyCustomer` (seit Runde 9, Feld kommt nur dazu): ob der Kunde benachrichtigt wird (Abschnitt 5.1). Bei
   `cancelled` immer `null`.
-- `lineItems` (Ergänzung 06.12.2026, Entwurf; Benutzer vec-22-1 b): Ein Eintrag kann
+- `lineItems` (Ergänzung 06.12.2026, umgesetzt in v0.14.0; Benutzer vec-22-1 b): Ein Eintrag kann
   `{ orderLineItemId, quantity: null, quantityUnknown: true }` sein: weiteres Paket zu einer Position, die schon
   vollständig versendet war, Stückzahl unbekannt (Abschnitt 1). Empfänger zählen dafür **keine** Menge dazu; laut Ordo
   F25 a gilt eine Position ohne Stückzahl als „komplett“. `quantityUnknown` fehlt bei allen anderen Einträgen.
@@ -184,7 +184,7 @@ hört auf `ShipmentStatusEvent`, nicht auf den Flow. Eine Flow-Bedingung auf `no
 Das Flow-Ereignis liefert zusätzlich den Wert `positions`: die Positionen **dieser** Sendung in Bestellreihenfolge,
 `[{ orderLineItemId, label, productNumber, quantity }]` (`label` = Name der Bestellposition, `productNumber` aus dem
 Payload, sonst `null`; `quantity` = versandte Menge). Die Vorlage `ld_vectura_shipment_shipped` (de und en) zeigt Name
-und Menge. *Ergänzung 06.12.2026 (Entwurf, vec-22-1 b):* Eine Position „weiteres Paket ohne Stückzahl“ steht als
+und Menge. *Ergänzung 06.12.2026 (umgesetzt in v0.14.0, vec-22-1 b):* Eine Position „weiteres Paket ohne Stückzahl“ steht als
 `{ …, quantity: null, quantityUnknown: true }` in `positions`; die Vorlage zeigt sie ohne Menge („weiteres Paket zu:
 Aluverbund“ bzw. „additional parcel for: …“). Sendungsnummer und Link wie bisher. Vorhandene Vorlagen aktualisiert eine Migration nur, wenn sie noch unverändert ausgeliefert sind; geänderte
 bleiben, wie sie sind (Variable `positions` steht dort trotzdem bereit).

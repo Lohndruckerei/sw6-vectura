@@ -1,6 +1,6 @@
 # Vertrag Backend ↔ Frontend (Vectura)
 
-Stand v0.13.0 (Tarife nach KONZEPT 9.2, Sendungen, Versandmail je Sendung, Abholung mit Abholdatum, Logistik-Vorschläge, Verpackungszuschlag in der E-Rechnung je Steuersatz, Sendungen mit Herkunft intern für Opus, Mail „Abholbereit“, Lieferstatus aus Sendungen, Nachtrag-Ereignis, Sendungen an der Bestellung in der Administration). Siehe [../UMSETZUNG.md](../UMSETZUNG.md) und [../ENTWICKLUNG.md](../ENTWICKLUNG.md).
+Stand v0.14.0 (Tarife nach KONZEPT 9.2, Sendungen, Versandmail je Sendung, Abholung mit Abholdatum, Logistik-Vorschläge, Verpackungszuschlag in der E-Rechnung je Steuersatz, Sendungen mit Herkunft intern für Opus, Mail „Abholbereit“, Lieferstatus aus Sendungen, Nachtrag-Ereignis, Sendungen an der Bestellung in der Administration, Versandart umstellen mit Trockenlauf, Abholbereit mit Teilmengen, weiteres Paket ohne Stückzahl). Siehe [../UMSETZUNG.md](../UMSETZUNG.md) und [../ENTWICKLUNG.md](../ENTWICKLUNG.md).
 Einkaufspreise, EK-Regeln und Deckung kommen im Vertrag nie vor.
 
 | Datei | Inhalt | Stand |
@@ -87,7 +87,7 @@ Festgehalten wird beim Umwandeln des Warenkorbs in die Bestellung (`CartConverte
 Bestellbestätigung (Flow `checkout.order.placed`) sieht den Wert ohne eigene Mail. Spätere Änderungen an der
 Abholadresse ändern alte Bestellungen nicht.
 
-### Wechsel der Versandart im Admin (Ergänzung 06.12.2026, Entwurf; Benutzer Runde 21, opus-r21-2 c)
+### Wechsel der Versandart im Admin (Ergänzung 06.12.2026, umgesetzt in v0.14.0; Benutzer Runde 21, opus-r21-2 c)
 
 *Ersetzt die frühere Regel „behält den Wert“.* Benutzer: „Sofern von "Versand" auf "Abholung" manuell gewechselt wird,
 oder umgekehrt, soll dies entsprechend auch überall angepasst werden.“
@@ -120,7 +120,7 @@ oder umgekehrt, soll dies entsprechend auch überall angepasst werden.“
 `pickup` = neuer Zustand, `previous` = vorher, `pickupData` = neuer Feldinhalt oder `null` (weg von Abholung). Jede
 Auslösung hat eine eigene `eventId`. Opus bildet darauf offene Sendungsgruppen neu (Opus-Entwicklung, 06.12.2026).
 
-#### Versandart umstellen per Admin-API (Ergänzung 06.12.2026, Entwurf; Benutzer 06.12.2026, nur für Vecturas Administration)
+#### Versandart umstellen per Admin-API (Ergänzung 06.12.2026, umgesetzt in v0.14.0; Benutzer 06.12.2026, nur für Vecturas Administration)
 
 `POST /api/_action/ld-vectura/order/{orderId}/shipping-method`, Recht `order:update`.
 
@@ -131,7 +131,7 @@ Auslösung hat eine eigene `eventId`. Opus bildet darauf offene Sendungsgruppen 
 `orderDeliveryId` ist optional, ohne Angabe gilt die Hauptlieferung (`primaryOrderDeliveryId`, sonst die erste Lieferung).
 Andere Felder im Body werden mit `LD_VECTURA__INVALID_INPUT` abgelehnt (kein stilles Umstellen bei Tippfehlern).
 
-**Trockenlauf** (*Ergänzung 06.12.2026, Entwurf; für die Vorschau „vorher → nachher“ im Dialog*): `dryRun` (bool,
+**Trockenlauf** (*Ergänzung 06.12.2026, umgesetzt in v0.14.0; für die Vorschau „vorher → nachher“ im Dialog*): `dryRun` (bool,
 optional, Vorgabe `false`; kein Bool → `LD_VECTURA__INVALID_INPUT`). Mit `dryRun: true` läuft derselbe Ablauf in
 einer Entwurfsversion bis einschließlich Neuberechnen, ohne Merge; die Antwort (Kosten, Summe, Warnungen) kommt aus der
 Entwurfsversion, danach wird sie verworfen. Die Bestellung bleibt unverändert: kein Ereignis
