@@ -35,7 +35,7 @@ final class ShipmentMailContentTest extends TestCase
         ];
         if ($withPositions) {
             $values['positions'] = [
-                ['orderLineItemId' => 'a', 'label' => 'Testplakat A1', 'productNumber' => 'TEST-1', 'quantity' => 2],
+                ['orderLineItemId' => 'a', 'positionNumber' => '10001 - 1', 'label' => 'Testplakat A1', 'productNumber' => 'TEST-1', 'quantity' => 2],
                 ['orderLineItemId' => 'b', 'label' => 'Testbanner', 'productNumber' => null, 'quantity' => 1],
             ];
         }
@@ -50,8 +50,9 @@ final class ShipmentMailContentTest extends TestCase
         $plain = self::render($content['content_plain'], self::values());
 
         self::assertTrue(str_contains($html, 'In dieser Sendung:'));
-        self::assertTrue(str_contains($html, '<li>2 × Testplakat A1</li>'));
-        self::assertTrue(str_contains($plain, "- 2 × Testplakat A1\n- 1 × Testbanner\n"));
+        // Positionsnummer „Best.-Nr. - Pos.“ vorweg (sendungen.md 5.5), ohne Nummer wie bisher
+        self::assertTrue(str_contains($html, '<li>10001 - 1: 2 × Testplakat A1</li>'));
+        self::assertTrue(str_contains($plain, "- 10001 - 1: 2 × Testplakat A1\n- 1 × Testbanner\n"));
         self::assertTrue(str_contains($plain, '- TEST0001: https://carrier.example/TEST0001'));
     }
 
@@ -60,15 +61,15 @@ final class ShipmentMailContentTest extends TestCase
         $content = ShipmentMailContent::english();
         $plain = self::render($content['content_plain'], self::values());
 
-        self::assertTrue(str_contains($plain, "In this shipment:\n- 2 × Testplakat A1\n- 1 × Testbanner\n"));
+        self::assertTrue(str_contains($plain, "In this shipment:\n- 10001 - 1: 2 × Testplakat A1\n- 1 × Testbanner\n"));
     }
 
     public function testUnknownQuantityShowsAdditionalParcel(): void
     {
         // weiteres Paket ohne Stückzahl (vec-22-1 b): ohne Menge, Sendungsnummer und Link wie bisher
         $values = self::values();
-        $values['positions'] = [['orderLineItemId' => 'a', 'label' => 'Aluverbund (Mensura-Demo)', 'productNumber' => null, 'quantity' => null, 'quantityUnknown' => true]];
-        foreach ([[ShipmentMailContent::german(), 'weiteres Paket zu: Aluverbund (Mensura-Demo)'], [ShipmentMailContent::english(), 'additional parcel for: Aluverbund (Mensura-Demo)']] as [$content, $text]) {
+        $values['positions'] = [['orderLineItemId' => 'a', 'positionNumber' => '10001 - 1', 'label' => 'Aluverbund (Mensura-Demo)', 'productNumber' => null, 'quantity' => null, 'quantityUnknown' => true]];
+        foreach ([[ShipmentMailContent::german(), '10001 - 1: weiteres Paket zu: Aluverbund (Mensura-Demo)'], [ShipmentMailContent::english(), '10001 - 1: additional parcel for: Aluverbund (Mensura-Demo)']] as [$content, $text]) {
             $html = self::render($content['content_html'], $values);
             $plain = self::render($content['content_plain'], $values);
             self::assertTrue(str_contains($html, '<li>' . $text . '</li>'));

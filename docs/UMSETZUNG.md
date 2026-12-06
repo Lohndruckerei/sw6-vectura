@@ -249,6 +249,15 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
       `Migration1797206400ShipmentMailQuantityUnknown` (ersetzt nur unveränderte Vorlagen, Prüfsummen der Fassung
       v0.13 in `ShipmentMailContent::PREVIOUS_VERSIONS`). Die Sendungskarte zeigt dafür „Menge unbekannt“
       (`arbeitsplatz/versandart-umstellen`); die offene Menge rechnet sie mit 0.
+    - **Positionsnummer „Best.-Nr. - Pos.“** (`kern/positionsnummer`, Benutzer vec-24-1 b, Ordo F27 a, 06.12.2026,
+      Vertrag sendungen.md 5.5): Formatierer `Service\Order\PositionNumber` (`orderNumber - position`, Schreibweise
+      wie Mensura N3 `RepeatOf::label`; Quelle `order_line_item.position`, nur oberste Ebene, Unterpositionen und
+      fehlende Werte → null). `ShipmentFlowEvent::positions` (Versandmail, „Abholbereit“) trägt `positionNumber`;
+      `forOrder` lädt die Bestellung einmal (`order.repository`, optionales drittes Argument) und setzt
+      `lineItems[].positionNumber`. Der Ereignis-Inhalt `ld_vectura.shipment.*` bleibt ohne das Feld. Beide Mails zeigen
+      „269453 - 1: 2 × Aluverbund“ bzw. „269453 - 1: weiteres Paket zu: …“; Migrationen
+      `Migration1797292800ShipmentMailPositionNumber` und `Migration1797292860PickupReadyMailPositionNumber` ersetzen nur
+      unveränderte Vorlagen (Prüfsummen der v0.14-Fassungen in den `PREVIOUS_VERSIONS`).
     - **Link-Satz** (`kern/sendung-status`, Fehler aus dem Opus-Test N6a): „Den aktuellen Stand sehen Sie über den
       Link …“ steht nur mit mindestens einem Tracking-Link (Carrier unbekannt → kein Link). Migration
       `Migration1797033600ShipmentMailTrackingHint` (gleiche Logik wie 1796601600, ersetzt nur unveränderte

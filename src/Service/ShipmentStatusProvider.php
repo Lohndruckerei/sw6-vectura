@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Service;
 
+use Lohndruckerei\Vectura\Service\Order\PositionNumber;
 use Lohndruckerei\Vectura\Service\Shipment\ShipmentPlanner;
 use Lohndruckerei\Vectura\Core\Content\Carrier\CarrierCollection;
 use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentCollection;
@@ -12,6 +13,8 @@ use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentEntity;
 use Lohndruckerei\Vectura\Event\ShipmentStatusEvent;
 use Lohndruckerei\Vectura\Service\Shipment\CarrierResolver;
 use Lohndruckerei\Vectura\Service\Shipment\ShipmentPayload;
+use Shopware\Core\Checkout\Order\OrderCollection;
+use Shopware\Core\Checkout\Order\OrderEntity;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
@@ -28,10 +31,12 @@ class ShipmentStatusProvider
     /**
      * @param EntityRepository<ShipmentCollection> $shipmentRepository
      * @param EntityRepository<CarrierCollection> $carrierRepository
+     * @param EntityRepository<OrderCollection>|null $orderRepository für `positionNumber` (sendungen.md 5.5)
      */
     public function __construct(
         private readonly EntityRepository $shipmentRepository,
         private readonly EntityRepository $carrierRepository,
+        private readonly ?EntityRepository $orderRepository = null,
     ) {
     }
 
@@ -51,8 +56,10 @@ class ShipmentStatusProvider
         }
 
         $resolver = $this->carrierResolver($context);
+        $shipments = $this->shipmentsOfOrder($orderId, $context);
+        $numbers = $shipments->count() > 0 ? $this->positionNumbers($orderId, $context) : null;
         $result = [];
-        foreach ($this->shipmentsOfOrder($orderId, $context) as $shipment) {
+        foreach ($shipments as $shipment) {
             $cancelled = $shipment->getStatus() === ShipmentDefinition::STATUS_CANCELLED;
             $occurredAt = $cancelled ? ($shipment->getCancelledAt() ?? $shipment->getShippedAt()) : $shipment->getShippedAt();
             $codes = array_values($shipment->getTrackingCodes() ?? []);
@@ -63,7 +70,7 @@ class ShipmentStatusProvider
                 'groupKey' => $shipment->getGroupKey(),
                 'key' => $cancelled ? ShipmentStatusEvent::CANCELLED : ShipmentStatusEvent::SHIPPED,
                 'status' => $shipment->getStatus(),
-                'lineItems' => self::lineItems($shipment),
+                'lineItems' => self::lineItems($shipment, $numbers),
                 'carrierKey' => $shipment->getCarrierKey(),
                 'trackingCodes' => $codes,
                 'trackingUrls' => $resolver->trackingUrls($shipment->getCarrierKey(), $codes),
@@ -112,19 +119,50 @@ class ShipmentStatusProvider
     }
 
     /**
-     * @return list<array{orderLineItemId: string, quantity: int}>
+     * Positionen der Sendung. Mit `$positionNumbers` (forOrder) je mit `positionNumber` „Best.-Nr. - Pos.“
+     * (sendungen.md 5.5; null = unbekannt), ohne (Ereignis-Inhalt, Abschnitt 3) ohne das Feld.
+     *
+     * @param array<string, string|null>|null $positionNumbers Bestellposition → Positionsnummer
+     *
+     * @return list<array{orderLineItemId: string, positionNumber?: ?string, quantity: int|null, quantityUnknown?: true}>
      */
-    public static function lineItems(ShipmentEntity $shipment): array
+    public static function lineItems(ShipmentEntity $shipment, ?array $positionNumbers = null): array
     {
         $result = [];
         foreach ($shipment->getLineItems() as $item) {
             if (!\is_array($item) || !\is_string($item['orderLineItemId'] ?? null)) {
                 continue;
             }
+            $id = $item['orderLineItemId'];
+            $number = ['orderLineItemId' => $id]
+                + ($positionNumbers !== null ? ['positionNumber' => $positionNumbers[strtolower($id)] ?? null] : []);
             // weiteres Paket ohne Stückzahl (sendungen.md §1, vec-22-1 b)
             $result[] = ShipmentPlanner::isUnknown($item)
-                ? ShipmentPlanner::unknown($item['orderLineItemId'])
-                : ['orderLineItemId' => $item['orderLineItemId'], 'quantity' => (int) ($item['quantity'] ?? 0)];
+                ? $number + ShipmentPlanner::unknown($id)
+                : $number + ['quantity' => (int) ($item['quantity'] ?? 0)];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Positionsnummern der Bestellung (Live-Version), Bestellposition → „Best.-Nr. - Pos.“.
+     *
+     * @return array<string, string|null>
+     */
+    private function positionNumbers(string $orderId, Context $context): array
+    {
+        if ($this->orderRepository === null) {
+            return [];
+        }
+        $order = $this->orderRepository->search((new Criteria([$orderId]))->addAssociation('lineItems'), $context)->first();
+        if (!$order instanceof OrderEntity) {
+            return [];
+        }
+        $orderNumber = PositionNumber::orderNumber($order);
+        $result = [];
+        foreach ($order->getLineItems() ?? [] as $lineItem) {
+            $result[$lineItem->getId()] = PositionNumber::of($orderNumber, $lineItem);
         }
 
         return $result;

@@ -126,7 +126,7 @@ final class PickupReadyTest extends TestCase
         self::assertTrue($event instanceof PickupReadyFlowEvent);
         self::assertSame('ld_vectura.pickup.ready', $event->getName());
         $values = $event->getValues();
-        self::assertSame([['orderLineItemId' => self::ITEM2, 'label' => 'Banner', 'productNumber' => null, 'quantity' => 1]], $values['positions']);
+        self::assertSame([['orderLineItemId' => self::ITEM2, 'positionNumber' => '10500 - 2', 'label' => 'Banner', 'productNumber' => null, 'quantity' => 1]], $values['positions']);
         self::assertSame("Lohndruckerei\nMusterweg 1\n12345 Musterstadt", $values['pickup']['address']);
         self::assertSame('Mo–Fr 8–16 Uhr', $values['pickup']['hint']);
         self::assertSame('g1', $values['groupKey']);
@@ -217,7 +217,7 @@ final class PickupReadyTest extends TestCase
         $values = [
             'order' => ['orderNumber' => '10350', 'orderCustomer' => ['firstName' => 'Test', 'lastName' => 'Kunde', 'salutation' => null],
                 'customFields' => ['ld_vectura_pickup' => $pickup]],
-            'positions' => [['label' => 'Plakat A1', 'quantity' => 3]],
+            'positions' => [['positionNumber' => '10350 - 1', 'label' => 'Plakat A1', 'quantity' => 3]],
         ];
         foreach ([[PickupReadyMailContent::german(), 'Bitte nennen Sie bei der Abholung Ihre Bestellnummer 10350.'], [PickupReadyMailContent::english(), 'Please quote your order number 10350 when collecting.']] as [$content, $sentence]) {
             foreach (['content_html', 'content_plain'] as $part) {
@@ -225,7 +225,8 @@ final class PickupReadyTest extends TestCase
                 self::assertTrue(str_contains($text, $sentence), $part);
                 self::assertFalse(str_contains($text, 'wir melden uns'), $part);
                 self::assertTrue(str_contains($text, 'Musterweg 1'), $part);
-                self::assertTrue(str_contains($text, 'Plakat A1'), $part);
+                // Positionsnummer „Best.-Nr. - Pos.“ vorweg (sendungen.md 5.5)
+                self::assertTrue(str_contains($text, '10350 - 1: 3 × Plakat A1'), $part);
             }
         }
     }

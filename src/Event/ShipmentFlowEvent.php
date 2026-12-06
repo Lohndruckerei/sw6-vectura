@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Event;
 
+use Lohndruckerei\Vectura\Service\Order\PositionNumber;
 use Lohndruckerei\Vectura\Service\Shipment\ShipmentPlanner;
 use Shopware\Core\Checkout\Order\Aggregate\OrderLineItem\OrderLineItemEntity;
 use Shopware\Core\Checkout\Order\OrderDefinition;
@@ -144,11 +145,12 @@ class ShipmentFlowEvent extends Event implements FlowEventAware, OrderAware, Mai
     /**
      * Positionen der Sendung für die Mail, in Bestellreihenfolge: Name der Bestellposition, Artikelnummer (Payload) und
      * versandte Menge. Positionen, die die Bestellung nicht (mehr) kennt, und Menge 0 entfallen. „Weiteres Paket ohne
-     * Stückzahl“ steht mit `quantity: null, quantityUnknown: true` darin (sendungen.md 5.2).
+     * Stückzahl“ steht mit `quantity: null, quantityUnknown: true` darin (sendungen.md 5.2), jede Position mit
+     * `positionNumber` „Best.-Nr. - Pos.“ (sendungen.md 5.5).
      *
      * @param list<array{orderLineItemId: string, quantity: int|null}>|mixed $lineItems
      *
-     * @return list<array{orderLineItemId: string, label: string, productNumber: ?string, quantity: int|null, quantityUnknown?: true}>
+     * @return list<array{orderLineItemId: string, positionNumber: ?string, label: string, productNumber: ?string, quantity: int|null, quantityUnknown?: true}>
      */
     public static function positions(OrderEntity $order, mixed $lineItems): array
     {
@@ -175,6 +177,7 @@ class ShipmentFlowEvent extends Event implements FlowEventAware, OrderAware, Mai
             return [];
         }
 
+        $orderNumber = PositionNumber::orderNumber($order);
         $result = [];
         foreach ($orderLineItems as $lineItem) {
             if (!$lineItem instanceof OrderLineItemEntity || !\array_key_exists($lineItem->getId(), $quantities)) {
@@ -187,6 +190,8 @@ class ShipmentFlowEvent extends Event implements FlowEventAware, OrderAware, Mai
             $result[] = [
                 'position' => (int) ($vars['position'] ?? 0),
                 'orderLineItemId' => $lineItem->getId(),
+                // „Best.-Nr. - Pos.“ (sendungen.md 5.5)
+                'positionNumber' => PositionNumber::of($orderNumber, $lineItem),
                 'label' => \is_string($vars['label'] ?? null) ? $vars['label'] : '',
                 'productNumber' => \is_string($payload['productNumber'] ?? null) && $payload['productNumber'] !== '' ? $payload['productNumber'] : null,
                 'quantity' => $quantity,
