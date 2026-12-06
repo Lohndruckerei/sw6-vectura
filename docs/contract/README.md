@@ -119,3 +119,44 @@ oder umgekehrt, soll dies entsprechend auch überall angepasst werden.“
 
 `pickup` = neuer Zustand, `previous` = vorher, `pickupData` = neuer Feldinhalt oder `null` (weg von Abholung). Jede
 Auslösung hat eine eigene `eventId`. Opus bildet darauf offene Sendungsgruppen neu (Opus-Entwicklung, 06.12.2026).
+
+#### Versandart umstellen per Admin-API (Ergänzung 06.12.2026, Entwurf; Benutzer 06.12.2026, nur für Vecturas Administration)
+
+`POST /api/_action/ld-vectura/order/{orderId}/shipping-method`, Recht `order:update`.
+
+```json
+{ "shippingMethodId": "…", "orderDeliveryId": "…" }
+```
+
+`orderDeliveryId` ist optional, ohne Angabe gilt die Hauptlieferung (`primaryOrderDeliveryId`, sonst die erste Lieferung).
+
+**Ablauf** wie Shopwares Bestellbearbeitung, im Hintergrund: Entwurfsversion anlegen → Versandart der Lieferung ändern →
+neu berechnen → zusammenführen (merge). Beim Neuberechnen rechnet Vectura die Versandkosten **für diesen Aufruf**
+ausdrücklich neu für die neue Versandart: Abholung 0 € ohne Verpackungszuschlag, Versand nach Tarif inkl.
+Verpackungszuschlag bzw. ohne passenden Tarif Shopwares Preis der Versandart (Rückfall). Sonst gilt weiter
+„gespeicherte Versandkosten nicht überschreiben“. Ausnahme: Waren die Versandkosten vorher **von Hand** gesetzt
+(gespeicherter Betrag ≠ Vecturas Betrag für die bisherige Versandart nach heutigem Tarif), bleiben sie unverändert,
+Warnung `manual_shipping_costs`. Nach dem Merge greift der Abschnitt oben (Feld, Ereignis `ld_vectura.pickup.changed`,
+Vermerk). Lieferung, Positionen und Sendungen behalten ihre IDs.
+
+**Antwort** (`200`, `data`):
+
+```json
+{
+  "orderId": "…", "orderDeliveryId": "…", "shippingMethodId": "…",
+  "pickup": true, "previousPickup": false,
+  "shippingCosts": { "before": 12.9, "after": 0.0 },
+  "amountTotal": { "before": 210.5, "after": 197.6 },
+  "warnings": ["had_shipments"]
+}
+```
+
+`shippingCosts` = `order.shippingTotal`, `amountTotal` = `order.amountTotal` (Währung der Bestellung, brutto bzw. netto
+nach Steuerstatus der Bestellung). Warnungen: `had_shipments` (nicht stornierte Sendungen vorhanden),
+`pickup_ready_sent` („Abholbereit“ schon ausgelöst), `manual_shipping_costs` (siehe oben), `cart_errors` (Shopware
+meldete beim Neuberechnen Hinweise, z. B. Versandart laut Regel nicht verfügbar; umgestellt wird trotzdem).
+
+**Fehler** (`errors[0].code`): `LD_VECTURA__ORDER_NOT_FOUND` (404), `LD_VECTURA__DELIVERY_NOT_FOUND` (404, Lieferung
+gehört nicht zur Bestellung), `LD_VECTURA__SHIPPING_METHOD_NOT_FOUND` (404), `LD_VECTURA__UNCHANGED` (400, gleiche
+Versandart), `LD_VECTURA__INVALID_INPUT` (400, `shippingMethodId` fehlt oder ist keine ID). Bei einem Fehler bleibt die
+Bestellung unverändert (Entwurfsversion wird verworfen).
