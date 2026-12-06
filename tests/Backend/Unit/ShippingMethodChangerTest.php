@@ -12,6 +12,7 @@ use Lohndruckerei\Vectura\Service\ShipmentException;
 use Lohndruckerei\Vectura\Tests\Backend\Fake\MemoryRepository;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Shopware\Core\Checkout\Cart\Error\Error;
 use Shopware\Core\Checkout\Cart\Order\OrderConverter;
 use Shopware\Core\Checkout\Cart\Order\RecalculationService;
 use Shopware\Core\Checkout\Cart\Processor;
@@ -19,6 +20,7 @@ use Shopware\Core\Checkout\Order\Aggregate\OrderDelivery\OrderDeliveryCollection
 use Shopware\Core\Checkout\Order\Aggregate\OrderDelivery\OrderDeliveryEntity;
 use Shopware\Core\Checkout\Order\OrderCollection;
 use Shopware\Core\Checkout\Order\OrderEntity;
+use Shopware\Core\Checkout\Shipping\Cart\Error\ShippingMethodBlockedError;
 use Shopware\Core\Checkout\Shipping\ShippingMethodCollection;
 use Shopware\Core\Checkout\Shipping\ShippingMethodEntity;
 use Shopware\Core\Framework\Context;
@@ -130,11 +132,38 @@ final class ShippingMethodChangerTest extends TestCase
 
     public function testWarnings(): void
     {
-        self::assertSame([], ShippingMethodChanger::warnings(false, false, false, false));
+        self::assertSame([], ShippingMethodChanger::warnings(false, false, false));
         self::assertSame(
-            ['had_shipments', 'pickup_ready_sent', 'manual_shipping_costs', 'cart_errors'],
-            ShippingMethodChanger::warnings(true, true, true, true),
+            [['code' => 'had_shipments'], ['code' => 'pickup_ready_sent'], ['code' => 'manual_shipping_costs']],
+            ShippingMethodChanger::warnings(true, true, true),
         );
+    }
+
+    public function testCartWarnings(): void
+    {
+        // Shop-Test 10364: Abholung trotz nicht abholbarer Position → eigene Warnung mit Grund
+        $blocked = new ShippingMethodBlockedError('Pickup', self::UPS, 'rule not matching or inactive');
+        self::assertSame(
+            [['code' => 'shipping_method_blocked', 'reason' => 'rule not matching or inactive']],
+            ShippingMethodChanger::cartWarnings([$blocked], self::UPS),
+        );
+
+        // gesperrt ist eine andere Versandart, dazu ein harmloser Hinweis
+        $harmless = new class extends Error {
+            public function getId(): string { return 'x'; }
+            public function getMessageKey(): string { return 'shipping-method-changed'; }
+            public function getLevel(): int { return self::LEVEL_NOTICE; }
+            public function blockOrder(): bool { return false; }
+            public function getParameters(): array { return []; }
+        };
+        $warnings = ShippingMethodChanger::cartWarnings([$harmless, new ShippingMethodBlockedError('DHL', self::DHL, 'inactive')], self::UPS);
+        self::assertSame(1, \count($warnings));
+        self::assertSame('cart_errors', $warnings[0]['code']);
+        self::assertSame('shipping-method-blocked', $warnings[0]['errors'][0]['key']);
+        self::assertSame(Error::LEVEL_WARNING, $warnings[0]['errors'][0]['level']);
+        self::assertTrue(\is_string($warnings[0]['errors'][0]['message']));
+
+        self::assertSame([], ShippingMethodChanger::cartWarnings([$harmless], self::UPS));
     }
 
     public function testManualShippingCostsDetection(): void

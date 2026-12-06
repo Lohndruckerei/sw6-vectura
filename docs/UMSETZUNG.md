@@ -359,9 +359,15 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     normales Neuberechnen (Kosten und Zuschlag bleiben), Warnung `manual_shipping_costs`. Grenze: Hat sich der Tarif
     seit der Bestellung geändert, gilt das ebenso als „von Hand“ (bewusst: nichts stillschweigend ändern). Schlägt der
     Probelauf fehl, wird protokolliert und nach Tarif gerechnet.
-  - Weitere Warnungen: `had_shipments`, `pickup_ready_sent` (Merker `ld_vectura_pickup_ready`), `cart_errors`
-    (Fehlerliste von `recalculate` nicht leer). Antwortbeträge: `order.shippingTotal` und `order.amountTotal` vor und
-    nach dem Merge.
+  - Warnungen als Objekte `{ code, … }`: `had_shipments`, `pickup_ready_sent` (Merker `ld_vectura_pickup_ready`),
+    `manual_shipping_costs`, `shipping_method_blocked` (`reason`) und `cart_errors` (`errors[{key, level, message}]`)
+    aus der Fehlerliste von `recalculate` (`ShippingMethodChanger::cartWarnings`). Shop-Test 10364 (06.12.2026): Bei
+    DHL → Abholung meldete Shopware `shipping-method-blocked` (Stufe 10), weil „Vectura-Testartikel 7 %“ kein
+    `ldMensura.pickupAllowed` hat und die Regel „Vectura: Abholung möglich“ deshalb nicht greift. Das ist kein harmloser
+    Hinweis, sondern sagt, dass die Abholung laut Regel nicht erlaubt wäre; deshalb eigene Warnung statt Filter. Ein
+    harmloser Wechsel-Hinweis kommt bei der Neuberechnung in Shopware 6.7 nicht vor; `shipping-method-changed` und
+    `payment-method-changed` (Storefront) würden ausgefiltert. Antwortbeträge: `order.shippingTotal` und
+    `order.amountTotal` vor und nach dem Merge.
   - Fehler über `ShipmentException` (`invalid_input`, `order_not_found`, `delivery_not_found`,
     `shipping_method_not_found`, `unchanged`); sie fallen vor dem Anlegen der Entwurfsversion. Bricht später etwas ab,
     bleibt die Entwurfsversion liegen wie in Shopwares Bestellbearbeitung (kein `deleteVersion` in der DAL).

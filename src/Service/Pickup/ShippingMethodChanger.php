@@ -10,6 +10,7 @@ use Lohndruckerei\Vectura\Service\Cart\VecturaCartProcessor;
 use Lohndruckerei\Vectura\Service\ShipmentException;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Checkout\Cart\CartBehavior;
+use Shopware\Core\Checkout\Cart\Error\Error;
 use Shopware\Core\Checkout\Cart\Order\OrderConverter;
 use Shopware\Core\Checkout\Cart\Order\RecalculationService;
 use Shopware\Core\Checkout\Cart\Processor;
@@ -41,6 +42,14 @@ class ShippingMethodChanger
     public const WARNING_PICKUP_READY_SENT = 'pickup_ready_sent';
     public const WARNING_MANUAL_SHIPPING_COSTS = 'manual_shipping_costs';
     public const WARNING_CART_ERRORS = 'cart_errors';
+    public const WARNING_SHIPPING_METHOD_BLOCKED = 'shipping_method_blocked';
+
+    /**
+     * Hinweise aus Shopwares Neuberechnung, die nur einen Wechsel melden (Storefront-Hinweise), also nichts Neues sagen.
+     */
+    public const HARMLESS_CART_ERRORS = ['shipping-method-changed', 'payment-method-changed'];
+
+    private const SHIPPING_METHOD_BLOCKED = 'shipping-method-blocked';
 
     /**
      * @param EntityRepository<OrderCollection> $orderRepository
@@ -94,22 +103,19 @@ class ShippingMethodChanger
             $this->hasShipments($orderId, $context),
             \is_array(($order->getCustomFields() ?? [])[PickupChange::READY_FIELD] ?? null),
             $manual,
-            false,
         );
         $before = self::amounts($order);
 
-        $cartErrors = false;
+        $cartErrors = [];
         $context->scope(Context::SYSTEM_SCOPE, function (Context $system) use ($orderId, $delivery, $shippingMethodId, $manual, &$cartErrors): void {
             $versionId = $this->orderRepository->createVersion($orderId, $system);
             $versionContext = $system->createWithVersionId($versionId);
             $this->orderDeliveryRepository->update([['id' => $delivery->getId(), 'shippingMethodId' => $shippingMethodId]], $versionContext);
             $errors = $this->recalculationService->recalculate($orderId, $manual ? $versionContext : self::withTariffRecalculation($versionContext));
-            $cartErrors = $errors->count() > 0;
+            $cartErrors = iterator_to_array($errors);
             $this->orderRepository->merge($versionId, $system);
         });
-        if ($cartErrors) {
-            $warnings[] = self::WARNING_CART_ERRORS;
-        }
+        $warnings = [...$warnings, ...self::cartWarnings($cartErrors, $shippingMethodId)];
 
         $after = $this->loadOrder($orderId, $context);
 
@@ -159,16 +165,58 @@ class ShippingMethodChanger
     }
 
     /**
-     * @return list<string>
+     * Warnungen vor dem Umstellen, je `{ code }`.
+     *
+     * @return list<array{code: string}>
      */
-    public static function warnings(bool $hadShipments, bool $pickupReadySent, bool $manual, bool $cartErrors): array
+    public static function warnings(bool $hadShipments, bool $pickupReadySent, bool $manual): array
     {
-        return array_keys(array_filter([
+        $codes = array_keys(array_filter([
             self::WARNING_HAD_SHIPMENTS => $hadShipments,
             self::WARNING_PICKUP_READY_SENT => $pickupReadySent,
             self::WARNING_MANUAL_SHIPPING_COSTS => $manual,
-            self::WARNING_CART_ERRORS => $cartErrors,
         ]));
+
+        return array_map(static fn (string $code): array => ['code' => $code], $codes);
+    }
+
+    /**
+     * Warnungen aus Shopwares Fehlerliste der Neuberechnung:
+     * - Die neue Versandart ist laut ihrer Verfügbarkeitsregel gesperrt (`shipping-method-blocked`, z. B. Abholung bei
+     *   einer nicht abholbaren Position): eigene Warnung `{ code: shipping_method_blocked, reason }`. Umgestellt wird
+     *   trotzdem (Entscheidung der Administration).
+     * - Harmlose Wechsel-Hinweise (HARMLESS_CART_ERRORS) entfallen.
+     * - Alles Übrige: `{ code: cart_errors, errors[{ key, level, message }] }`; `key` = Shopwares messageKey,
+     *   `level` 0 Hinweis, 10 Warnung, 20 Fehler, `message` Shopwares Text (Englisch).
+     *
+     * @param iterable<Error> $errors
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function cartWarnings(iterable $errors, string $shippingMethodId): array
+    {
+        $warnings = [];
+        $other = [];
+        foreach ($errors as $error) {
+            $key = $error->getMessageKey();
+            if (\in_array($key, self::HARMLESS_CART_ERRORS, true)) {
+                continue;
+            }
+            $parameters = $error->getParameters();
+            if ($key === self::SHIPPING_METHOD_BLOCKED && strtolower((string) ($parameters['id'] ?? '')) === $shippingMethodId) {
+                $warnings[self::WARNING_SHIPPING_METHOD_BLOCKED] = [
+                    'code' => self::WARNING_SHIPPING_METHOD_BLOCKED,
+                    'reason' => \is_string($parameters['reason'] ?? null) ? $parameters['reason'] : null,
+                ];
+                continue;
+            }
+            $other[] = ['key' => $key, 'level' => $error->getLevel(), 'message' => $error->getMessage()];
+        }
+        if ($other !== []) {
+            $warnings[] = ['code' => self::WARNING_CART_ERRORS, 'errors' => $other];
+        }
+
+        return array_values($warnings);
     }
 
     /**

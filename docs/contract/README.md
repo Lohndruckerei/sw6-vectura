@@ -147,14 +147,24 @@ Vermerk). Lieferung, Positionen und Sendungen behalten ihre IDs.
   "pickup": true, "previousPickup": false,
   "shippingCosts": { "before": 12.9, "after": 0.0 },
   "amountTotal": { "before": 210.5, "after": 197.6 },
-  "warnings": ["had_shipments"]
+  "warnings": [
+    { "code": "had_shipments" },
+    { "code": "shipping_method_blocked", "reason": "rule not matching or inactive" },
+    { "code": "cart_errors", "errors": [{ "key": "…", "level": 10, "message": "…" }] }
+  ]
 }
 ```
 
 `shippingCosts` = `order.shippingTotal`, `amountTotal` = `order.amountTotal` (Währung der Bestellung, brutto bzw. netto
-nach Steuerstatus der Bestellung). Warnungen: `had_shipments` (nicht stornierte Sendungen vorhanden),
-`pickup_ready_sent` („Abholbereit“ schon ausgelöst), `manual_shipping_costs` (siehe oben), `cart_errors` (Shopware
-meldete beim Neuberechnen Hinweise, z. B. Versandart laut Regel nicht verfügbar; umgestellt wird trotzdem).
+nach Steuerstatus der Bestellung). Warnungen sind Objekte mit `code` (Ergänzung 06.12.2026 nach dem Shop-Test):
+- `had_shipments` – nicht stornierte Sendungen vorhanden;
+- `pickup_ready_sent` – „Abholbereit“ schon ausgelöst;
+- `manual_shipping_costs` – Versandkosten waren von Hand gesetzt und bleiben (siehe oben);
+- `shipping_method_blocked` mit `reason` – die neue Versandart ist laut ihrer Verfügbarkeitsregel für diese Bestellung
+  gesperrt (z. B. Abholung, obwohl eine Position nicht abholbar ist); umgestellt wird trotzdem;
+- `cart_errors` mit `errors[{ key, level, message }]` – übrige Meldungen aus Shopwares Neuberechnung (`key` =
+  Shopwares `messageKey`, `level` 0 Hinweis / 10 Warnung / 20 Fehler, `message` Shopwares Text, Englisch). Harmlose
+  Wechsel-Hinweise (`shipping-method-changed`, `payment-method-changed`) entfallen.
 
 **Fehler** (`errors[0].code`): `LD_VECTURA__ORDER_NOT_FOUND` (404), `LD_VECTURA__DELIVERY_NOT_FOUND` (404, Lieferung
 gehört nicht zur Bestellung), `LD_VECTURA__SHIPPING_METHOD_NOT_FOUND` (404), `LD_VECTURA__UNCHANGED` (400, gleiche
