@@ -35,6 +35,12 @@ public function registerExternal(array $input, Context $context): array
 Ablauf:
 1. Positionen der Lieferung (`order_delivery`) zuordnen.
 2. Sendung anlegen und `order_delivery.trackingCodes` um neue Nummern ergänzen. Vorhandene Nummern bleiben, keine Duplikate. Einzelne ungültige Nummern werden übersprungen und als Warnung gemeldet.
+   *Ergänzung 06.12.2026 (KONZEPT §6, Entscheidung des Benutzers):* Danach setzt Vectura den Shopware-Lieferstatus
+   dieser `order_delivery` über die State Machine: `ship_partially`, wenn ein Teil der Warenpositionen
+   (`good == true`) in nicht stornierten Sendungen steckt, `ship`, wenn alle Mengen vollständig drin sind; nach einem
+   Storno bzw. angehängten Positionen (5.3) entsprechend `reopen` bzw. `ship_partially`. Nur erlaubte Übergänge; steht
+   die Lieferung in einem anderen Zustand (z. B. `returned`, `cancelled`), erzwingt Vectura nichts. Ein Fehler beim
+   Übergang verhindert die Sendung nicht.
 3. Ereignis `ld_vectura.shipment.shipped` mit `origin = supplier_message` bzw. `manual` auslösen (Abschnitt 3); das
    Flow-Ereignis nur mit `notifyCustomer` (Abschnitt 5.1).
 
@@ -42,7 +48,8 @@ Vor Schritt 1 prüft Vectura Wiederholungen (Abschnitt 5.3): erst `externalId`, 
 
 Antwort: `{ shipmentId, orderDeliveryId, groupKey, carrierKey, trackingCodes[], trackingUrls[], created: bool, warnings[] }`.
 `created = false` heißt: Die Sendung war schon da, für diesen `externalId` oder mit allen gemeldeten Sendungsnummern
-(dann mit Warnung `duplicate_tracking`, Abschnitt 5.3). In beiden Fällen gibt es kein Ereignis.
+(dann mit Warnung `duplicate_tracking`, Abschnitt 5.3). In beiden Fällen gibt es kein Ereignis; Ausnahme
+(Ergänzung 06.12.2026): angehängte Positionen in Fall 2 von 5.3 lösen `shipped` mit `supplement = true` aus.
 
 `warnings[]` (die Sendung wird trotzdem angelegt; Ordo schreibt sie ins Protokoll):
 - `{ code: "quantity_exceeded", orderLineItemId, ordered, reported }`: Überlieferung (im Druck üblich, ±10 %)
@@ -106,6 +113,7 @@ Inhalt, gleich für alle Schlüssel:
   "origin": "supplier_message", "externalId": "ordo:4711",
   "actorType": "integration", "actorUserId": null, "actorName": "Ordo",
   "notifyCustomer": true,
+  "supplement": false,
   "reasonCode": null, "reason": null, "customerActionRequired": null
 }
 ```
@@ -117,6 +125,10 @@ Regeln für die Felder:
 - Bei `origin = manual` ist `actorType = user` und `actorUserId` gesetzt.
 - `notifyCustomer` (seit Runde 9, Feld kommt nur dazu): ob der Kunde benachrichtigt wird (Abschnitt 5.1). Bei
   `cancelled` immer `null`.
+- `supplement` (Ergänzung 06.12.2026, Feld kommt nur dazu, bool): `true` nur bei `shipped` für Positionen, die an eine
+  **vorhandene** Sendung angehängt wurden (Abschnitt 5.3): dieselbe `shipmentId`, `lineItems` = nur die angehängten
+  Positionen bzw. Mengen, `notifyCustomer = false`, kein Flow-Ereignis (keine Mail). Sonst `false`. Empfänger zählen
+  die Positionen zur vorhandenen Sendung dazu, statt eine neue anzulegen.
 
 Wie Ordo die Schlüssel abbildet: `shipped` → „Versendet“; `cancelled` → Stand und Protokoll.
 
@@ -162,7 +174,8 @@ bleiben, wie sie sind (Variable `positions` steht dort trotzdem bereit).
 
 ### 5.3 Wiederholungen (Entscheidung 6 a)
 
-`registerExternal` legt keine neue Sendung an und löst kein Ereignis aus, wenn
+`registerExternal` legt keine neue Sendung an und löst kein Ereignis aus (Ausnahme: angehängte Positionen, siehe
+unten), wenn
 
 1. derselbe `externalId` schon eine Sendung hat (wie bisher), oder
 2. es dieselbe Bestellung ist und **alle** gemeldeten, gültigen Sendungsnummern schon in **einer** nicht stornierten
@@ -174,7 +187,11 @@ entsteht eine Sendung wie bisher. Ob Fall 2 vorliegt, hängt nur an den Nummern,
 
 **Positionen nachtragen (Hinweis Ordo, 04.12.2026):** Meldet der Lieferant zum selben Paket eine weitere Position
 (getrennte Mail, dieselben Nummern), trägt Vectura in Fall 2 die fehlenden Positionen bzw. Mengen still an der
-vorhandenen Sendung nach, **ohne Ereignis und ohne Mail**. Regeln: Eine neue Position bekommt die gemeldete Menge
+vorhandenen Sendung nach, **ohne Mail**. *Ergänzung 06.12.2026 (Entscheidung „Ereignis ohne Mail“):* Werden dabei
+Positionen bzw. Mengen angehängt (`addedLineItems` nicht leer), löst Vectura für diese `ld_vectura.shipment.shipped`
+aus (nur `ShipmentStatusEvent`, kein Flow-Ereignis), mit derselben `shipmentId`, `lineItems` = nur die angehängten
+Positionen (zusätzliche Menge) und `supplement = true` (Abschnitt 3). `created` bleibt `false`, die Warnung
+`duplicate_tracking` bleibt. Ohne angehängte Positionen gibt es weiter kein Ereignis. Regeln: Eine neue Position bekommt die gemeldete Menge
 (`null` = offene Menge); eine Position, die schon in der Sendung steht, wächst nur, wenn eine größere Menge gemeldet
 wird (`null` = unverändert). Dieselbe Meldung zweimal ändert also nichts. Überlieferung meldet wie sonst
 `quantity_exceeded`. Positionen der Bestellung, die es nicht gibt, sind wie sonst ein Fehler `line_item_not_found`.
