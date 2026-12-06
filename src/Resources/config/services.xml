@@ -72,6 +72,7 @@
             <argument type="service" id="Shopware\Core\Checkout\Cart\Tax\PercentageTaxRuleBuilder"/>
             <argument type="service" id="translator"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\Pickup\PickupSupplierLookup"/>
+            <argument type="service" id="Shopware\Core\Checkout\Cart\Delivery\DeliveryCalculator"/>
             <!-- nach dem Shopware-DeliveryProcessor (-5000) -->
             <tag name="shopware.cart.processor" priority="-5100"/>
             <tag name="shopware.cart.collector" priority="-5100"/>
@@ -147,6 +148,20 @@
             <argument type="service" id="translator"/>
             <argument type="service" id="event_dispatcher"/>
             <argument type="service" id="logger"/>
+        </service>
+        <!-- Versandart umstellen (Admin-API, Vertrag „Versandart umstellen per Admin-API“) -->
+        <service id="Lohndruckerei\Vectura\Service\Pickup\ShippingMethodChanger">
+            <argument type="service" id="order.repository"/>
+            <argument type="service" id="order_delivery.repository"/>
+            <argument type="service" id="shipping_method.repository"/>
+            <argument type="service" id="ld_vectura_shipment.repository"/>
+            <argument type="service" id="Shopware\Core\Checkout\Cart\Order\RecalculationService"/>
+            <argument type="service" id="Shopware\Core\Checkout\Cart\Order\OrderConverter"/>
+            <argument type="service" id="Shopware\Core\Checkout\Cart\Processor"/>
+            <argument type="service" id="logger"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Controller\ShippingMethodController" public="true">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Pickup\ShippingMethodChanger"/>
         </service>
         <service id="Lohndruckerei\Vectura\Controller\ShipmentController" public="true">
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentService"/>

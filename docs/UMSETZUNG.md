@@ -337,6 +337,37 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     Position, und `RecalculationService::deleteOldLineItems` löschte sie. Jetzt übernimmt
     `VecturaCartProcessor::keepStoredSurcharge` im Fall `manual` den Zuschlag aus der Bestellung mit seinem
     gespeicherten Betrag (wie die Versandkosten; kein Neuberechnen aus dem Tarif, keine Doppelung).
+- **Versandart umstellen per Admin-API** (`kern/abholung-wechsel`, Benutzer 06.12.2026, Vertrag „Versandart umstellen
+  per Admin-API“): `POST /api/_action/ld-vectura/order/{orderId}/shipping-method` (`Controller\ShippingMethodController`,
+  `order:update`), Dienst `Service\Pickup\ShippingMethodChanger`. Die Anzeige baut der Arbeitsplatz.
+  - Ablauf wie Shopwares Bestellbearbeitung (System-Scope, Recht prüft die Route): `createVersion` → `order_delivery`
+    im Entwurf auf die neue Versandart → `RecalculationService::recalculate` im Entwurf → `merge`. Beim Merge greift der
+    `PickupChangeSubscriber` (Feld, Ereignis, Vermerk) wie bei jedem anderen Weg.
+  - **Tarif statt gespeicherter Kosten nur für diesen Aufruf:** Der Kontext trägt die Erweiterung
+    `VecturaCartProcessor::TARIFF_RECALCULATION`; Shopware kopiert Kontext-Erweiterungen beim Neuberechnen in den
+    Verkaufskanal-Kontext (`OrderConverter::assembleSalesChannelContext`). Der Processor entfernt dann
+    `MANUAL_SHIPPING_COSTS` und rechnet für die Versandart der Lieferung: Abholung 0 € ohne Zuschlag, Tarif mit
+    Verpackungszuschlag, ohne Tarif Shopwares Preis der Versandart (`DeliveryCalculator` mit eigenem Hilfs-Warenkorb ohne
+    `SKIP_DELIVERY_PRICE_RECALCULATION`, Lieferung mit 0 € Ausgangswert).
+  - **Warum nicht die Rechte überschreiben:** `recalculate` nimmt zwar `PERMISSIONS` als Option, ohne
+    `SKIP_DELIVERY_PRICE_RECALCULATION` baut Shopware die Lieferungen aber neu (`DeliveryBuilder`, ohne `ORIGINAL_ID`):
+    Es entstünde eine **zweite** Lieferung, die alte (mit den Sendungen) bliebe stehen. Mit dem Kennzeichen bleiben
+    Lieferung, Positionen und IDs erhalten.
+  - **Von Hand gesetzte Versandkosten:** Shopware speichert nicht, ob Versandkosten von Hand kamen. Deshalb Probelauf
+    ohne Schreiben (`convertToCart`, `Processor::process` mit Kennzeichen, Live-Version): Weicht der gespeicherte Betrag
+    der Lieferung auf den Cent von Vecturas Betrag für die **bisherige** Versandart ab, gilt er als von Hand gesetzt →
+    normales Neuberechnen (Kosten und Zuschlag bleiben), Warnung `manual_shipping_costs`. Grenze: Hat sich der Tarif
+    seit der Bestellung geändert, gilt das ebenso als „von Hand“ (bewusst: nichts stillschweigend ändern). Schlägt der
+    Probelauf fehl, wird protokolliert und nach Tarif gerechnet.
+  - Weitere Warnungen: `had_shipments`, `pickup_ready_sent` (Merker `ld_vectura_pickup_ready`), `cart_errors`
+    (Fehlerliste von `recalculate` nicht leer). Antwortbeträge: `order.shippingTotal` und `order.amountTotal` vor und
+    nach dem Merge.
+  - Fehler über `ShipmentException` (`invalid_input`, `order_not_found`, `delivery_not_found`,
+    `shipping_method_not_found`, `unchanged`); sie fallen vor dem Anlegen der Entwurfsversion. Bricht später etwas ab,
+    bleibt die Entwurfsversion liegen wie in Shopwares Bestellbearbeitung (kein `deleteVersion` in der DAL).
+  - Flow Builder: Snippets `sw-flow.triggers.pickup` und `.ready` (de/en) in der Admin-Snippetdatei; Shopware liest
+    Plugin-Snippets der Administration zur Laufzeit (`Administration\Snippet\SnippetFinder`), also ohne Admin-Build,
+    nur `cache:clear`. `changed` („Geändert“) bringt Shopware selbst mit.
 - **Abholung** (gebaut auf `kern/abholung`, KONZEPT 9 Punkt 14):
   - Versandart „Abholung“ (`ld_vectura_pickup`, 0 €, alle Storefront-Kanäle) mit der Regel „Vectura: Abholung möglich“
     als Verfügbarkeit. Bedingung `ldVecturaPickupAllowed` (Rule Builder, Gruppe Warenkorb) liest die Cart-Extension

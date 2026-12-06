@@ -485,7 +485,9 @@
     "sw-flow": {
         "triggers": {
             "ldVectura": "Vectura",
-            "shipment": "Sendung"
+            "shipment": "Sendung",
+            "pickup": "Abholung",
+            "ready": "Bereit"
         }
     }
 }

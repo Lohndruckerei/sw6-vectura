@@ -15,6 +15,8 @@ class ShipmentException extends \RuntimeException
     public const DELIVERY_NOT_FOUND = 'delivery_not_found';
     public const SHIPMENT_NOT_FOUND = 'shipment_not_found';
     public const INVALID_INPUT = 'invalid_input';
+    public const SHIPPING_METHOD_NOT_FOUND = 'shipping_method_not_found';
+    public const UNCHANGED = 'unchanged';
 
     public function __construct(private readonly string $errorCode, string $message)
     {
@@ -49,5 +51,15 @@ class ShipmentException extends \RuntimeException
     public static function invalidInput(string $reason): self
     {
         return new self(self::INVALID_INPUT, $reason);
+    }
+
+    public static function shippingMethodNotFound(string $shippingMethodId): self
+    {
+        return new self(self::SHIPPING_METHOD_NOT_FOUND, \sprintf('Versandart %s nicht gefunden.', $shippingMethodId));
+    }
+
+    public static function unchanged(string $shippingMethodId): self
+    {
+        return new self(self::UNCHANGED, \sprintf('Die Lieferung hat bereits die Versandart %s.', $shippingMethodId));
     }
 }

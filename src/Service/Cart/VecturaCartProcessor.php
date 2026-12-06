@@ -18,6 +18,9 @@ use Shopware\Core\Checkout\Cart\CartDataCollectorInterface;
 use Shopware\Core\Checkout\Cart\CartProcessorInterface;
 use Shopware\Core\Checkout\Cart\Delivery\DeliveryProcessor;
 use Shopware\Core\Checkout\Cart\Delivery\Struct\Delivery;
+use Shopware\Core\Checkout\Cart\Price\Struct\CalculatedPrice;
+use Shopware\Core\Checkout\Cart\Delivery\Struct\DeliveryCollection;
+use Shopware\Core\Checkout\Cart\Delivery\DeliveryCalculator;
 use Shopware\Core\Checkout\Cart\LineItem\CartDataCollection;
 use Shopware\Core\Checkout\Cart\LineItem\LineItem;
 use Shopware\Core\Checkout\Cart\LineItem\LineItemCollection;
@@ -63,6 +66,14 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
 
     public const PICKUP_SUPPLIERS_KEY = 'lv-vectura-pickup-suppliers';
 
+    /**
+     * Kennzeichen (Context-Erweiterung) für „Versandart umstellen“ (ShippingMethodChanger): Gespeicherte Versandkosten
+     * gelten nicht als manuell, Vectura rechnet für die Versandart der Lieferung neu (Abholung 0 €, Tarif bzw.
+     * Shopwares Preis der Versandart als Rückfall). Shopware kopiert die Erweiterungen des Admin-Kontexts beim
+     * Neuberechnen in den Verkaufskanal-Kontext (OrderConverter::assembleSalesChannelContext).
+     */
+    public const TARIFF_RECALCULATION = 'lvTariffRecalculation';
+
     public function __construct(
         private readonly ShippingDataLoader $loader,
         private readonly ZoneMatcher $zoneMatcher,
@@ -71,6 +82,7 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
         private readonly PercentageTaxRuleBuilder $taxRuleBuilder,
         private readonly TranslatorInterface $translator,
         private readonly PickupSupplierLookup $pickupSuppliers = new PickupSupplierLookup(),
+        private readonly ?DeliveryCalculator $deliveryCalculator = null,
     ) {
     }
 
@@ -101,7 +113,11 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
         if ($delivery === null) {
             return;
         }
-        if ($original->hasExtension(DeliveryProcessor::MANUAL_SHIPPING_COSTS) || $toCalculate->hasExtension(DeliveryProcessor::MANUAL_SHIPPING_COSTS)) {
+        $tariffRecalculation = $context->getContext()->hasExtension(self::TARIFF_RECALCULATION);
+        if ($tariffRecalculation) {
+            // Versandart umstellen: gespeicherte Kosten bewusst ersetzen
+            $toCalculate->removeExtension(DeliveryProcessor::MANUAL_SHIPPING_COSTS);
+        } elseif ($original->hasExtension(DeliveryProcessor::MANUAL_SHIPPING_COSTS) || $toCalculate->hasExtension(DeliveryProcessor::MANUAL_SHIPPING_COSTS)) {
             $toCalculate->addArrayExtension(self::EXTENSION, ['status' => 'manual']);
             self::keepStoredSurcharge($original, $toCalculate);
 
@@ -134,7 +150,10 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
         $tariff = $zone === null ? null : $shippingData->tariffFor($zone->id, $shippingMethod->getId());
 
         if ($tariff === null) {
-            // sicherer Rückfall: Shopware-Versandpreis bleibt
+            // sicherer Rückfall: Shopware-Versandpreis bleibt; beim Umstellen der Versandart neu aus der Versandart
+            if ($tariffRecalculation) {
+                $this->standardShippingCosts($data, $delivery, $context);
+            }
             $toCalculate->addArrayExtension(self::EXTENSION, ['status' => 'fallback', 'zoneId' => $zone?->id]);
 
             return;
@@ -236,6 +255,22 @@ class VecturaCartProcessor implements CartDataCollectorInterface, CartProcessorI
         $lineItem->setPrice($this->priceCalculator->calculate(new QuantityPriceDefinition($amount, $rules, 1), $context));
 
         $cart->add($lineItem);
+    }
+
+    /**
+     * Shopwares Preis der Versandart (Preismatrix der Versandart), auch wenn die Bestellbearbeitung die Neuberechnung
+     * der Versandkosten sonst überspringt (`SKIP_DELIVERY_PRICE_RECALCULATION`): eigener Hilfs-Warenkorb ohne diese
+     * Rechte, Lieferung mit 0 € Ausgangswert. Nur beim Umstellen der Versandart ohne passenden Tarif.
+     */
+    private function standardShippingCosts(CartDataCollection $data, Delivery $delivery, SalesChannelContext $context): void
+    {
+        if ($this->deliveryCalculator === null) {
+            return;
+        }
+        $delivery->setShippingCosts(new CalculatedPrice(0.0, 0.0, new CalculatedTaxCollection(), new TaxRuleCollection()));
+        $cart = new Cart('lv-vectura-shipping-method');
+        $cart->setBehavior(new CartBehavior());
+        $this->deliveryCalculator->calculate($data, $cart, new DeliveryCollection([$delivery]), $context);
     }
 
     /**
