@@ -8,6 +8,7 @@ export const ERROR_CODES = [
     'LINE_ITEM_NOT_FOUND',
     'DELIVERY_NOT_FOUND',
     'SHIPMENT_NOT_FOUND',
+    'DAMAGE_REPORT_NOT_FOUND',
     'INVALID_INPUT',
 ];
 
@@ -20,6 +21,8 @@ export async function request(method, url, body = null) {
         Accept: 'application/json',
         'Content-Type': 'application/json',
         Authorization: `Bearer ${Shopware.Service('loginService').getToken()}`,
+        // Sprache der Administration, z. B. für den Datenblock der Schadensmeldung (sendungen.md 7.3)
+        'Accept-Language': Shopware.Store.get('session').currentLocale ?? 'de-DE',
     };
     const response = method === 'get'
         ? await httpClient.get(url, { headers })
@@ -87,6 +90,37 @@ export function warningMessages(warnings, lineItems, tc) {
 }
 
 /**
+ * Datum `Y-m-d` (ohne Uhrzeit) in der Schreibweise der Administration, z. B. „09.12.2026“; sonst „–“.
+ */
+export function dayLabel(value, locale = 'de-DE') {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value ?? ''))) {
+        return '–';
+    }
+
+    return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
+        .format(new Date(`${value}T00:00:00Z`));
+}
+
+/**
+ * Wert eines Datumsfelds (Date, ISO-Zeitpunkt oder `Y-m-d`) als `Y-m-d` in der Ortszeit; null, wenn leer/ungültig.
+ */
+export function toYmd(value) {
+    if (!value) {
+        return null;
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) {
+        return String(value);
+    }
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+    const pad = (number) => String(number).padStart(2, '0');
+
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
  * Sendungsnummern aus der Eingabe: eine je Zeile, auch mit Komma oder Semikolon getrennt; leere und doppelte entfallen.
  */
 export function splitTrackingCodes(text) {
@@ -107,14 +141,15 @@ export function splitTrackingCodes(text) {
 }
 
 /**
- * Noch offene Menge je Position: bestellt minus Mengen aller nicht stornierten Sendungen, nie unter 0.
+ * Noch offene Menge je Position: bestellt minus Mengen aller nicht stornierten Sendungen ohne Ersatzsendungen, nie unter 0.
  *
  * @return {Object<string, number>}
  */
 export function openQuantities(lineItems, shipments) {
     const shipped = {};
     shipments
-        .filter((shipment) => shipment.status !== 'cancelled')
+        // Ersatzsendungen (complaintId, sendungen.md 7.5) zählen nicht zur offenen Menge normaler Sendungen
+        .filter((shipment) => shipment.status !== 'cancelled' && !shipment.complaintId)
         .forEach((shipment) => (shipment.lineItems ?? []).forEach((item) => {
             shipped[item.orderLineItemId] = (shipped[item.orderLineItemId] ?? 0) + Number(item.quantity ?? 0);
         }));

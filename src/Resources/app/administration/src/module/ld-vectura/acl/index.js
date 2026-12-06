@@ -33,6 +33,8 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
                 ...privileges([...MASTER_DATA, ...MAPPINGS], 'read'),
                 // Sendungen an der Bestellung (Anlegen und Storno laufen über die Vectura-API mit dem Bestell-Recht)
                 'ld_vectura_shipment:read',
+                // Schadensfälle „Transportschaden“ (sendungen.md 7); „Als gemeldet markieren“ braucht editor + order:update
+                'ld_vectura_damage_report:read',
                 'country:read',
                 'shipping_method:read',
                 // Lieferantenauswahl der Versandquellen (nur wirksam, wenn LieferLotse installiert ist)

@@ -310,7 +310,19 @@
             "placeholderMailSenders": "noreply{'@'}gls-group.eu\n{'@'}ups.com",
             "helpMailSenders": "Senders by which Vectura will later recognise shipping emails of this carrier. One entry per line, full address or domain with {'@'}, e.g. {'@'}ups.com.",
             "hintMailSenders": "Used once the mailbox evaluation is available.",
-            "helpNotes": "Internal only, e.g. customer number at the carrier or contact person."
+            "helpNotes": "Internal only, e.g. customer number at the carrier or contact person.",
+            "cardDamage": "Damage claims",
+            "labelDamageClaimDays": "Claim period (days)",
+            "placeholderDamageClaimDays": "e.g. 7",
+            "helpDamageClaimDays": "Period for reporting damage to the carrier, counted from the shipping date. 0 = immediately, empty = not maintained. Example DHL: \"immediately\" → 0, or enter the days after checking the terms yourself. Vectura gives no legal advice.",
+            "hintDamageClaimDaysEmpty": "Not maintained: damage cases show no deadline.",
+            "hintDamageClaimDaysImmediately": "Immediately: \"report damage by\" is the shipping day.",
+            "hintDamageClaimDays": "\"Report damage by\" = shipping date + these days (rather too early than too late).",
+            "errorDamageClaimDays": "Please enter a whole number from 0 to 365 or leave the field empty.",
+            "labelDamageClaimUrl": "Link to damage claim form",
+            "placeholderDamageClaimUrl": "https://…",
+            "helpDamageClaimUrl": "Address of this carrier's online damage claim form, e.g. the \"report damage\" page in the DHL business customer portal. Shown as a link on the damage case.",
+            "errorDamageClaimUrl": "The link must start with http:// or https:// and may be at most 500 characters long."
         },
         "source": {
             "newTitle": "New shipping source",
@@ -456,7 +468,8 @@
                 "SHIPMENT_NOT_FOUND": "The shipment was not found. Reload the page.",
                 "INVALID_INPUT": "The input is incomplete:",
                 "FORBIDDEN": "No permission: this requires the right to edit orders.",
-                "UNKNOWN": "Shipments could not be loaded or saved (HTTP {status}). Please try again later."
+                "UNKNOWN": "Shipments could not be loaded or saved (HTTP {status}). Please try again later.",
+                "DAMAGE_REPORT_NOT_FOUND": "The damage case was not found. Reload the page."
             },
             "warnings": {
                 "quantity_exceeded": "“{label}”: {reported} reported, {ordered} ordered (overdelivery). The shipment was added anyway.",
@@ -473,7 +486,11 @@
                 "toShipping": "Shipping method changed from \"Pickup\" to shipping on {date} – please check:",
                 "hadShipments": "There were already shipments; they remain.",
                 "pickupReady": "The \"Ready for pickup\" mail had already been sent."
-            }
+            },
+            "chipReplacement": "Replacement",
+            "chipReplacementNumber": "Replacement · {number}",
+            "helpReplacement": "Replacement shipment for a complaint. It does not count towards shipped quantities and does not change the delivery status.",
+            "statusDamage": "Transport damage"
         },
         "shippingMethod": {
             "button": "Change shipping method",
@@ -541,6 +558,45 @@
                 "FORBIDDEN": "No permission: this requires the right to edit orders.",
                 "UNKNOWN": "The shipping method could not be changed (HTTP {status}). The order is unchanged; try again later."
             }
+        },
+        "damage": {
+            "title": "Transport damage – complaint {number}",
+            "statusOpen": "Not yet reported",
+            "statusOverdue": "Deadline passed",
+            "statusReported": "Reported",
+            "shipment": "Shipment {codes}",
+            "noShipment": "no shipment assigned",
+            "receivedAt": "received on {date}",
+            "deadline": "Report damage by {date} ({days} days from shipping)",
+            "deadlineImmediately": "Report damage immediately (shipping day {date})",
+            "deadlineUnknown": "No claim period maintained (carrier › damage claims).",
+            "overdueHint": "please report immediately anyway.",
+            "reportedAt": "reported on {date}",
+            "reference": "reference {reference}",
+            "reportedBy": "entered by {name}",
+            "openForm": "Open damage claim form",
+            "noForm": "No damage claim form stored",
+            "helpNoForm": "Maintain the link on the carrier under \"Damage claims\".",
+            "buttonCopy": "Copy",
+            "buttonShowData": "Show data",
+            "buttonHideData": "Hide data",
+            "labelData": "Data for the damage claim form",
+            "helpData": "Carrier, tracking numbers, shipping date, recipient and contents with net goods value, e.g. for pasting into the DHL damage claim form.",
+            "valueIncomplete": "Goods value incomplete: the quantity of at least one line item is unknown.",
+            "copied": "Data copied to the clipboard.",
+            "copyFailed": "Copying not possible. Please select and copy the text below.",
+            "buttonReport": "Mark as reported",
+            "buttonEditReport": "Change report",
+            "reportTitle": "Enter damage report – {number}",
+            "reportIntro": "Enter when the damage was reported to the carrier. Ordo receives the report with the reference.",
+            "labelReportedAt": "Reported on",
+            "helpReportedAt": "Day of the report to the carrier, e.g. today if you have just submitted the form.",
+            "labelReference": "Reference",
+            "placeholderReference": "e.g. DHL-123456",
+            "helpReference": "Case number the carrier assigns after the report, e.g. \"DHL-123456\" from the confirmation mail.",
+            "errorReferenceLength": "At most {max} characters.",
+            "buttonReportConfirm": "Save report",
+            "successReported": "Damage report saved."
         }
     },
     "sw-privileges": {

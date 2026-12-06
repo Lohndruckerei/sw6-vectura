@@ -109,6 +109,30 @@ export default {
         </sw-container>
     </mt-card>
 
+    <mt-card position-identifier="lv-carrier-detail-damage" :title="$tc('ld-vectura.carrier.cardDamage')">
+        <sw-container columns="minmax(160px, 1fr) 3fr" gap="0 30px">
+            <mt-text-field
+                v-model="damageDaysText"
+                name="damageClaimDays"
+                :label="$tc('ld-vectura.carrier.labelDamageClaimDays')"
+                :placeholder="$tc('ld-vectura.carrier.placeholderDamageClaimDays')"
+                :help-text="$tc('ld-vectura.carrier.helpDamageClaimDays')"
+                :hint="damageDaysHint"
+                :error="damageDaysError"
+                :disabled="!canEdit || undefined"
+            />
+            <mt-text-field
+                v-model="entity.damageClaimUrl"
+                name="damageClaimUrl"
+                :label="$tc('ld-vectura.carrier.labelDamageClaimUrl')"
+                :placeholder="$tc('ld-vectura.carrier.placeholderDamageClaimUrl')"
+                :help-text="$tc('ld-vectura.carrier.helpDamageClaimUrl')"
+                :error="damageUrlError"
+                :disabled="!canEdit || undefined"
+            />
+        </sw-container>
+    </mt-card>
+
     <mt-card position-identifier="lv-carrier-detail-mail" :title="$tc('ld-vectura.carrier.cardMail')">
         <mt-textarea
             v-model="senderText"
@@ -143,7 +167,15 @@ export default {
     },
 
     data() {
-        return { senderText: '', testCode: '', urlError: null, patternError: null };
+        return {
+            senderText: '',
+            testCode: '',
+            urlError: null,
+            patternError: null,
+            damageDaysText: '',
+            damageDaysError: null,
+            damageUrlError: null,
+        };
     },
 
     computed: {
@@ -181,6 +213,19 @@ export default {
                 : { state: 'warn', label: this.$tc('ld-vectura.carrier.patternNoMatch') };
         },
 
+        /** Schadensfrist leer = nicht gepflegt, 0 = unverzüglich, sonst Tage ab Versanddatum (Vertrag sendungen.md 7.1). */
+        damageDaysHint() {
+            const text = String(this.damageDaysText ?? '').trim();
+            if (text === '') {
+                return this.$tc('ld-vectura.carrier.hintDamageClaimDaysEmpty');
+            }
+            if (text === '0') {
+                return this.$tc('ld-vectura.carrier.hintDamageClaimDaysImmediately');
+            }
+
+            return this.$tc('ld-vectura.carrier.hintDamageClaimDays');
+        },
+
         testLink() {
             const url = this.entity.trackingUrl;
             if (!url || !this.testCode || !/^https?:\/\//.test(url)) {
@@ -194,6 +239,11 @@ export default {
     methods: {
         afterLoad() {
             this.senderText = listToLines(this.entity.mailSenders);
+            this.damageDaysText = this.entity.damageClaimDays === null || this.entity.damageClaimDays === undefined
+                ? ''
+                : String(this.entity.damageClaimDays);
+            this.damageDaysError = null;
+            this.damageUrlError = null;
             this.urlError = null;
             this.patternError = null;
         },
@@ -212,7 +262,21 @@ export default {
             this.entity.code = (this.entity.code ?? '').trim().toLowerCase();
             this.entity.mailSenders = this.senderList;
 
-            return !this.urlError && !this.patternError;
+            const days = String(this.damageDaysText ?? '').trim();
+            this.damageDaysError = days !== '' && (!/^\d{1,3}$/.test(days) || Number(days) > 365)
+                ? { detail: this.$tc('ld-vectura.carrier.errorDamageClaimDays') }
+                : null;
+            if (!this.damageDaysError) {
+                this.entity.damageClaimDays = days === '' ? null : Number(days);
+            }
+
+            const damageUrl = (this.entity.damageClaimUrl ?? '').trim();
+            this.entity.damageClaimUrl = damageUrl || null;
+            this.damageUrlError = damageUrl && (!/^https?:\/\//.test(damageUrl) || damageUrl.length > 500)
+                ? { detail: this.$tc('ld-vectura.carrier.errorDamageClaimUrl') }
+                : null;
+
+            return !this.urlError && !this.patternError && !this.damageDaysError && !this.damageUrlError;
         },
     },
 };

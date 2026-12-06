@@ -42,6 +42,7 @@ export default {
             shipments: [],
             lineItems: [],
             lineItemsOrderId: null,
+            loadCount: 0,
             isLoading: false,
             loadError: null,
             // Anlegen
@@ -139,6 +140,7 @@ export default {
             }
 
             const orderId = this.orderId;
+            this.loadCount += 1;
             this.isLoading = true;
             this.loadError = null;
             try {
@@ -206,6 +208,17 @@ export default {
             const key = shipment.groupKey ?? 'default';
 
             return key === 'default' ? this.$tc('ld-vectura.shipments.groupDefault') : key;
+        },
+
+        /** Ersatzsendung zu einer Reklamation (sendungen.md 7.5): „Ersatz · REKLA_270001 - 1“. */
+        replacementLabel(shipment) {
+            return shipment.complaintNumber
+                ? this.$tc('ld-vectura.shipments.chipReplacementNumber', { number: shipment.complaintNumber }, 0)
+                : this.$tc('ld-vectura.shipments.chipReplacement');
+        },
+
+        damageCount(shipment) {
+            return (shipment.damageReports ?? []).length;
         },
 
         lineItemLabel(orderLineItemId) {

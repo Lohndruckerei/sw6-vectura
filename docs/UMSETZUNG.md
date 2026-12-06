@@ -596,6 +596,21 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     Banner „Versandart am … auf „Abholung“ umgestellt / von „Abholung“ auf Versand umgestellt – bitte prüfen“ mit den
     Punkten „Es gab schon Sendungen“ und „„Abholbereit“ war schon verschickt“. Gelesen aus der Bestellung der
     Bestellseite (`Store swOrderDetail`).
+- **Reklamation „Transportschaden“** (sendungen.md 7, Benutzer vec-25-1 a, `arbeitsplatz/reklamation`):
+  - Versanddienstleister: Karte „Schadensmeldung“ mit „Schadensfrist (Tage)“ (Textfeld, leer = nicht gepflegt → `null`,
+    0 = unverzüglich, 0–365) und „Link zum Schadensformular“ (http/https, ≤ 500 Zeichen), je mit Hilfetext und Hinweis.
+  - Sendungskarte: Komponente `lv-order-damage-reports` über der Liste, je Schadensfall ein Kasten „Transportschaden –
+    Reklamation <complaintNumber>“ (Status: Noch nicht gemeldet = warn, Frist überschritten = err, Gemeldet = ok),
+    „Schaden melden bis …“ (`deadline`, unverzüglich bzw. ohne Frist eigener Text), Link zum Schadensformular
+    (`claimUrl`), „Kopieren“ (`data.text` in die Zwischenablage, Rückfall über verstecktes Textfeld, sonst Text
+    aufklappen), „Daten anzeigen“ und „Als gemeldet markieren“ / „Meldung ändern“ (Dialog: Datum, Aktenzeichen
+    1–100 Zeichen, `POST …/damage-report/{id}/reported`), danach „gemeldet am … · Aktenzeichen … · eingetragen von …“.
+    Anfragen tragen `Accept-Language` der Administration (Sprache des Datenblocks).
+  - Sendungen: Chip „Ersatz · <complaintNumber>“ (c2, `regular-exchange-s`) bei `complaintId`, Status
+    „Transportschaden“ bei `damageReports[]`. Ersatzsendungen zählen nicht zur offenen Menge im Dialog „Sendung von
+    Hand anlegen“.
+  - Rechte: Schadensfälle sehen mit `ld_vectura.viewer` (+ `order:read`, Privileg `ld_vectura_damage_report:read`),
+    melden mit `ld_vectura.editor` (+ `order:update`).
 - **Versandart umstellen** (`arbeitsplatz/versandart-umstellen`, Benutzer 06.12.2026): Shopware 6.7 sperrt die
   Versandart in der Bestellbearbeitung und rechnet die Versandkosten nicht neu. Knopf „Versandart umstellen“ in der
   Kopfzeile der Sendungskarte (Komponente `lv-order-shipping-method`, Hilfsfunktionen in `shipping-method.js`).
