@@ -218,8 +218,9 @@ final class ShipmentServiceTest extends TestCase
 
         self::assertTrue($second['created']);
         self::assertSame(2, \count($this->shipments->entities));
-        // ganze offene Menge schon versendet → 0, keine Warnung; vorhandene Nummer nicht doppelt an der Lieferung
-        self::assertSame([], $second['warnings']);
+        // ganze Menge schon versendet → bestellte Menge mit Warnung (Fund „0 ד 06.12.2026); vorhandene Nummer nicht
+        // doppelt an der Lieferung
+        self::assertSame([['code' => 'quantity_exceeded', 'orderLineItemId' => self::ITEM, 'ordered' => 2, 'reported' => 4]], $second['warnings']);
         self::assertSame(['ALT12345', '00340434161094042557', '00340434161094042564'], $this->deliveries->entities[self::DELIVERY]->getTrackingCodes());
     }
 
@@ -576,5 +577,35 @@ final class ShipmentServiceTest extends TestCase
             self::assertNull(DeliveryStateUpdater::actions($other, 'shipped'));
             self::assertNull(DeliveryStateUpdater::actions($other, 'open'));
         }
+    }
+
+    public function testSecondParcelForShippedPositionKeepsQuantity(): void
+    {
+        // Fund „0 ד (Bestellung 10366): weitere Paketnummer ohne Menge für eine vollständig versendete Position
+        $service = $this->service();
+        $context = Context::createDefaultContext();
+        $service->registerExternal(self::input('ordo:p1'), $context);
+        $second = $service->registerExternal(['trackingCodes' => ['00340434161234567891']] + self::input('ordo:p2'), $context);
+
+        self::assertTrue($second['created']);
+        self::assertSame([['orderLineItemId' => self::ITEM, 'quantity' => 2]], $this->shipments->entities[$second['shipmentId']]->getLineItems());
+        self::assertSame('quantity_exceeded', $second['warnings'][0]['code']);
+        $flow = $this->dispatcher->events[3];
+        self::assertTrue($flow instanceof ShipmentFlowEvent);
+        self::assertSame(2, $flow->getValues()['positions'][0]['quantity']);
+    }
+
+    public function testMailPositionsSkipZeroQuantities(): void
+    {
+        $item = new OrderLineItemEntity();
+        $item->setId(self::ITEM);
+        $item->setLabel('Aluverbund');
+        $item->setQuantity(1);
+        $item->setPosition(1);
+        $order = new OrderEntity();
+        $order->setId(self::ORDER);
+        $order->setLineItems(new OrderLineItemCollection([$item]));
+
+        self::assertSame([], ShipmentFlowEvent::positions($order, [['orderLineItemId' => self::ITEM, 'quantity' => 0]]));
     }
 }

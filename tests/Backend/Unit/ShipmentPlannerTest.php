@@ -52,15 +52,33 @@ final class ShipmentPlannerTest extends TestCase
             [],
         );
 
-        self::assertSame([['orderLineItemId' => 'a', 'quantity' => 3], ['orderLineItemId' => 'b', 'quantity' => 0]], $plan['lineItems']);
+        // b mit negativer Menge = 0 → nicht in der Sendung
+        self::assertSame([['orderLineItemId' => 'a', 'quantity' => 3]], $plan['lineItems']);
     }
 
-    public function testNullAfterFullShipmentIsZeroWithoutWarning(): void
+    public function testNullAfterFullShipmentTakesOrderedQuantityWithWarning(): void
     {
+        // Fund „0 ד (06.12.2026): weitere Paketnummer für eine schon versendete Position
         $plan = ShipmentPlanner::plan([['orderLineItemId' => 'a', 'quantity' => null]], ['a' => 5], ['a' => 5]);
 
-        self::assertSame([['orderLineItemId' => 'a', 'quantity' => 0]], $plan['lineItems']);
+        self::assertSame([['orderLineItemId' => 'a', 'quantity' => 5]], $plan['lineItems']);
+        self::assertSame([['code' => 'quantity_exceeded', 'orderLineItemId' => 'a', 'ordered' => 5, 'reported' => 10]], $plan['warnings']);
+    }
+
+    public function testExplicitZeroIsLeftOut(): void
+    {
+        $plan = ShipmentPlanner::plan([['orderLineItemId' => 'a', 'quantity' => 0], ['orderLineItemId' => 'b', 'quantity' => 1]], ['a' => 5, 'b' => 1], []);
+
+        self::assertSame([['orderLineItemId' => 'b', 'quantity' => 1]], $plan['lineItems']);
         self::assertSame([], $plan['warnings']);
+    }
+
+    public function testSupplementNullForFullyShippedPositionTakesOrderedQuantity(): void
+    {
+        $result = ShipmentPlanner::supplement([['orderLineItemId' => 'b', 'quantity' => null]], [['orderLineItemId' => 'a', 'quantity' => 1]], ['a' => 1, 'b' => 2], ['a' => 1, 'b' => 2]);
+
+        self::assertSame([['orderLineItemId' => 'b', 'quantity' => 2]], $result['added']);
+        self::assertSame('quantity_exceeded', $result['warnings'][0]['code']);
     }
 
     public function testShippedQuantitiesIgnoreCancelled(): void

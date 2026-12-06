@@ -231,6 +231,12 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
       Mail“): Hängt Vectura dabei Positionen an, kommt `ShipmentStatusEvent` `shipped` mit derselben `shipmentId`,
       `lineItems` = nur die angehängten Positionen und `supplement = true` (`notifyCustomer = false`), ohne
       Flow-Ereignis. Payload-Feld `supplement` ist sonst `false`.
+    - **Keine Nullmengen** (`kern/sendung-status`, Fund „0 ד aus dem Shop-Test 06.12.2026, Bestellung 10366):
+      Ohne Mengenangabe gilt die offene Menge; ist nichts mehr offen (weitere Paketnummer für eine schon versendete
+      Position), nimmt `ShipmentPlanner` die bestellte Menge mit Warnung `quantity_exceeded` (auch beim Nachtragen).
+      Positionen mit Menge 0 kommen nie in die Sendung (auch ausdrücklich 0), `ShipmentFlowEvent::positions` lässt
+      sie in der Mail weg. Ausdrücklich angegebene Mengen bleiben wie bisher. Schon gespeicherte Sendungen mit 0
+      (Testshop) ändert Vectura nicht.
     - **Link-Satz** (`kern/sendung-status`, Fehler aus dem Opus-Test N6a): „Den aktuellen Stand sehen Sie über den
       Link …“ steht nur mit mindestens einem Tracking-Link (Carrier unbekannt → kein Link). Migration
       `Migration1797033600ShipmentMailTrackingHint` (gleiche Logik wie 1796601600, ersetzt nur unveränderte

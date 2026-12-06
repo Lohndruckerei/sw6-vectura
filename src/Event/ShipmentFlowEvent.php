@@ -156,6 +156,8 @@ class ShipmentFlowEvent extends Event implements FlowEventAware, OrderAware, Mai
                 $quantities[$item['orderLineItemId']] = ($quantities[$item['orderLineItemId']] ?? 0) + (int) ($item['quantity'] ?? 0);
             }
         }
+        // Positionen mit Menge 0 nie in der Mail (ältere Sendungen können sie noch enthalten)
+        $quantities = array_filter($quantities, static fn (int $quantity): bool => $quantity > 0);
         $orderLineItems = $order->getVars()['lineItems'] ?? null;
         if ($quantities === [] || !is_iterable($orderLineItems)) {
             return [];
