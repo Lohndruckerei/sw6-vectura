@@ -125,10 +125,18 @@ Auslösung hat eine eigene `eventId`. Opus bildet darauf offene Sendungsgruppen 
 `POST /api/_action/ld-vectura/order/{orderId}/shipping-method`, Recht `order:update`.
 
 ```json
-{ "shippingMethodId": "…", "orderDeliveryId": "…" }
+{ "shippingMethodId": "…", "orderDeliveryId": "…", "dryRun": false }
 ```
 
 `orderDeliveryId` ist optional, ohne Angabe gilt die Hauptlieferung (`primaryOrderDeliveryId`, sonst die erste Lieferung).
+Andere Felder im Body werden mit `LD_VECTURA__INVALID_INPUT` abgelehnt (kein stilles Umstellen bei Tippfehlern).
+
+**Trockenlauf** (*Ergänzung 06.12.2026, Entwurf; für die Vorschau „vorher → nachher“ im Dialog*): `dryRun` (bool,
+optional, Vorgabe `false`; kein Bool → `LD_VECTURA__INVALID_INPUT`). Mit `dryRun: true` läuft derselbe Ablauf in
+einer Entwurfsversion bis einschließlich Neuberechnen, ohne Merge; die Antwort (Kosten, Summe, Warnungen) kommt aus der
+Entwurfsversion, danach wird sie verworfen. Die Bestellung bleibt unverändert: kein Ereignis
+`ld_vectura.pickup.changed`, keine Flows und Mails, kein Abholfeld, kein Vermerk. Die Antwort trägt zusätzlich
+`dryRun: true` (sonst `false`). Fehler wie beim Umstellen (auch `unchanged`).
 
 **Ablauf** wie Shopwares Bestellbearbeitung, im Hintergrund: Entwurfsversion anlegen → Versandart der Lieferung ändern →
 neu berechnen → zusammenführen (merge). Beim Neuberechnen rechnet Vectura die Versandkosten **für diesen Aufruf**
