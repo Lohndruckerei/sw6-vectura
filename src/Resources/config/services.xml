@@ -133,6 +133,21 @@
             <argument type="service" id="event_dispatcher"/>
             <argument type="service" id="logger"/>
         </service>
+        <!-- Wechsel der Versandart im Admin (Abholung <-> Versand): ld_vectura_pickup aktuell halten, ld_vectura.pickup.changed -->
+        <service id="Lohndruckerei\Vectura\Service\Pickup\OrderCustomFieldWriter">
+            <argument type="service" id="order.repository"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Pickup\PickupChangeSubscriber">
+            <argument type="service" id="order.repository"/>
+            <argument type="service" id="order_delivery.repository"/>
+            <argument type="service" id="ld_vectura_shipment.repository"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Cart\ShippingDataLoader"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Pickup\OrderCustomFieldWriter"/>
+            <argument type="service" id="translator"/>
+            <argument type="service" id="event_dispatcher"/>
+            <argument type="service" id="logger"/>
+        </service>
         <service id="Lohndruckerei\Vectura\Controller\ShipmentController" public="true">
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentService"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentStatusProvider"/>

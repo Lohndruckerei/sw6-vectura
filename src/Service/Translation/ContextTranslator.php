@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Vectura\Service\Translation;
 
 use Shopware\Core\Framework\Adapter\Translation\AbstractTranslator;
+use Shopware\Core\Framework\Context;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -23,17 +24,37 @@ final class ContextTranslator
      */
     public static function trans(TranslatorInterface $translator, SalesChannelContext $context, string $id, array $parameters = []): string
     {
+        return self::transFor(
+            $translator,
+            $context->getSalesChannelId(),
+            $context->getLanguageId(),
+            $context->getLanguageInfo()->localeCode,
+            $context->getContext(),
+            $id,
+            $parameters,
+        );
+    }
+
+    /**
+     * Wie trans(), aber für Kanal, Sprache und Locale ohne Verkaufskanal-Kontext (z. B. einer Bestellung im Admin).
+     *
+     * @param array<string, mixed> $parameters
+     */
+    public static function transFor(
+        TranslatorInterface $translator,
+        string $salesChannelId,
+        string $languageId,
+        string $localeCode,
+        Context $context,
+        string $id,
+        array $parameters = [],
+    ): string {
         if (!$translator instanceof AbstractTranslator) {
             return $translator->trans($id, $parameters);
         }
 
         try {
-            $translator->injectSettings(
-                $context->getSalesChannelId(),
-                $context->getLanguageId(),
-                $context->getLanguageInfo()->localeCode,
-                $context->getContext(),
-            );
+            $translator->injectSettings($salesChannelId, $languageId, $localeCode, $context);
 
             return $translator->trans($id, $parameters);
         } finally {

@@ -273,6 +273,64 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     „ist abholbereit“; stattdessen „Bitte nennen Sie bei der Abholung Ihre Bestellnummer …“ / „Please quote your order
     number … when collecting.“ `Migration1797120000PickupReadyMailOrderNumber` ersetzt nur unveränderte Vorlagen
     (Prüfsummen in `PickupReadyMailContent::PREVIOUS_VERSIONS`).
+  - Teilmengen (`kern/abholung-wechsel`, 06.12.2026, Opus-Vertrag 0.13/N6c): Trägt `shipmentGroup` das Feld
+    `lineItems: [{orderLineItemId, quantity}]`, zeigt die Mail diese Mengen der Gruppe (300 von 500 Stück → „300 ד).
+    Einträge ohne Menge > 0 oder mit unbekannter Position zählen nicht. Fehlt das Feld (Opus vor 0.13) oder bleibt nichts
+    Gültiges übrig, gilt das bisherige Verhalten: `lineItemIds` mit der Bestellmenge, sonst alle Warenpositionen
+    (`PickupReadyFlowEvent::positionsFor($order, $lineItemIds, $lineItems)`).
+  - Merker `order.customFields.ld_vectura_pickup_ready` `{at, groupKeys}` (intern, kein Vertragsfeld): Nach jeder
+    ausgelösten Mail „Abholbereit“ schreibt der Subscriber Zeitpunkt und gemeldete Gruppen (nur dieser Schlüssel,
+    Shopware mischt Custom-Fields). Grundlage für den Vermerk beim Wechsel der Versandart; Fehler hier verhindern die
+    Mail nicht.
+- **Wechsel der Versandart im Admin** (`kern/abholung-wechsel`, Vertrag `contract/pickup-wechsel`, Benutzer Runde 21,
+  opus-r21-2 c: „… soll dies entsprechend auch überall angepasst werden“):
+  - `Service\Pickup\PickupChangeSubscriber` erkennt den Wechsel über Shopwares **ChangeSet**: Auf
+    `PreWriteValidationEvent` fordert er für Updates von `order_delivery` in der Live-Version, die
+    `shipping_method_id` schreiben, den Vorher-Wert an; auf `order_delivery.written` vergleicht er vorher/nachher.
+    Ein Wechsel zählt nur zwischen „Abholung“ (`ld_vectura_pickup`) und einer anderen Versandart (DHL → UPS nicht).
+    Damit gilt: direkte Admin-API-Schreibvorgänge und das Zusammenführen einer Bestellbearbeitung (merge schreibt die
+    Live-Version mit eigenem Schreibvorgang) lösen aus; Entwurfsversionen, das Anlegen der Bestellung (Insert, kein
+    ChangeSet) und Store-API-Bestellungen nicht. Begründung gegen „Feld vorhanden ≠ Versandart“: Bei einer
+    Neuberechnung im Entwurf setzt `PickupSnapshotSubscriber` (CartConvertedEvent) das Feld schon im Entwurf, der
+    Wechsel wäre beim Merge nicht mehr erkennbar; und Altbestellungen ohne Feld würden bei jedem Schreiben der
+    Lieferung (z. B. Sendungsnummern) fälschlich „wechseln“.
+  - Maßgeblich ist der gespeicherte Stand nach dem Schreiben (Lieferung neu geladen) und nur die Hauptlieferung
+    (`primaryOrderDeliveryId`, sonst erste Lieferung ohne negative Kosten). Passt der gespeicherte Stand nicht mehr zum
+    ChangeSet (gleich zurückgestellt), passiert nichts.
+  - Auf Abholung: `ld_vectura_pickup` neu festhalten wie beim Bestellabschluss (`PickupSnapshot::fromOrder`):
+    Adresse der internen Standardquelle (`ShippingDataLoader::pickupSources`), Hinweis in der Sprache der Bestellung
+    (`ContextTranslator::transFor` mit Kanal, Sprache und Locale der Bestellung), `date` = spätestes
+    `payload.ldDeliveryDate` der Warenpositionen. Weg von Abholung: Schlüssel **entfernen** per SQL `JSON_REMOVE`
+    (Live-Version, `OrderCustomFieldWriter`), weil die DAL einen Custom-Field-Schlüssel nur auf `null` setzen kann und
+    der Vertrag „Feld vorhanden ⇔ Abholung“ verlangt. Setzen läuft über die DAL.
+  - Ereignis `ld_vectura.pickup.changed`: PHP-Ereignis `Event\PickupChangedEvent` (Hörer abonnieren den Klassennamen,
+    `getPayload()` nach Vertrag) und Flow-Ereignis `Event\PickupChangedFlowEvent` unter dem Namen (wie
+    `ShipmentFlowEvent`: Bestellung mit schon aktualisierten Custom-Fields, Sprache der Bestellung; Werte `pickup`,
+    `previous`, `pickupData`, `pickupChange`; im Flow Builder angemeldet, Vectura liefert keinen Flow und keine Mail
+    dazu). Jede Auslösung mit eigener `eventId` (Uuid), `occurredAt` = Zeitpunkt der Verarbeitung.
+  - **Nichts wird zurückgesetzt**: keine Stornos, keine Mails zurückgenommen, Sendungen bleiben an ihrer Lieferung.
+  - Vermerk für die Administration `order.customFields.ld_vectura_pickup_changed` (schema 1):
+    `{schema: 1, at: ISO-8601, pickup: bool (neu), previous: bool (vorher), hadShipments: bool, pickupReady: bool}`.
+    Gesetzt, wenn beim Wechsel nicht stornierte Vectura-Sendungen der Bestellung bestehen (`hadShipments`) oder schon
+    „Abholbereit“ ausgelöst wurde (`pickupReady`, Merker `ld_vectura_pickup_ready`). Sonst wird ein alter Vermerk
+    entfernt: Er gilt immer nur für den letzten Wechsel. Anzeige („Versandart nachträglich geändert – Sendungen bzw.
+    Abholbereit-Mail prüfen“) baut der Arbeitsplatz; gesperrt wird nichts.
+  - **Lieferstatus:** kein eigener Schritt. Die Lieferung (ID) und ihre Sendungen bleiben, `DeliveryStateUpdater`
+    würde denselben Zielzustand errechnen; Shopwares Neuberechnung übernimmt den Lieferstatus ausdrücklich
+    (`RecalculationService::upsertRecalculatedOrder` setzt `stateId` der Hauptlieferung).
+  - **Versandkosten (geprüft in Shopware 6.7, nicht umgebaut):** Shopware rechnet beim Wechsel **nicht** neu.
+    (1) Die Versandart-Auswahl der Admin-Bestellbearbeitung ist in 6.7 fest gesperrt (`sw-order-detail-details`,
+    `sw-entity-single-select … disabled`); ein Wechsel geht nur über die Admin-API (`PATCH /api/order-delivery/{id}`)
+    oder Fremdcode. (2) Ein direktes Schreiben von `shippingMethodId` ändert keine Beträge. (3) „Neu berechnen“ in der
+    Bestellbearbeitung läuft mit `OrderConverter::ADMIN_EDIT_ORDER_PERMISSIONS` inkl.
+    `SKIP_DELIVERY_PRICE_RECALCULATION`: Shopware übernimmt die gespeicherten Versandkosten als „manuell“
+    (`DeliveryProcessor::MANUAL_SHIPPING_COSTS`), und der `VecturaCartProcessor` überschreibt manuelle Versandkosten
+    bewusst nie (`lvShipping.status = manual`). Folge: Versand → Abholung behält die Tarif-Versandkosten;
+    Abholung → Versand bleibt bei 0 €. Die Beträge muss die Administration von Hand anpassen (Versandkosten-Feld der
+    Bestellung); eine automatische Neuberechnung wäre ein Eingriff in Shopwares Bestellbearbeitung und ist an die
+    Hauptsitzung gemeldet. **Offen, nicht geprüft:** Bei „Neu berechnen“ gibt der `VecturaCartProcessor` im Fall
+    `manual` die Position `lv-surcharge` (Verpackungszuschlag) nicht weiter; vermutlich entfällt sie dann
+    (unabhängig vom Wechsel der Versandart) – im Shop prüfen.
 - **Abholung** (gebaut auf `kern/abholung`, KONZEPT 9 Punkt 14):
   - Versandart „Abholung“ (`ld_vectura_pickup`, 0 €, alle Storefront-Kanäle) mit der Regel „Vectura: Abholung möglich“
     als Verfügbarkeit. Bedingung `ldVecturaPickupAllowed` (Rule Builder, Gruppe Warenkorb) liest die Cart-Extension

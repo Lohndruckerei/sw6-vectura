@@ -93,7 +93,10 @@ class ShippingDataLoader
         return new ShippingData($zones, $tariffs, $plates, $this->pickupSources($context));
     }
 
-    private function pickupSources(Context $context): PickupSources
+    /**
+     * Aktive Quellen mit Abholadresse (auch für die Abholung nach einem Wechsel der Versandart, PickupChangeSubscriber).
+     */
+    public function pickupSources(Context $context): PickupSources
     {
         if ($this->sourceRepository === null) {
             return new PickupSources();

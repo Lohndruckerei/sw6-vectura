@@ -30,6 +30,8 @@ final class PickupReadyTest extends TestCase
 
     private RecordingDispatcher $dispatcher;
 
+    private MemoryRepository $orders;
+
     private static function order(?array $pickup): OrderEntity
     {
         $items = [];
@@ -57,8 +59,10 @@ final class PickupReadyTest extends TestCase
     {
         $this->dispatcher = new RecordingDispatcher();
 
+        $this->orders = new MemoryRepository(OrderCollection::class, OrderEntity::class, [self::order($pickup)]);
+
         return new PickupReadySubscriber(
-            new MemoryRepository(OrderCollection::class, OrderEntity::class, [self::order($pickup)]),
+            $this->orders,
             $this->dispatcher,
             new NullLogger(),
         );
@@ -68,12 +72,16 @@ final class PickupReadyTest extends TestCase
      * Stellvertreter für Opus' Ereignis: nur die Methoden, auf die sich Vectura verlässt.
      *
      * @param list<string>|null $lineItemIds
+     * @param list<array<string, mixed>>|null $lineItems `shipmentGroup.lineItems` (Opus-Vertrag 0.13), null = fehlt
      */
-    private static function opusEvent(?array $lineItemIds): object
+    private static function opusEvent(?array $lineItemIds, ?array $lineItems = null): object
     {
-        return new class(self::ORDER, $lineItemIds) {
-            /** @param list<string>|null $lineItemIds */
-            public function __construct(private readonly string $orderId, private readonly ?array $lineItemIds)
+        return new class(self::ORDER, $lineItemIds, $lineItems) {
+            /**
+             * @param list<string>|null $lineItemIds
+             * @param list<array<string, mixed>>|null $lineItems
+             */
+            public function __construct(private readonly string $orderId, private readonly ?array $lineItemIds, private readonly ?array $lineItems)
             {
             }
 
@@ -97,7 +105,7 @@ final class PickupReadyTest extends TestCase
                     'status' => 'done',
                     'pickup' => true,
                     'lineItemIds' => $this->lineItemIds,
-                ]]];
+                ] + ($this->lineItems === null ? [] : ['lineItems' => $this->lineItems])]];
             }
         };
     }
@@ -123,6 +131,13 @@ final class PickupReadyTest extends TestCase
         self::assertSame('Mo–Fr 8–16 Uhr', $values['pickup']['hint']);
         self::assertSame('g1', $values['groupKey']);
         self::assertSame('Abholung 1', $values['groupLabel']);
+
+        // Merker für einen späteren Wechsel der Versandart, nur dieser Schlüssel wird geschrieben
+        self::assertSame(1, \count($this->orders->writes));
+        [$kind, $rows] = $this->orders->writes[0];
+        self::assertSame('update', $kind);
+        self::assertSame(['ld_vectura_pickup_ready'], array_keys($rows[0]['customFields']));
+        self::assertSame(['g1'], $rows[0]['customFields']['ld_vectura_pickup_ready']['groupKeys']);
     }
 
     public function testWithoutGroupAllGoods(): void
@@ -138,10 +153,44 @@ final class PickupReadyTest extends TestCase
         self::assertSame([self::ITEM1, self::ITEM2], array_column($this->dispatcher->events[0]->getValues()['positions'], 'orderLineItemId'));
     }
 
+    public function testGroupQuantitiesFromOpus013(): void
+    {
+        // 2 von 3 Plakaten abholbereit: Menge der Gruppe statt Bestellmenge, Reihenfolge wie in der Bestellung
+        $this->subscriber(self::PICKUP)->onPickupReady(self::opusEvent(
+            [self::ITEM2, self::ITEM1],
+            [['orderLineItemId' => self::ITEM2, 'quantity' => 1], ['orderLineItemId' => strtoupper(self::ITEM1), 'quantity' => 2]],
+        ));
+
+        $positions = $this->dispatcher->events[0]->getValues()['positions'];
+        self::assertSame([self::ITEM1, self::ITEM2], array_column($positions, 'orderLineItemId'));
+        self::assertSame([2, 1], array_column($positions, 'quantity'));
+        self::assertSame('Plakat A1', $positions[0]['label']);
+    }
+
+    public function testGroupQuantitiesIgnoreInvalidEntries(): void
+    {
+        // Menge 0, ohne Menge und unbekannte Position zählen nicht; was bleibt, gilt
+        $this->subscriber(self::PICKUP)->onPickupReady(self::opusEvent(
+            [self::ITEM1, self::ITEM2],
+            [['orderLineItemId' => self::ITEM1, 'quantity' => 0], ['orderLineItemId' => self::ITEM2], ['orderLineItemId' => '0190a0b0c0d0e0f000000000000000ff', 'quantity' => 4], 'x'],
+        ));
+        // nichts Gültiges übrig: wie bisher lineItemIds mit Bestellmenge
+        self::assertSame([3, 1], array_column($this->dispatcher->events[0]->getValues()['positions'], 'quantity'));
+
+        $this->subscriber(self::PICKUP)->onPickupReady(self::opusEvent(
+            [self::ITEM1, self::ITEM2],
+            [['orderLineItemId' => self::ITEM1, 'quantity' => 0], ['orderLineItemId' => self::ITEM2, 'quantity' => 1]],
+        ));
+        $positions = $this->dispatcher->events[0]->getValues()['positions'];
+        self::assertSame([self::ITEM2], array_column($positions, 'orderLineItemId'));
+        self::assertSame([1], array_column($positions, 'quantity'));
+    }
+
     public function testNoMailWithoutPickup(): void
     {
         $this->subscriber(null)->onPickupReady(self::opusEvent([self::ITEM1]));
         self::assertSame([], $this->dispatcher->events);
+        self::assertSame([], $this->orders->writes);
 
         $this->subscriber(['schema' => 2])->onPickupReady(self::opusEvent([self::ITEM1]));
         self::assertSame([], $this->dispatcher->events);
