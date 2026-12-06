@@ -10,6 +10,7 @@ use Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentEntity;
 use Lohndruckerei\Vectura\Event\ShipmentFlowEvent;
 use Lohndruckerei\Vectura\Event\ShipmentStatusEvent;
 use Lohndruckerei\Vectura\Service\Shipment\CarrierResolver;
+use Lohndruckerei\Vectura\Service\Shipment\DeliveryStateUpdater;
 use Lohndruckerei\Vectura\Service\Shipment\ShipmentPayload;
 use Lohndruckerei\Vectura\Service\Shipment\ShipmentPlanner;
 use Lohndruckerei\Vectura\Service\Shipment\TrackingMerger;
@@ -55,6 +56,7 @@ class ShipmentService
         private readonly EntityRepository $orderDeliveryRepository,
         private readonly ShipmentStatusProvider $statusProvider,
         private readonly EventDispatcherInterface $eventDispatcher,
+        private readonly ?DeliveryStateUpdater $deliveryState = null,
     ) {
     }
 
@@ -62,8 +64,9 @@ class ShipmentService
      * Sendung anlegen, die außerhalb von Vectura entstanden ist (Versandmeldung über Ordo, Eingabe von Hand).
      * Idempotent über `externalId`: derselbe Schlüssel liefert dieselbe Sendung mit `created = false`, ohne Ereignis.
      * Wiederholung (Vertrag 5.3): stecken alle gemeldeten Nummern schon in einer nicht stornierten Sendung derselben
-     * Bestellung, ebenso `created = false` mit Warnung `duplicate_tracking`, ohne Ereignis; fehlende Positionen bzw.
-     * Mengen werden still an der vorhandenen Sendung nachgetragen.
+     * Bestellung, ebenso `created = false` mit Warnung `duplicate_tracking`; fehlende Positionen bzw. Mengen werden an
+     * der vorhandenen Sendung nachgetragen und als `shipped` mit `supplement = true` gemeldet (ohne Mail).
+     * Danach zieht Vectura den Lieferstatus der Lieferung nach (DeliveryStateUpdater).
      * Kunde benachrichtigen (Vertrag 5.1): `notifyCustomer`, Vorgabe true bei `supplier` und `internal`, false bei `manual`.
      * `groupKey` (Vertrag 1 und 6): Sendungsgruppe des Aufrufers, 1–64 Zeichen, ohne Angabe `default`.
      * Bei `internal` ist `actor` Pflicht (Mitarbeiter, der „Versand fertig“ auslöst).
@@ -115,7 +118,7 @@ class ShipmentService
         $cleaned = CarrierResolver::cleanCodes(\is_array($input['trackingCodes'] ?? null) ? array_values($input['trackingCodes']) : []);
         $duplicate = self::duplicateOf($shipments, $cleaned['codes']);
         if ($duplicate !== null) {
-            return $this->repeated($duplicate, $requested, $ordered, $shipments, $cleaned['codes'], $context);
+            return $this->repeated($duplicate, $order, $requested, $ordered, $shipments, $cleaned['codes'], self::parseTime($input['occurredAt'] ?? null), $context);
         }
         $delivery = self::deliveryFor($order, array_column($requested, 'orderLineItemId'));
         if ($delivery === null) {
@@ -162,6 +165,7 @@ class ShipmentService
         }
 
         $this->mergeDeliveryCodes($delivery, $cleaned['codes'], [], $context);
+        $this->updateDeliveryState($order, $delivery->getId(), $context);
 
         $shipment = $this->load($shipmentId, $context);
         $this->dispatch(ShipmentStatusEvent::SHIPPED, $eventId, $occurredAt, $shipment, $order, $resolver, $context, $notify);
@@ -220,6 +224,7 @@ class ShipmentService
                 ));
                 $this->mergeDeliveryCodes($delivery, [], $remove, $context);
             }
+            $this->updateDeliveryState($order, $shipment->getOrderDeliveryId(), $context);
             $this->dispatch(
                 ShipmentStatusEvent::CANCELLED,
                 $eventId,
@@ -235,8 +240,9 @@ class ShipmentService
     }
 
     /**
-     * Wiederholung (Vertrag 5.3): keine neue Sendung, kein Ereignis; fehlende Positionen bzw. Mengen still an der
-     * vorhandenen Sendung nachtragen.
+     * Wiederholung (Vertrag 5.3): keine neue Sendung; fehlende Positionen bzw. Mengen an der vorhandenen Sendung
+     * nachtragen. Nur dann (Ergänzung 06.12.2026) `ld_vectura.shipment.shipped` für die angehängten Positionen mit
+     * `supplement = true`, ohne Flow-Ereignis (keine Kundenmail); sonst kein Ereignis.
      *
      * @param list<array{orderLineItemId: string, quantity: int|null}> $requested
      * @param array<string, int> $ordered
@@ -245,8 +251,16 @@ class ShipmentService
      * @return array{shipmentId: string, orderDeliveryId: ?string, groupKey: string, carrierKey: ?string,
      *     trackingCodes: list<string>, trackingUrls: list<string>, created: bool, warnings: list<array<string, mixed>>}
      */
-    private function repeated(ShipmentEntity $shipment, array $requested, array $ordered, ShipmentCollection $shipments, array $codes, Context $context): array
-    {
+    private function repeated(
+        ShipmentEntity $shipment,
+        OrderEntity $order,
+        array $requested,
+        array $ordered,
+        ShipmentCollection $shipments,
+        array $codes,
+        \DateTimeImmutable $occurredAt,
+        Context $context,
+    ): array {
         $supplement = ShipmentPlanner::supplement(
             $requested,
             $shipment->getLineItems(),
@@ -259,6 +273,18 @@ class ShipmentService
                 'lineItems' => $supplement['lineItems'],
             ]], $system));
             $shipment = $this->load($shipment->getId(), $context);
+            $this->updateDeliveryState($order, $shipment->getOrderDeliveryId(), $context);
+            $this->dispatch(
+                ShipmentStatusEvent::SHIPPED,
+                Uuid::randomHex(),
+                $occurredAt,
+                $shipment,
+                $order,
+                $this->statusProvider->carrierResolver($context),
+                $context,
+                false,
+                $supplement['added'],
+            );
         }
 
         return $this->response($shipment, false, [[
@@ -409,6 +435,14 @@ class ShipmentService
     }
 
     /**
+     * Lieferstatus nach Sendung bzw. Storno nachziehen (KONZEPT §6, Vertrag §1 Schritt 2); wirft nie.
+     */
+    private function updateDeliveryState(OrderEntity $order, ?string $deliveryId, Context $context): void
+    {
+        $this->deliveryState?->update($order, $deliveryId, $this->statusProvider->shipmentsOfOrder($order->getId(), $context), $context);
+    }
+
+    /**
      * Schreiben ohne Vectura-/Bestell-Rechteprüfung des Benutzers (Vertrag: das Recht prüft der Aufrufer); Auslöser und
      * Ereignisse behalten den ursprünglichen Kontext.
      */
@@ -473,6 +507,7 @@ class ShipmentService
         $criteria = (new Criteria([$orderId]))
             ->addAssociation('lineItems')
             ->addAssociation('deliveries.positions')
+            ->addAssociation('deliveries.stateMachineState')
             ->addAssociation('orderCustomer');
 
         return $this->orderRepository->search($criteria, $context)->getEntities()->first();
@@ -520,6 +555,10 @@ class ShipmentService
         ];
     }
 
+    /**
+     * @param list<array{orderLineItemId: string, quantity: int}>|null $supplementLineItems nur angehängte Positionen
+     *                                                                     (Vertrag 5.3), dann ohne Flow-Ereignis
+     */
     private function dispatch(
         string $key,
         string $eventId,
@@ -529,8 +568,10 @@ class ShipmentService
         CarrierResolver $resolver,
         Context $context,
         ?bool $notifyCustomer = null,
+        ?array $supplementLineItems = null,
     ): void {
         $codes = array_values($shipment->getTrackingCodes() ?? []);
+        $supplement = $supplementLineItems !== null;
         $cancelled = $key === ShipmentStatusEvent::CANCELLED;
         $payload = ShipmentPayload::build($key, $eventId, $occurredAt, [
             'shipmentId' => $shipment->getId(),
@@ -539,7 +580,7 @@ class ShipmentService
             'orderDeliveryId' => $shipment->getOrderDeliveryId(),
             'groupKey' => $shipment->getGroupKey(),
             'sourceKey' => $shipment->getSourceKey(),
-            'lineItems' => ShipmentStatusProvider::lineItems($shipment),
+            'lineItems' => $supplement ? array_values($supplementLineItems) : ShipmentStatusProvider::lineItems($shipment),
             'carrierKey' => $shipment->getCarrierKey(),
             'trackingCodes' => $codes,
             'trackingUrls' => $resolver->trackingUrls($shipment->getCarrierKey(), $codes),
@@ -550,11 +591,13 @@ class ShipmentService
             'reason' => $shipment->getReason(),
             'customerActionRequired' => $shipment->getCustomerActionRequired(),
             'notifyCustomer' => $notifyCustomer,
+            'supplement' => $supplement,
         ]);
 
-        // Andere Plugins sehen jede Sendung; Flow (Mail) bei `shipped` nur mit Benachrichtigung (Vertrag 5.1)
+        // Andere Plugins sehen jede Sendung; Flow (Mail) bei `shipped` nur mit Benachrichtigung (Vertrag 5.1), bei
+        // angehängten Positionen nie (Vertrag 5.3)
         $this->eventDispatcher->dispatch(new ShipmentStatusEvent($key, $payload, $context));
-        if ($key !== ShipmentStatusEvent::SHIPPED || $notifyCustomer === true) {
+        if (!$supplement && ($key !== ShipmentStatusEvent::SHIPPED || $notifyCustomer === true)) {
             $positions = ShipmentFlowEvent::positions($order, $payload['lineItems']);
             $this->eventDispatcher->dispatch(new ShipmentFlowEvent($key, $order, $payload, $context, $positions), $key);
         }

@@ -158,7 +158,28 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     `Shipment\ShipmentPlanner`, `Shipment\CarrierResolver`, getestet). Ergänzt `order_delivery.trackingCodes`
     (`TrackingMerger`). `cancel()` storniert und nimmt die Nummern wieder aus der Lieferung, soweit keine andere Sendung
     sie trägt. Schreiben im System-Scope (Rechte prüft der Aufrufer).
-  - Lieferstatus der State Machine (`ship` / `ship_partially`) setzt Vectura **nicht**; den Stand führt Ordo.
+  - **Lieferstatus** (`kern/sendung-status`, KONZEPT §6, Entscheidung des Benutzers 06.12.2026, Vertrag §1 Schritt 2):
+    `Shipment\DeliveryStateUpdater` setzt nach jeder neuen Sendung, jedem Storno und angehängten Positionen den
+    Status der `order_delivery` über die State Machine (`StateMachineRegistry::transition`, System-Scope). Ziel aus
+    den Warenpositionen (`good == true`) der Lieferung (ohne Positionsliste: alle Warenpositionen) gegen die Mengen
+    in nicht stornierten Sendungen: nichts → `open`, ein Teil → `shipped_partially`, alles → `shipped`. Wege:
+    open → `ship` | `ship_partially`; shipped_partially → `ship` | `reopen`; shipped → `reopen` bzw. `reopen` +
+    `ship_partially` (Shopware hat keinen direkten Übergang shipped → shipped_partially). Aus `returned`,
+    `returned_partially`, `cancelled` erzwingt Vectura nichts (Warnung im Log); Fehler beim Übergang landen im Log
+    und verhindern die Sendung nicht.
+    **Achtung, doppelte Mails:** Shopware liefert die Flows „Shipment enters status shipped“ und „… partially
+    shipped“ (`state_enter.order_delivery.state.shipped` bzw. `.shipped_partially`, Aktion „E-Mail versenden“ an den
+    Kunden) aus; im Testshop LD-DEV sind sie **aktiv** (geprüft 06.12.2026). Mit dem Lieferstatus bekäme der Kunde
+    dann neben Vecturas „Ihre Sendung ist unterwegs“ auch Shopwares Versandmail, bei einem Storno einer
+    vollständigen Sendung mit verbleibender Teilsendung zusätzlich „teilweise versandt“. **Entscheidung des Benutzers
+    (06.12.2026): Shopwares beiden Flows werden ausgeschaltet, Vecturas Mail bleibt.** Im Testshop LD-DEV per API
+    deaktiviert (Hauptsitzung). Im Live-Shop ist das ein Handgriff beim Einspielen von v0.13 (docs/ENTWICKLUNG.md,
+    „Einspielen im Live-Shop“); Vectura ändert fremde Flows nicht per Code.
+    Hinweis in der Administration (geprüft, nicht gebaut): Ein Hinweis „Shopware-Versandmail aktiv – Kunde bekommt zwei
+    Mails“ wäre klein im Kern (lesender Admin-API-Endpunkt, der `flow` nach `event_name`
+    `state_enter.order_delivery.state.shipped` / `.shipped_partially` mit `active = 1` und Aktion `action.mail.send`
+    sucht), braucht aber eine Anzeige im Bereich Arbeitsplatz (Komponente, Snippets de/en, Admin-Build) nach
+    `ld-admin-design`. Daher nur notiert; bei Bedarf als Paket Kern-Endpunkt + Arbeitsplatz-Hinweis (Übersichtsseite).
   - **Interne Produktion** (`kern/sendung-intern`, Vertrag sendungen.md Abschnitt 6, Opus „Versand fertig“, N6a):
     `source = internal` (Konstante `ShipmentService::SOURCE_INTERNAL`, an der Opus die Erweiterung erkennt) →
     `origin = internal` (`ShipmentService::originFor`), Vorgabe `notifyCustomer = true`, `actor` Pflicht (sonst
@@ -173,6 +194,10 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     Ereignis.
   - `Service\ShipmentStatusProvider::forOrder` (öffentlich): je Sendung `key` (voller Ereignis-Schlüssel) und `status`
     (kurz), Positionen, Nummern, Tracking-Links, `occurredAt`.
+    Seit `kern/sendung-actor` (Runde 18-2, Vertrag §2 „Ergänzung 05.12.2026“, für die Sendungsliste im Admin) zusätzlich
+    `sourceKey` (string | null), `actor` und `cancelActor` (je `{ type, userId, name }` oder null,
+    `ShipmentStatusProvider::actor`). Aufrufer sind nur Plugins und die Admin-API (`ShipmentController`, Scope `api`,
+    `order:read`); Vectura hat keine Store-API-Route, die `forOrder` nutzt.
   - Ereignisse: `Event\ShipmentStatusEvent` (`getKey()`, `getPayload()` nach Vertrag, `Shipment\ShipmentPayload`) und je
     Schlüssel ein Flow-Ereignis `Event\ShipmentFlowEvent` mit Bestellung (Mail an den Kunden möglich, Werte
     `shipment`, `trackingCodes`, `trackingUrls`, `carrierKey`, `positions`; `shipped` nur mit Benachrichtigung).
@@ -202,6 +227,20 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
       vorhandene mit `created = false` und Warnung `duplicate_tracking` (`shipmentId`, `externalId`, `trackingCodes`,
       `addedLineItems`). Fehlende Positionen bzw. Mengen trägt Vectura dabei still nach (`ShipmentPlanner::supplement`,
       Hinweis Ordo). Ohne Nummern zählt nur `externalId`.
+    - **Angehängte Positionen melden** (`kern/sendung-status`, Ergänzung 06.12.2026, Entscheidung „Ereignis ohne
+      Mail“): Hängt Vectura dabei Positionen an, kommt `ShipmentStatusEvent` `shipped` mit derselben `shipmentId`,
+      `lineItems` = nur die angehängten Positionen und `supplement = true` (`notifyCustomer = false`), ohne
+      Flow-Ereignis. Payload-Feld `supplement` ist sonst `false`.
+    - **Keine Nullmengen** (`kern/sendung-status`, Fund „0 ד aus dem Shop-Test 06.12.2026, Bestellung 10366):
+      Ohne Mengenangabe gilt die offene Menge; ist nichts mehr offen (weitere Paketnummer für eine schon versendete
+      Position), nimmt `ShipmentPlanner` die bestellte Menge mit Warnung `quantity_exceeded` (auch beim Nachtragen).
+      Positionen mit Menge 0 kommen nie in die Sendung (auch ausdrücklich 0), `ShipmentFlowEvent::positions` lässt
+      sie in der Mail weg. Ausdrücklich angegebene Mengen bleiben wie bisher. Schon gespeicherte Sendungen mit 0
+      (Testshop) ändert Vectura nicht.
+    - **Link-Satz** (`kern/sendung-status`, Fehler aus dem Opus-Test N6a): „Den aktuellen Stand sehen Sie über den
+      Link …“ steht nur mit mindestens einem Tracking-Link (Carrier unbekannt → kein Link). Migration
+      `Migration1797033600ShipmentMailTrackingHint` (gleiche Logik wie 1796601600, ersetzt nur unveränderte
+      Vorlagen; Prüfsummen der v0.7-Fassung in `ShipmentMailContent::PREVIOUS_VERSIONS`).
   - Flow aktivieren: im Admin (Einstellungen › Flow Builder) oder per Admin-API (`PATCH /api/flow/{id}` mit
     `active: true`). Dabei baut Shopware den Flow-Payload sofort. **Nicht per SQL umschalten**: Shopware baut den
     Payload nur für aktive Flows (`FlowPayloadUpdater`), ein inaktiv ausgelieferter Flow hat daher keinen, und ein
@@ -223,12 +262,17 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     ab. Das Ereignis ist kein Vertragsbestandteil (nur Flow Builder/Mail).
   - Werte für die Vorlage: `positions` (Positionen der Gruppe mit Bestellmenge; ohne bzw. ohne passende IDs alle
     Warenpositionen `good == true`; `PickupReadyFlowEvent::positionsFor`), `pickup` (address, hint, date),
-    `groupKey`, `groupLabel`, `source` (`opus`).
+    `groupKey`, `groupLabel`, `source` (`opus`); `pickup.hint` nutzt die Vorlage seit Fassung 2 nicht mehr.
   - `Migration1796947200PickupReadyMail`: Mail-Template-Typ `ld_vectura_pickup_ready` mit Vorlage „Ihre Bestellung ist
     abholbereit“ (de/en, `Mail\PickupReadyMailContent`; Abholadresse und Hinweis aus
     `order.customFields.ld_vectura_pickup`, ohne Adresse „teilen wir Ihnen gesondert mit“) und Flow „Vectura: Mail
     „Abholbereit““ auf `ld_vectura.pickup.ready`, **inaktiv** ausgeliefert wie die Versandmail (sendungen.md 5.4);
     im Testshop einschalten (Admin oder `PATCH /api/flow/{id}`, nicht per SQL, siehe oben).
+  - Fassung 2 (`kern/sendung-status`, 06.12.2026, Fund aus dem Opus-Test, Bestellung 10350): Der Abholhinweis aus dem
+    Checkout (`hint`, „Abholung nach Fertigstellung, wir melden uns.“) steht nicht mehr in der Mail, er widerspricht
+    „ist abholbereit“; stattdessen „Bitte nennen Sie bei der Abholung Ihre Bestellnummer …“ / „Please quote your order
+    number … when collecting.“ `Migration1797120000PickupReadyMailOrderNumber` ersetzt nur unveränderte Vorlagen
+    (Prüfsummen in `PickupReadyMailContent::PREVIOUS_VERSIONS`).
 - **Abholung** (gebaut auf `kern/abholung`, KONZEPT 9 Punkt 14):
   - Versandart „Abholung“ (`ld_vectura_pickup`, 0 €, alle Storefront-Kanäle) mit der Regel „Vectura: Abholung möglich“
     als Verfügbarkeit. Bedingung `ldVecturaPickupAllowed` (Rule Builder, Gruppe Warenkorb) liest die Cart-Extension

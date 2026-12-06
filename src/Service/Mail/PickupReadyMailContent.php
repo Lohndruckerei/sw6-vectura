@@ -10,11 +10,52 @@ namespace Lohndruckerei\Vectura\Service\Mail;
  * `order.customFields.ld_vectura_pickup`) und `positions` (Positionen der Sendungsgruppe, sonst alle Warenpositionen).
  * Ohne gepflegte Abholadresse steht ein Satz, dass wir sie mitteilen.
  *
- * Bei einer späteren Textänderung wie bei `ShipmentMailContent` die Prüfsumme der bisherigen Fassung festhalten und nur
- * unveränderte Vorlagen aktualisieren.
+ * Fassung 2 (06.12.2026, Fund aus dem Opus-Test, Bestellung 10350): Den Abholhinweis aus dem Checkout (`hint`, z. B.
+ * „Abholung nach Fertigstellung, wir melden uns.“) zeigt die Mail nicht mehr, er widerspricht „ist abholbereit“;
+ * stattdessen „Bitte nennen Sie bei der Abholung Ihre Bestellnummer …“.
+ *
+ * Bei jeder Textänderung die Prüfsumme der bisherigen Fassung in `PREVIOUS_VERSIONS` aufnehmen und eine Migration
+ * anlegen, die nur unveränderte Vorlagen aktualisiert (wie Migration1797120000PickupReadyMailOrderNumber).
  */
 final class PickupReadyMailContent
 {
+    /**
+     * SHA-1 über `subject + "\0" + content_html + "\0" + content_plain` der ausgelieferten Fassungen je Sprache.
+     */
+    public const PREVIOUS_VERSIONS = [
+        // Fassung 1 (v0.12.0, kern/sendung-intern), mit Abholhinweis aus dem Checkout
+        'de-DE' => ['b9fba84c17e49f304725ca97e966f0a052b16a88'],
+        'en-GB' => ['cbadcdf5ae78329c7fd14b4c0bfefffff0bb528f'],
+    ];
+
+    /**
+     * @param array{subject: string, content_html: string, content_plain: string} $content
+     */
+    public static function fingerprint(array $content): string
+    {
+        return sha1($content['subject'] . "\0" . $content['content_html'] . "\0" . $content['content_plain']);
+    }
+
+    /**
+     * Neue Fassung, wenn die vorhandene unverändert ausgeliefert ist (Sprache über die Prüfsumme), sonst null.
+     *
+     * @param array{subject: string, content_html: string, content_plain: string} $current
+     *
+     * @return array{subject: string, description: string, content_html: string, content_plain: string}|null
+     */
+    public static function replacementFor(array $current): ?array
+    {
+        $fingerprint = self::fingerprint($current);
+        if (\in_array($fingerprint, self::PREVIOUS_VERSIONS['de-DE'], true)) {
+            return self::german();
+        }
+        if (\in_array($fingerprint, self::PREVIOUS_VERSIONS['en-GB'], true)) {
+            return self::english();
+        }
+
+        return null;
+    }
+
     /**
      * @return array{subject: string, description: string, content_html: string, content_plain: string}
      */
@@ -38,7 +79,7 @@ final class PickupReadyMailContent
     {% endif %}
     <p><strong>Abholadresse:</strong><br/>
     {% if lvPickup and lvPickup.address|default(null) %}{{ lvPickup.address|nl2br }}{% else %}Die Abholadresse teilen wir Ihnen gesondert mit.{% endif %}</p>
-    {% if lvPickup and lvPickup.hint|default(null) %}<p>{{ lvPickup.hint }}</p>{% endif %}
+    <p>Bitte nennen Sie bei der Abholung Ihre Bestellnummer {{ order.orderNumber }}.</p>
     <p>Mit freundlichen Grüßen<br/>Ihr Versand-Team</p>
 </div>
 TWIG,
@@ -55,10 +96,8 @@ Zur Abholung bereit:
 
 Abholadresse:
 {% if lvPickup and lvPickup.address|default(null) %}{{ lvPickup.address }}{% else %}Die Abholadresse teilen wir Ihnen gesondert mit.{% endif %}{{ '' }}
-{% if lvPickup and lvPickup.hint|default(null) %}
 
-{{ lvPickup.hint }}{{ '' }}
-{% endif %}
+Bitte nennen Sie bei der Abholung Ihre Bestellnummer {{ order.orderNumber }}.
 
 Mit freundlichen Grüßen
 Ihr Versand-Team
@@ -89,7 +128,7 @@ TWIG,
     {% endif %}
     <p><strong>Pickup address:</strong><br/>
     {% if lvPickup and lvPickup.address|default(null) %}{{ lvPickup.address|nl2br }}{% else %}We will send you the pickup address separately.{% endif %}</p>
-    {% if lvPickup and lvPickup.hint|default(null) %}<p>{{ lvPickup.hint }}</p>{% endif %}
+    <p>Please quote your order number {{ order.orderNumber }} when collecting.</p>
     <p>Kind regards<br/>Your shipping team</p>
 </div>
 TWIG,
@@ -106,10 +145,8 @@ Ready for pickup:
 
 Pickup address:
 {% if lvPickup and lvPickup.address|default(null) %}{{ lvPickup.address }}{% else %}We will send you the pickup address separately.{% endif %}{{ '' }}
-{% if lvPickup and lvPickup.hint|default(null) %}
 
-{{ lvPickup.hint }}{{ '' }}
-{% endif %}
+Please quote your order number {{ order.orderNumber }} when collecting.
 
 Kind regards
 Your shipping team

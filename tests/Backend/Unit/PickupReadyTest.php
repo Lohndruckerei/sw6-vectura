@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Vectura\Tests\Backend\Unit;
 
 use Lohndruckerei\Vectura\Event\PickupReadyFlowEvent;
+use Lohndruckerei\Vectura\Service\Mail\PickupReadyMailContent;
 use Lohndruckerei\Vectura\Service\Pickup\PickupReadySubscriber;
 use Lohndruckerei\Vectura\Tests\Backend\Fake\MemoryRepository;
 use Lohndruckerei\Vectura\Tests\Backend\Fake\RecordingDispatcher;
@@ -151,5 +152,42 @@ final class PickupReadyTest extends TestCase
         $subscriber = $this->subscriber(self::PICKUP);
         $subscriber->onPickupReady(new \stdClass());
         self::assertSame([], $this->dispatcher->events);
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private static function render(string $template, array $values): string
+    {
+        return (new \Twig\Environment(new \Twig\Loader\ArrayLoader(['t' => $template])))->render('t', $values);
+    }
+
+    public function testMailShowsOrderNumberNotCheckoutHint(): void
+    {
+        $pickup = ['hint' => 'Abholung nach Fertigstellung, wir melden uns.'] + self::PICKUP;
+        $values = [
+            'order' => ['orderNumber' => '10350', 'orderCustomer' => ['firstName' => 'Test', 'lastName' => 'Kunde', 'salutation' => null],
+                'customFields' => ['ld_vectura_pickup' => $pickup]],
+            'positions' => [['label' => 'Plakat A1', 'quantity' => 3]],
+        ];
+        foreach ([[PickupReadyMailContent::german(), 'Bitte nennen Sie bei der Abholung Ihre Bestellnummer 10350.'], [PickupReadyMailContent::english(), 'Please quote your order number 10350 when collecting.']] as [$content, $sentence]) {
+            foreach (['content_html', 'content_plain'] as $part) {
+                $text = self::render($content[$part], $values);
+                self::assertTrue(str_contains($text, $sentence), $part);
+                self::assertFalse(str_contains($text, 'wir melden uns'), $part);
+                self::assertTrue(str_contains($text, 'Musterweg 1'), $part);
+                self::assertTrue(str_contains($text, 'Plakat A1'), $part);
+            }
+        }
+    }
+
+    public function testOnlyUnchangedTemplatesAreReplaced(): void
+    {
+        foreach ([PickupReadyMailContent::german(), PickupReadyMailContent::english()] as $content) {
+            self::assertNull(PickupReadyMailContent::replacementFor($content));
+        }
+        $changed = PickupReadyMailContent::german();
+        $changed['subject'] .= ' (angepasst)';
+        self::assertNull(PickupReadyMailContent::replacementFor($changed));
     }
 }

@@ -32,7 +32,7 @@ final class ShipmentPayloadTest extends TestCase
         self::assertSame([
             'schema', 'eventId', 'key', 'orderId', 'orderNumber', 'orderDeliveryId', 'shipmentId', 'groupKey', 'sourceKey',
             'lineItems', 'carrierKey', 'trackingCodes', 'trackingUrls', 'occurredAt', 'origin', 'externalId',
-            'actorType', 'actorUserId', 'actorName', 'reasonCode', 'reason', 'customerActionRequired', 'notifyCustomer',
+            'actorType', 'actorUserId', 'actorName', 'reasonCode', 'reason', 'customerActionRequired', 'notifyCustomer', 'supplement',
         ], array_keys($payload));
         // ohne Angabe gilt benachrichtigt (Lieferant, Paketschein), bei cancelled null
         self::assertTrue($payload['notifyCustomer']);

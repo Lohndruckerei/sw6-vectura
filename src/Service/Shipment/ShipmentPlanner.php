@@ -6,7 +6,10 @@ namespace Lohndruckerei\Vectura\Service\Shipment;
 
 /**
  * Mengen einer gemeldeten Sendung bestimmen (reine PHP-Klasse, getestet; docs/contract/sendungen.md Abschnitt 1):
- * - `quantity = null` heißt: die ganze noch offene Menge (bestellt minus schon versendet, nicht storniert);
+ * - `quantity = null` heißt: die ganze noch offene Menge (bestellt minus schon versendet, nicht storniert); ist nichts
+ *   mehr offen (z. B. weitere Paketnummer für eine schon versendete Position), gilt die bestellte Menge mit Warnung
+ *   `quantity_exceeded` (Fund „0 ד aus dem Shop-Test 06.12.2026, Bestellung 10366);
+ * - Positionen mit Menge 0 kommen nie in die Sendung;
  * - mehrfach genannte Positionen werden zusammengezählt, negative Mengen gelten als 0;
  * - Überlieferung ist kein Fehler: Warnung `quantity_exceeded` mit `ordered` (bestellt) und `reported`
  *   (versendet insgesamt einschließlich dieser Meldung), die Sendung entsteht trotzdem.
@@ -41,7 +44,10 @@ final class ShipmentPlanner
         foreach ($quantities as $id => $quantity) {
             $orderedQuantity = max(0, $ordered[$id] ?? 0);
             $shippedQuantity = max(0, $shipped[$id] ?? 0);
-            $quantity ??= max(0, $orderedQuantity - $shippedQuantity);
+            $quantity ??= self::openOrOrdered($orderedQuantity, $shippedQuantity);
+            if ($quantity <= 0) {
+                continue;
+            }
 
             if ($shippedQuantity + $quantity > $orderedQuantity) {
                 $warnings[] = [
@@ -97,7 +103,7 @@ final class ShipmentPlanner
             $shippedQuantity = max(0, $shipped[$id] ?? 0);
             $orderedQuantity = max(0, $ordered[$id] ?? 0);
             $extra = $quantity === null
-                ? ($inShipment > 0 ? 0 : max(0, $orderedQuantity - $shippedQuantity))
+                ? ($inShipment > 0 ? 0 : self::openOrOrdered($orderedQuantity, $shippedQuantity))
                 : max(0, $quantity - $inShipment);
             if ($extra === 0) {
                 continue;
@@ -120,6 +126,16 @@ final class ShipmentPlanner
         }
 
         return ['lineItems' => $lineItems, 'added' => $added, 'warnings' => $warnings];
+    }
+
+    /**
+     * Menge ohne Angabe: die offene Menge; ist nichts mehr offen, die bestellte (Überlieferung, Warnung beim Aufrufer).
+     */
+    private static function openOrOrdered(int $ordered, int $shipped): int
+    {
+        $open = max(0, $ordered - $shipped);
+
+        return $open > 0 ? $open : $ordered;
     }
 
     /**

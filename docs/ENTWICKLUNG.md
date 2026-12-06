@@ -28,6 +28,17 @@ im Hauptordner, den die Hauptsitzung vergibt (`git checkout --detach <commit>`, 
 | Kern | `.claude/worktrees/kern` | `kern/<thema>` | Vectura Kern: Datenmodell, Rechenbausteine, Warenkorb, Sendungen |
 | Arbeitsplatz | `.claude/worktrees/arbeitsplatz` | `arbeitsplatz/<thema>` | Vectura Arbeitsplatz: Administration |
 | Frontend | `.claude/worktrees/frontend` | `frontend/<thema>` | Vectura Frontend: Versand-Schätzung, Warenkorb, Konto (ab Schritt 2F) |
+
+## Einspielen im Live-Shop (Handgriffe)
+Was beim Aktualisieren im Live-Shop von Hand zu tun ist (Plugin-Code ändert keine fremden Flows):
+
+| ab Version | Handgriff | Grund |
+|---|---|---|
+| 0.6.0 | Flow „Vectura: Versandmail „Ihre Sendung ist unterwegs““ nach Rücksprache einschalten (Admin › Einstellungen › Flow Builder) | wird inaktiv ausgeliefert (sendungen.md 5.4) |
+| 0.12.0 | Flow „Vectura: Mail „Abholbereit““ nach Rücksprache einschalten | wird inaktiv ausgeliefert |
+| 0.13.0 | Shopware-Flows **„Shipment enters status shipped“** und **„Shipment enters status partially shipped“** ausschalten (Entscheidung des Benutzers 06.12.2026) | Vectura setzt ab 0.13 den Lieferstatus; sonst bekäme der Kunde neben Vecturas Versandmail auch Shopwares Mail (UMSETZUNG Abschnitt 4, Lieferstatus) |
+
+Flows im Admin oder per Admin-API (`PATCH /api/flow/{id}` mit `active`) schalten, nicht per SQL (UMSETZUNG Abschnitt 4).
 ## Beispielfälle (geplant)
 
 `docs/contract/fixtures/cart/*.request.json` + `*.expected.json`: Positionen (Material, Format, Menge, Quelle,

@@ -8,7 +8,8 @@ namespace Lohndruckerei\Vectura\Service\Mail;
  * Inhalt der Versandmail „Ihre Sendung ist unterwegs“ (Mail-Template-Typ `ld_vectura_shipment_shipped`). Variablen aus
  * dem Flow-Ereignis `ld_vectura.shipment.shipped`: `order`, `trackingCodes`, `trackingUrls`, `carrierKey`, `shipment`
  * (Vertrags-Inhalt) und `positions` (Positionen dieser Sendung mit Name und Menge, Vertrag sendungen.md 5.2). Ohne
- * Sendungsnummer (Spedition) entfällt die Liste der Nummern.
+ * Sendungsnummer (Spedition) entfällt die Liste der Nummern; der Satz zum Link beim Versanddienstleister steht nur, wenn
+ * es mindestens einen Tracking-Link gibt (Carrier unbekannt → kein Link, kein Satz).
  *
  * Bei jeder Textänderung die Prüfsumme der bisherigen Fassung in `PREVIOUS_VERSIONS` aufnehmen und eine Migration
  * anlegen, die nur unveränderte Vorlagen aktualisiert (wie Migration1796601600ShipmentMailPositions).
@@ -19,9 +20,9 @@ final class ShipmentMailContent
      * SHA-1 über `subject + "\0" + content_html + "\0" + content_plain` der ausgelieferten Fassungen je Sprache.
      */
     public const PREVIOUS_VERSIONS = [
-        // v0.6.0 (kern/abholung), ohne Positionen
-        'de-DE' => ['658368e82f293a7bd7e3d98b9ca74aed2f20f252'],
-        'en-GB' => ['a99ea99321784e36709c18fb654b0a6fea9a842e'],
+        // v0.6.0 (kern/abholung), ohne Positionen; v0.7 (kern/versandmail-sendung), Link-Satz auch ohne Link
+        'de-DE' => ['658368e82f293a7bd7e3d98b9ca74aed2f20f252', '036610ec6884bbd2c356eef72dc7a1ecd304fda4'],
+        'en-GB' => ['a99ea99321784e36709c18fb654b0a6fea9a842e', 'b2dae86e949203945f46686600ac50af2c98e842'],
     ];
 
     /**
@@ -59,7 +60,7 @@ final class ShipmentMailContent
                 <li>{% if trackingUrls[loop.index0] is defined %}<a href="{{ trackingUrls[loop.index0] }}">{{ code }}</a>{% else %}{{ code }}{% endif %}</li>
             {% endfor %}
         </ul>
-        <p>Den aktuellen Stand sehen Sie über den Link beim Versanddienstleister.</p>
+        {% if trackingUrls is not empty %}<p>Den aktuellen Stand sehen Sie über den Link beim Versanddienstleister.</p>{% endif %}
     {% else %}
         <p>Die Sendung geht per Spedition bzw. ohne Sendungsnummer; wir melden uns bei Fragen zur Zustellung.</p>
     {% endif %}
@@ -116,7 +117,7 @@ TWIG,
                 <li>{% if trackingUrls[loop.index0] is defined %}<a href="{{ trackingUrls[loop.index0] }}">{{ code }}</a>{% else %}{{ code }}{% endif %}</li>
             {% endfor %}
         </ul>
-        <p>You can follow the current status via the carrier's link.</p>
+        {% if trackingUrls is not empty %}<p>You can follow the current status via the carrier's link.</p>{% endif %}
     {% else %}
         <p>The shipment travels by freight forwarder or without a tracking number; we will contact you about delivery if needed.</p>
     {% endif %}
