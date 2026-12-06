@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Vectura\Tests\Backend\Unit;
 
 use Lohndruckerei\Vectura\Migration\Migration1796601600ShipmentMailPositions;
+use Lohndruckerei\Vectura\Service\Mail\PickupReadyMailContent;
 use Lohndruckerei\Vectura\Service\Mail\ShipmentMailContent;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
@@ -79,20 +80,30 @@ final class ShipmentMailContentTest extends TestCase
         }
     }
 
+    public function testSubjectsFitColumn(): void
+    {
+        // mail_template_translation.subject ist VARCHAR(255) (Shop-Test kern/reklamation: Migration brach ab)
+        foreach ([ShipmentMailContent::german(), ShipmentMailContent::english(), PickupReadyMailContent::german(), PickupReadyMailContent::english()] as $content) {
+            self::assertTrue(mb_strlen($content['subject']) <= 255, $content['subject'] . ' (' . mb_strlen($content['subject']) . ')');
+        }
+    }
+
     public function testReplacementDeliveryForComplaint(): void
     {
         // Ersatzsendung (sendungen.md 7.5): Betreff und erste Zeile mit Reklamation
-        $values = ['shipment' => ['complaintId' => 'c-1', 'complaintNumber' => 'REKLA_10001 - 1']] + self::values();
+        $values = ['shipment' => ['complaintId' => 'c-1', 'complaintNumber' => 'REKLA_10001 - 1'], 'complaintId' => 'c-1', 'complaintNumber' => 'REKLA_10001 - 1'] + self::values();
         $de = ShipmentMailContent::german();
-        self::assertSame('Ersatzlieferung zu Reklamation REKLA_10001 - 1 – Bestellung 10001', self::render($de['subject'], $values));
+        self::assertSame('Ersatzlieferung zu Reklamation REKLA_10001 - 1, Bestellung 10001', self::render($de['subject'], $values));
         self::assertTrue(str_contains(self::render($de['content_plain'], $values), 'Ersatzlieferung zu Reklamation REKLA_10001 - 1 (Bestellung 10001): Der Ersatz ist unterwegs.'));
         self::assertTrue(str_contains(self::render($de['content_html'], $values), '<p>Ersatzlieferung zu Reklamation REKLA_10001 - 1 (Bestellung 10001)'));
         $en = ShipmentMailContent::english();
-        self::assertSame('Replacement delivery for complaint REKLA_10001 - 1 – order 10001', self::render($en['subject'], $values));
+        self::assertSame('Replacement delivery for complaint REKLA_10001 - 1, order 10001', self::render($en['subject'], $values));
 
         // ohne Nummer
         $values['shipment']['complaintNumber'] = null;
-        self::assertSame('Ersatzlieferung zu Ihrer Reklamation – Bestellung 10001', self::render($de['subject'], $values));
+        $values['complaintNumber'] = null;
+        self::assertSame('Ersatzlieferung zur Bestellung 10001', self::render($de['subject'], $values));
+        self::assertSame('Replacement delivery for order 10001', self::render($en['subject'], $values));
 
         // normale Sendung wie bisher
         $normal = ['shipment' => ['complaintId' => null]] + self::values();

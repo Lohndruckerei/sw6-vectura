@@ -45,7 +45,7 @@ final class ShipmentMailContent
     public static function german(): array
     {
         return [
-            'subject' => '{% if shipment.complaintId|default(null) %}Ersatzlieferung zu {% if shipment.complaintNumber|default(null) %}Reklamation {{ shipment.complaintNumber }}{% else %}Ihrer Reklamation{% endif %} – Bestellung {{ order.orderNumber }}{% else %}Ihre Sendung zur Bestellung {{ order.orderNumber }} ist unterwegs{% endif %}',
+            'subject' => '{% if complaintId|default %}Ersatzlieferung zu{{ complaintNumber|default ? \' Reklamation \' ~ complaintNumber ~ \',\' : \'r\' }} Bestellung {{ order.orderNumber }}{% else %}Ihre Sendung zur Bestellung {{ order.orderNumber }} ist unterwegs{% endif %}',
             'description' => 'Versandmitteilung mit Sendungsnummern und Tracking-Links (Vectura)',
             'content_html' => <<<'TWIG'
 <div style="font-family:Arial, Helvetica, sans-serif; font-size:12px;">
@@ -102,7 +102,7 @@ TWIG,
     public static function english(): array
     {
         return [
-            'subject' => '{% if shipment.complaintId|default(null) %}Replacement delivery for {% if shipment.complaintNumber|default(null) %}complaint {{ shipment.complaintNumber }}{% else %}your complaint{% endif %} – order {{ order.orderNumber }}{% else %}Your shipment for order {{ order.orderNumber }} is on its way{% endif %}',
+            'subject' => '{% if complaintId|default %}Replacement delivery for {{ complaintNumber|default ? \'complaint \' ~ complaintNumber ~ \', \' }}order {{ order.orderNumber }}{% else %}Your shipment for order {{ order.orderNumber }} is on its way{% endif %}',
             'description' => 'Shipping notification with tracking numbers and links (Vectura)',
             'content_html' => <<<'TWIG'
 <div style="font-family:Arial, Helvetica, sans-serif; font-size:12px;">
