@@ -159,6 +159,8 @@
             <argument type="service" id="Shopware\Core\Checkout\Cart\Order\OrderConverter"/>
             <argument type="service" id="Shopware\Core\Checkout\Cart\Processor"/>
             <argument type="service" id="logger"/>
+            <argument type="service" id="version.repository"/>
+            <argument type="service" id="version_commit.repository"/>
         </service>
         <service id="Lohndruckerei\Vectura\Controller\ShippingMethodController" public="true">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Pickup\ShippingMethodChanger"/>

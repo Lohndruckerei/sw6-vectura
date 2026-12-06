@@ -23,6 +23,7 @@ use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
+use Shopware\Core\Framework\DataAbstractionLayer\VersionManager;
 use Shopware\Core\Framework\Struct\ArrayStruct;
 use Shopware\Core\Framework\Uuid\Uuid;
 
@@ -35,6 +36,8 @@ use Shopware\Core\Framework\Uuid\Uuid;
  * (isManual), bleibt es beim normalen Neuberechnen (gespeicherte Kosten bleiben), Warnung `manual_shipping_costs`.
  *
  * Abholfeld, Ereignis `ld_vectura.pickup.changed` und Vermerk setzt danach der PickupChangeSubscriber beim Merge.
+ * Trockenlauf (`dryRun`): gleicher Ablauf bis zum Neuberechnen, Antwort aus der Entwurfsversion, dann verwerfen statt
+ * mergen; der Subscriber reagiert nur auf die Live-Version, also kein Ereignis, kein Feld, kein Vermerk.
  */
 class ShippingMethodChanger
 {
@@ -51,6 +54,9 @@ class ShippingMethodChanger
 
     private const SHIPPING_METHOD_BLOCKED = 'shipping-method-blocked';
 
+    /** erlaubte Felder im Body */
+    public const FIELDS = ['shippingMethodId', 'orderDeliveryId', 'dryRun'];
+
     /**
      * @param EntityRepository<OrderCollection> $orderRepository
      * @param EntityRepository<OrderDeliveryCollection> $orderDeliveryRepository
@@ -66,6 +72,8 @@ class ShippingMethodChanger
         private readonly OrderConverter $orderConverter,
         private readonly Processor $processor,
         private readonly LoggerInterface $logger,
+        private readonly ?EntityRepository $versionRepository = null,
+        private readonly ?EntityRepository $versionCommitRepository = null,
     ) {
     }
 
@@ -76,7 +84,7 @@ class ShippingMethodChanger
      */
     public function change(string $orderId, array $body, Context $context): array
     {
-        [$shippingMethodId, $deliveryId] = self::input($body);
+        [$shippingMethodId, $deliveryId, $dryRun] = self::input($body);
         $orderId = strtolower($orderId);
         if (!Uuid::isValid($orderId)) {
             throw ShipmentException::orderNotFound($orderId);
@@ -107,17 +115,30 @@ class ShippingMethodChanger
         $before = self::amounts($order);
 
         $cartErrors = [];
-        $context->scope(Context::SYSTEM_SCOPE, function (Context $system) use ($orderId, $delivery, $shippingMethodId, $manual, &$cartErrors): void {
+        $after = null;
+        $context->scope(Context::SYSTEM_SCOPE, function (Context $system) use ($orderId, $delivery, $shippingMethodId, $manual, $dryRun, &$cartErrors, &$after): void {
             $versionId = $this->orderRepository->createVersion($orderId, $system);
             $versionContext = $system->createWithVersionId($versionId);
-            $this->orderDeliveryRepository->update([['id' => $delivery->getId(), 'shippingMethodId' => $shippingMethodId]], $versionContext);
-            $errors = $this->recalculationService->recalculate($orderId, $manual ? $versionContext : self::withTariffRecalculation($versionContext));
-            $cartErrors = iterator_to_array($errors);
-            $this->orderRepository->merge($versionId, $system);
+            try {
+                $this->orderDeliveryRepository->update([['id' => $delivery->getId(), 'shippingMethodId' => $shippingMethodId]], $versionContext);
+                $errors = $this->recalculationService->recalculate($orderId, $manual ? $versionContext : self::withTariffRecalculation($versionContext));
+                $cartErrors = iterator_to_array($errors);
+                if ($dryRun) {
+                    // Trockenlauf: Ergebnis aus der Entwurfsversion, kein Merge (also kein Ereignis, kein Abholfeld)
+                    $after = $this->loadOrder($orderId, $versionContext);
+
+                    return;
+                }
+                $this->orderRepository->merge($versionId, $system);
+            } finally {
+                if ($dryRun) {
+                    $this->discardVersion($orderId, $versionId, $system);
+                }
+            }
         });
         $warnings = [...$warnings, ...self::cartWarnings($cartErrors, $shippingMethodId)];
 
-        $after = $this->loadOrder($orderId, $context);
+        $after ??= $this->loadOrder($orderId, $context);
 
         return [
             'orderId' => $orderId,
@@ -128,16 +149,51 @@ class ShippingMethodChanger
             'shippingCosts' => ['before' => $before['shippingTotal'], 'after' => $after === null ? null : self::amounts($after)['shippingTotal']],
             'amountTotal' => ['before' => $before['amountTotal'], 'after' => $after === null ? null : self::amounts($after)['amountTotal']],
             'warnings' => $warnings,
+            'dryRun' => $dryRun,
         ];
+    }
+
+    /**
+     * Entwurfsversion verwerfen wie Shopwares `api.deleteVersion` (Admin „Änderungen verwerfen“): Bestellung in der
+     * Version ohne Änderungsprotokoll löschen, dann die Commits der Version, dann die Version selbst. Fehler werden
+     * protokolliert (die Live-Bestellung ist davon nicht berührt; liegen gebliebene Versionen räumt Shopware auf).
+     */
+    private function discardVersion(string $orderId, string $versionId, Context $context): void
+    {
+        try {
+            $versionContext = $context->createWithVersionId($versionId);
+            $versionContext->addState(VersionManager::DISABLE_AUDIT_LOG);
+            $this->orderRepository->delete([['id' => $orderId]], $versionContext);
+            if ($this->versionCommitRepository !== null) {
+                $ids = $this->versionCommitRepository->searchIds((new Criteria())->addFilter(new EqualsFilter('versionId', $versionId)), $context)->getIds();
+                if ($ids !== []) {
+                    $this->versionCommitRepository->delete(array_map(static fn (string $id): array => ['id' => $id], array_values($ids)), $context);
+                }
+            }
+            $this->versionRepository?->delete([['id' => $versionId]], $context);
+        } catch (\Throwable $e) {
+            $this->logger->warning('LdVectura: Entwurfsversion des Trockenlaufs nicht verworfen: ' . $e->getMessage(), ['exception' => $e]);
+        }
     }
 
     /**
      * @param array<string, mixed> $body
      *
-     * @return array{string, ?string} Versandart, Lieferung (null = Hauptlieferung)
+     * Erlaubt sind nur `shippingMethodId`, `orderDeliveryId` und `dryRun` (bool); alles andere ist ein Fehler, damit ein
+     * Tippfehler (z. B. `dryrun`) nicht still umstellt.
+     *
+     * @return array{string, ?string, bool} Versandart, Lieferung (null = Hauptlieferung), Trockenlauf
      */
     public static function input(array $body): array
     {
+        $unknown = array_diff(array_map('strval', array_keys($body)), self::FIELDS);
+        if ($unknown !== []) {
+            throw ShipmentException::invalidInput('Unbekannte Felder: ' . implode(', ', $unknown) . '.');
+        }
+        $dryRun = $body['dryRun'] ?? false;
+        if (!\is_bool($dryRun)) {
+            throw ShipmentException::invalidInput('dryRun muss true oder false sein.');
+        }
         $shippingMethodId = \is_string($body['shippingMethodId'] ?? null) ? strtolower($body['shippingMethodId']) : null;
         if ($shippingMethodId === null || !Uuid::isValid($shippingMethodId)) {
             throw ShipmentException::invalidInput('shippingMethodId fehlt oder ist keine ID.');
@@ -147,7 +203,7 @@ class ShippingMethodChanger
             throw ShipmentException::invalidInput('orderDeliveryId ist keine ID.');
         }
 
-        return [$shippingMethodId, $deliveryId === null ? null : strtolower($deliveryId)];
+        return [$shippingMethodId, $deliveryId === null ? null : strtolower($deliveryId), $dryRun];
     }
 
     /**

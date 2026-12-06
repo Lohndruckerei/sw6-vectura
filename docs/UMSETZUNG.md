@@ -383,6 +383,15 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
   - Fehler über `ShipmentException` (`invalid_input`, `order_not_found`, `delivery_not_found`,
     `shipping_method_not_found`, `unchanged`); sie fallen vor dem Anlegen der Entwurfsversion. Bricht später etwas ab,
     bleibt die Entwurfsversion liegen wie in Shopwares Bestellbearbeitung (kein `deleteVersion` in der DAL).
+  - **Trockenlauf** (`dryRun: true`, Vorschau „vorher → nachher“ im Dialog): derselbe Ablauf bis einschließlich
+    Neuberechnen in der Entwurfsversion, die Antwort liest die Bestellung aus dem Entwurf, danach wird der Entwurf
+    verworfen wie Shopwares `api.deleteVersion` („Änderungen verwerfen“): Bestellung in der Version mit
+    `VersionManager::DISABLE_AUDIT_LOG` löschen, `version_commit`-Einträge der Version löschen, Version löschen
+    (`ShippingMethodChanger::discardVersion`, auch nach einem Fehler, `finally`). Kein Merge → der
+    `PickupChangeSubscriber` sieht nur Schreibvorgänge im Entwurf und tut nichts (kein Ereignis, kein Abholfeld, kein
+    Vermerk); Flows und Mails hängen nicht an DAL-Schreibvorgängen im Entwurf. Gewählt statt Transaktion mit Rollback:
+    Ereignisse innerhalb einer Transaktion würden trotzdem ausgelöst, die Entwurfsversion ist Shopwares eigener Weg.
+    Unbekannte Felder im Body (z. B. `dryrun`) und ein `dryRun` ohne Bool → `invalid_input`; die Antwort trägt `dryRun`.
   - Flow Builder: Snippets `sw-flow.triggers.pickup` und `.ready` (de/en) in der Admin-Snippetdatei; Shopware liest
     Plugin-Snippets der Administration zur Laufzeit (`Administration\Snippet\SnippetFinder`), also ohne Admin-Build,
     nur `cache:clear`. `changed` („Geändert“) bringt Shopware selbst mit.
