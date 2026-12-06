@@ -171,8 +171,15 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     shipped“ (`state_enter.order_delivery.state.shipped` bzw. `.shipped_partially`, Aktion „E-Mail versenden“ an den
     Kunden) aus; im Testshop LD-DEV sind sie **aktiv** (geprüft 06.12.2026). Mit dem Lieferstatus bekäme der Kunde
     dann neben Vecturas „Ihre Sendung ist unterwegs“ auch Shopwares Versandmail, bei einem Storno einer
-    vollständigen Sendung mit verbleibender Teilsendung zusätzlich „teilweise versandt“. Entscheidung offen
-    (Hauptsitzung): diese beiden Shopware-Flows ausschalten oder Vecturas Mail weglassen.
+    vollständigen Sendung mit verbleibender Teilsendung zusätzlich „teilweise versandt“. **Entscheidung des Benutzers
+    (06.12.2026): Shopwares beiden Flows werden ausgeschaltet, Vecturas Mail bleibt.** Im Testshop LD-DEV per API
+    deaktiviert (Hauptsitzung). Im Live-Shop ist das ein Handgriff beim Einspielen von v0.13 (docs/ENTWICKLUNG.md,
+    „Einspielen im Live-Shop“); Vectura ändert fremde Flows nicht per Code.
+    Hinweis in der Administration (geprüft, nicht gebaut): Ein Hinweis „Shopware-Versandmail aktiv – Kunde bekommt zwei
+    Mails“ wäre klein im Kern (lesender Admin-API-Endpunkt, der `flow` nach `event_name`
+    `state_enter.order_delivery.state.shipped` / `.shipped_partially` mit `active = 1` und Aktion `action.mail.send`
+    sucht), braucht aber eine Anzeige im Bereich Arbeitsplatz (Komponente, Snippets de/en, Admin-Build) nach
+    `ld-admin-design`. Daher nur notiert; bei Bedarf als Paket Kern-Endpunkt + Arbeitsplatz-Hinweis (Übersichtsseite).
   - **Interne Produktion** (`kern/sendung-intern`, Vertrag sendungen.md Abschnitt 6, Opus „Versand fertig“, N6a):
     `source = internal` (Konstante `ShipmentService::SOURCE_INTERNAL`, an der Opus die Erweiterung erkennt) →
     `origin = internal` (`ShipmentService::originFor`), Vorgabe `notifyCustomer = true`, `actor` Pflicht (sonst
