@@ -522,8 +522,14 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
 - **Neutraler Versand** (KONZEPT 7.1):
   - Standardabsender als Plugin-Konfiguration `LdVectura.config.senderCompany`, `senderDepartment`, `senderName`, `senderStreet`,
     `senderAdditionalAddressLine1`, `senderZipcode`, `senderCity`, `senderCountryIso`, `senderPhoneNumber`,
-    `senderEmail` (je Verkaufskanal überschreibbar; `senderCountryIso` als Alpha-2, z. B. `DE`). Andere Plugins lesen
-    sie über `SystemConfigService`, ohne Vectura-Klassen. Feldnamen = `ld_shipping_sender` ohne Präfix `sender`.
+    `senderEmail` (je Verkaufskanal überschreibbar; `senderCountryIso` als Alpha-2, z. B. `DE`). Feldnamen =
+    `ld_shipping_sender` ohne Präfix `sender`. Seit `kern/sender-provider` lesen andere Plugins sie **nicht mehr** selbst
+    über `SystemConfigService`.
+  - Öffentlicher Dienst `SenderProvider` (`kern/sender-provider`, Benutzer vec-26-1 a, 07.12.2026, Vertrag
+    `docs/contract/sender.md`): `forOrder` = Schnappschuss (`SenderResolver::fromSnapshot`, `source` bleibt,
+    `snapshot: true`), sonst die aktuelle Regel des Kanals der Bestellung; `forSalesChannel` = Kanal-Konfiguration mit
+    Vererbung (`SenderResolver::resolve`, `snapshot: false`). Immer alle Felder (leer `null`), `null` ohne Absender bzw.
+    bei unbekannter Bestellung, wirft nie, schreibt nichts.
   - `SenderSnapshotSubscriber` auf `CheckoutOrderPlacedEvent` (niedrige Priorität, nach dem Portal): fehlt
     `order.customFields.ld_shipping_sender`, wird der Standardabsender mit `source: default` eingetragen, sonst
     `source: customer` ergänzt. Bestellungen aus der Administration genauso (Order-Written mit Prüfung, ob das Feld fehlt).

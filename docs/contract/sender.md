@@ -41,7 +41,7 @@ public function forSalesChannel(?string $salesChannelId): ?array
 ### `forSalesChannel`
 
 Aktuelle Regel ohne Bestellung, z. B. zur Anzeige „Standardabsender“ im Partnerportal: Standardabsender aus der
-Konfiguration des Verkaufskanals, sonst der globale (Shopware-Vererbung). `null` als Kanal = nur global.
+Konfiguration des Verkaufskanals, sonst der globale (Shopware-Vererbung). `null` als Kanal (oder keine gültige ID) = nur global.
 `source: default`, `snapshot: false`. Ein Kundenabsender kommt hier nie vor.
 
 ## 3. Rückgabe
