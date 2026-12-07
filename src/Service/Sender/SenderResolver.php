@@ -49,6 +49,26 @@ final class SenderResolver
     }
 
     /**
+     * Schnappschuss an der Bestellung lesen (Vertrag sender.md): bereinigt wie beim Bestellabschluss, `source` aus dem
+     * Schnappschuss (`customer` | `default` …), ohne Angabe `customer` (das Partnerportal schreibt keins). `null` ohne
+     * Firma und Ansprechpartner.
+     *
+     * @param array<string, mixed>|null $snapshot Wert aus order.customFields.ld_shipping_sender
+     *
+     * @return array<string, string>|null
+     */
+    public function fromSnapshot(?array $snapshot): ?array
+    {
+        if (!\is_array($snapshot) || !self::hasIdentity($snapshot)) {
+            return null;
+        }
+
+        $source = \is_string($snapshot['source'] ?? null) ? strtolower(trim($snapshot['source'])) : '';
+
+        return self::clean($snapshot) + ['source' => preg_match('/^[a-z_]{1,32}$/', $source) === 1 ? $source : 'customer'];
+    }
+
+    /**
      * @param array<string, mixed> $sender
      */
     private static function hasIdentity(array $sender): bool

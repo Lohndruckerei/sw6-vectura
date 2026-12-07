@@ -408,8 +408,9 @@ Bestellung, auch ohne Partnerportal.
 | `ld_customer_delivery_note` | Shopware-Media-ID (PDF, privater Ordner) | Portal | Vectura, LieferLotse, Opus |
 
 Damit steht der Absender jeder Bestellung als **Schnappschuss** fest; eine spätere Änderung des Standardabsenders ändert
-alte Bestellungen nicht. Den Standardabsender liest das Portal zur Anzeige aus der Plugin-Konfiguration
-(`LdVectura.config.sender*`, gleiche Feldnamen wie oben), damit es ohne Vectura-Code auskommt.
+alte Bestellungen nicht. Den Absender (Bestellung oder Standardabsender des Kanals) lesen andere Plugins über den
+öffentlichen Dienst `SenderProvider` (Vertrag `docs/contract/sender.md`, vec-26-1 a vom 07.12.2026), nicht mehr selbst
+aus `LdVectura.config.sender*`.
 
 Standardabsender seit 03.12.2026: **Versand Logistik, Steinacher Straße 101, DE-90427 Nürnberg**.
 Der neutrale Lieferschein in LieferLotse bleibt gesperrt (Benutzerentscheidung pp-7), bis die Vectura-Vorlage

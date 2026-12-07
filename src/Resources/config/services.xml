@@ -43,6 +43,12 @@
             <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\Sender\SenderResolver"/>
         </service>
+        <!-- Öffentlicher Dienst Absender für andere Plugins (docs/contract/sender.md, vec-26-1 a) -->
+        <service id="Lohndruckerei\Vectura\Service\Sender\SenderProvider" public="true">
+            <argument type="service" id="order.repository"/>
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Sender\SenderResolver"/>
+        </service>
 
         <!-- Rechenbausteine (reine PHP-Klassen) und Warenkorb (Fahrplan Schritt 2) -->
         <service id="Lohndruckerei\Vectura\Service\Zone\ZoneMatcher"/>

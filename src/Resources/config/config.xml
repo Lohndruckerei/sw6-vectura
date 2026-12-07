@@ -3,7 +3,7 @@
         xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/shopware/shopware/trunk/src/Core/System/SystemConfig/Schema/config.xsd">
 
     <!-- Neutraler Versand (KONZEPT 7.1): Standardabsender, je Verkaufskanal überschreibbar. Feldnamen = ld_shipping_sender
-         ohne Präfix „sender“. Andere Plugins (Partnerportal, LieferLotse) lesen die Werte über SystemConfigService. -->
+         ohne Präfix „sender“. Andere Plugins lesen die Werte nicht selbst, sondern über den Dienst SenderProvider (docs/contract/sender.md). -->
     <card>
         <title>Neutral shipping: default sender</title>
         <title lang="de-DE">Neutraler Versand: Standardabsender</title>
