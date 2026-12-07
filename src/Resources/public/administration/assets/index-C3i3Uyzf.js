@@ -1,4 +1,4 @@
-import{d as i,l,b as c,e as n,c as d}from"./ld-vectura-1gK0X0xh.js";import{d as s}from"./detail-page-D2STNz4O.js";const u={template:`
+import{d as i,l,b as c,e as n,c as d}from"./ld-vectura-D-IsLtz1.js";import{d as s}from"./detail-page-D2STNz4O.js";const u={template:`
 <lv-detail-page
     icon="regular-truck"
     :title="pageTitle"
