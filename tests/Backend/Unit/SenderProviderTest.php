@@ -37,6 +37,23 @@ final class SenderProviderTest extends TestCase
         self::assertTrue($sender['snapshot']);
     }
 
+    public function testPortalSnapshotWithoutEmptyFieldsGetsAllKeys(): void
+    {
+        // Das Partnerportal lässt leere Felder beim CartConvertedEvent weg
+        $provider = $this->provider($this->order([SenderResolver::CUSTOM_FIELD => ['company' => 'Werbetechnik Muster GmbH', 'city' => 'München', 'source' => 'customer']]));
+
+        $sender = $provider->forOrder(self::ORDER, Context::createDefaultContext());
+
+        self::assertSame(self::FIELDS, array_keys($sender ?? []), 'alle zehn Schlüssel plus source und snapshot');
+        self::assertSame('Werbetechnik Muster GmbH', $sender['company']);
+        self::assertSame('München', $sender['city']);
+        foreach (['department', 'name', 'street', 'additionalAddressLine1', 'zipcode', 'countryIso', 'phoneNumber', 'email'] as $field) {
+            self::assertNull($sender[$field], $field . ' fehlt im Schnappschuss → null');
+        }
+        self::assertSame('customer', $sender['source']);
+        self::assertTrue($sender['snapshot']);
+    }
+
     public function testCustomerSnapshotWithoutSource(): void
     {
         $provider = $this->provider($this->order([SenderResolver::CUSTOM_FIELD => ['name' => 'Erika Muster', 'id' => 'x']]));
