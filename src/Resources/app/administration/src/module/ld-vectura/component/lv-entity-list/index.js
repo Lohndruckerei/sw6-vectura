@@ -107,7 +107,7 @@ export default {
             </template>
         </sw-empty-state>
 
-        <sw-modal v-if="deleteItem" :title="$tc('global.default.warning')" variant="small" @modal-close="deleteItem = null">
+        <sw-modal v-if="deleteItem" :class="lvDesignClass" :title="$tc('global.default.warning')" variant="small" @modal-close="deleteItem = null">
             <p>{{ $tc(snippet + '.confirmDelete', { name: deleteItem.name }, 0) }}</p>
             <template #modal-footer>
                 <mt-button size="small" variant="secondary" @click="deleteItem = null">{{ $tc('global.default.cancel') }}</mt-button>
@@ -119,7 +119,7 @@ export default {
 
     inject: ['repositoryFactory', 'acl'],
 
-    mixins: [Mixin.getByName('listing'), Mixin.getByName('notification')],
+    mixins: [Mixin.getByName('listing'), Mixin.getByName('notification'), Mixin.getByName('lv-design')],
 
     props: {
         entity: { type: String, required: true },
