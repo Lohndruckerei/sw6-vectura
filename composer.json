@@ -2,7 +2,7 @@
     "name": "lohndruckerei/ld-vectura",
     "description": "Vectura – Versand-, Verpackungs- und Servicekosten, Zustelltermine und Sendungen (in Entwicklung)",
     "type": "shopware-platform-plugin",
-    "version": "0.17.0",
+    "version": "0.17.1",
     "license": "proprietary",
     "authors": [
         {

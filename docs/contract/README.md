@@ -1,6 +1,6 @@
 # Vertrag Backend ↔ Frontend (Vectura)
 
-Stand v0.17.0 (Tarife nach KONZEPT 9.2, Sendungen, Versandmail je Sendung, Abholung mit Abholdatum, Logistik-Vorschläge, Verpackungszuschlag in der E-Rechnung je Steuersatz, Sendungen mit Herkunft intern für Opus, Mail „Abholbereit“, Lieferstatus aus Sendungen, Nachtrag-Ereignis, Sendungen an der Bestellung in der Administration, Versandart umstellen mit Trockenlauf, Abholbereit mit Teilmengen, weiteres Paket ohne Stückzahl, Positionsnummer „Best.-Nr. - Pos.“, Reklamation „Transportschaden“ mit Schadensmeldung und Ersatzsendung, Absender als öffentlicher Dienst `SenderProvider`). Siehe [../UMSETZUNG.md](../UMSETZUNG.md) und [../ENTWICKLUNG.md](../ENTWICKLUNG.md).
+Stand v0.17.1 (Tarife nach KONZEPT 9.2, Sendungen, Versandmail je Sendung, Abholung mit Abholdatum, Logistik-Vorschläge, Verpackungszuschlag in der E-Rechnung je Steuersatz, Sendungen mit Herkunft intern für Opus, Mail „Abholbereit“, Lieferstatus aus Sendungen, Nachtrag-Ereignis, Sendungen an der Bestellung in der Administration, Versandart umstellen mit Trockenlauf, Abholbereit mit Teilmengen, weiteres Paket ohne Stückzahl, Positionsnummer „Best.-Nr. - Pos.“, Reklamation „Transportschaden“ mit Schadensmeldung und Ersatzsendung, Absender als öffentlicher Dienst `SenderProvider`, Admin-Design 1.7.0). Siehe [../UMSETZUNG.md](../UMSETZUNG.md) und [../ENTWICKLUNG.md](../ENTWICKLUNG.md).
 Einkaufspreise, EK-Regeln und Deckung kommen im Vertrag nie vor.
 
 | Datei | Inhalt | Stand |
