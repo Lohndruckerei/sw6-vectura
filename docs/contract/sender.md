@@ -1,6 +1,7 @@
 # Vertrag Absender: öffentlicher Dienst `SenderProvider` (Vectura ↔ Partnerportal, LieferLotse, Opus)
 
-**Entwurf 07.12.2026** (Benutzerentscheidung vec-26-1 a vom 07.12.2026), Abstimmung mit dem Partnerportal offen.
+**Entwurf 07.12.2026** (Benutzerentscheidung vec-26-1 a vom 07.12.2026); Antwort des Partnerportals vom 07.12.2026
+eingearbeitet (Abschnitt 4), Gegenlesen durch das Portal offen.
 Grundlage: KONZEPT 7.1 „Neutraler Versand“ (Schnappschuss `order.customFields.ld_shipping_sender`, Standardabsender in
 der Plugin-Konfiguration).
 
@@ -76,3 +77,13 @@ Sonst ein Array mit **immer denselben Schlüsseln** (leer = `null`):
 
 Die Feldnamen sind dieselben wie im Schnappschuss `ld_shipping_sender` (KONZEPT 7.1). Neue Schlüssel kommen nur dazu,
 bestehende ändern sich nicht.
+
+## 4. Nutzung durch das Partnerportal (Antwort vom 07.12.2026)
+
+- Das Portal hängt den Dienst mit `on-invalid="null"` ein. Ohne Vectura bekommt es `null` und zeigt keinen
+  Standardabsender. Service-ID und `public="true"` bleiben deshalb stabil.
+- Zuerst nutzt das Portal `forSalesChannel(salesChannelId)` für die Anzeige des Standardabsenders, später auch
+  `forOrder(orderId, Context)`.
+- Das Portal erwartet genau die zehn Felder aus Abschnitt 3, jedes als String oder `null`, `countryIso` in
+  Großbuchstaben, und `null` statt eines leeren Arrays, wenn kein Absender da ist. `source` und `snapshot` sind
+  Zusatzschlüssel; das Portal darf sie nutzen, braucht sie aber nicht.
