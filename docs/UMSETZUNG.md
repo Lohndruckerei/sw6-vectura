@@ -611,6 +611,11 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     aufklappen), „Daten anzeigen“ und „Als gemeldet markieren“ / „Meldung ändern“ (Dialog: Datum, Aktenzeichen
     1–100 Zeichen, `POST …/damage-report/{id}/reported`), danach „gemeldet am … · Aktenzeichen … · eingetragen von …“.
     Anfragen tragen `Accept-Language` der Administration (Sprache des Datenblocks).
+    Fälle derselben Reklamation (`complaintId`) stehen unter **einer** Kopfzeile (Status: überschritten, wenn ein
+    offener Fall überschritten ist; gemeldet, wenn alle gemeldet sind; Icon passend: Häkchen, Fehler, Warndreieck),
+    darunter je Sendung Frist, Formular, Daten und Meldung. Ohne Frist: `deadline.reason = carrier_unknown` →
+    „Versanddienstleister der Sendung unbekannt – Frist und Formular nicht verfügbar“ (ohne Grund in der Antwort: kein
+    Versanddienstleister am Fall und im Datenblock gilt als `carrier_unknown`), sonst „Keine Schadensfrist gepflegt“.
   - Sendungen: Chip „Ersatz · <complaintNumber>“ (c2, `regular-exchange-s`) bei `complaintId`, Status
     „Transportschaden“ bei `damageReports[]`. Ersatzsendungen zählen nicht zur offenen Menge im Dialog „Sendung von
     Hand anlegen“.

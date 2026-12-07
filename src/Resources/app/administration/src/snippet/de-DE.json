@@ -596,7 +596,10 @@
             "helpReference": "Vorgangsnummer, die der Versanddienstleister nach der Meldung vergibt, z. B. „DHL-123456“ aus der Bestätigungsmail.",
             "errorReferenceLength": "Höchstens {max} Zeichen.",
             "buttonReportConfirm": "Meldung speichern",
-            "successReported": "Schadensmeldung gespeichert."
+            "successReported": "Schadensmeldung gespeichert.",
+            "deadlineCarrierUnknown": "Versanddienstleister der Sendung unbekannt – Frist und Formular nicht verfügbar.",
+            "shipmentCount": "1 Sendung betroffen | {count} Sendungen betroffen",
+            "shipmentNoTracking": "Sendung ohne Sendungsnummer"
         }
     },
     "sw-privileges": {

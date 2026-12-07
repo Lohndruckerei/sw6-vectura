@@ -23,12 +23,12 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
     border-radius: 8px;
     background: var(--lv-warn-bg);
 
-    &.is--overdue {
+    &.is--err {
         border-left-color: var(--lv-err-dot);
         background: var(--lv-err-bg);
     }
 
-    &.is--reported {
+    &.is--ok {
         border-left-color: var(--lv-ok-dot);
         background: transparent;
     }
@@ -44,12 +44,38 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 .lv-order-damage-reports__icon {
     color: var(--lv-warn);
 
-    .is--overdue & {
+    .is--err > .lv-order-damage-reports__head & {
         color: var(--lv-err);
     }
 
-    .is--reported & {
+    .is--ok > .lv-order-damage-reports__head & {
         color: var(--lv-ok);
+    }
+}
+
+// Ein Schadensfall je Sendung; mehrere unter einer Reklamation mit Trennlinie
+.lv-order-damage-reports__case {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid $lv-border;
+
+    &.is--single {
+        margin-top: 4px;
+        padding-top: 0;
+        border-top: 0;
+    }
+}
+
+.lv-order-damage-reports__case-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: 13px;
+    color: $lv-text2;
+
+    &:empty {
+        display: none;
     }
 }
 

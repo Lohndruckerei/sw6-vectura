@@ -61,6 +61,26 @@ export default {
             return Shopware.Store.get('session').currentLocale ?? 'de-DE';
         },
 
+        /**
+         * Schadensfälle derselben Reklamation zusammen (bei leeren shipmentIds legt der Kern je Sendung einen Fall an):
+         * eine Kopfzeile, darunter die Sendungen. Reihenfolge wie die API (älteste zuerst).
+         */
+        groups() {
+            const groups = [];
+            const byKey = {};
+            this.reports.forEach((report) => {
+                const key = report.complaintId ?? report.id;
+                if (!byKey[key]) {
+                    byKey[key] = { key, complaintNumber: report.complaintNumber, receivedAt: report.receivedAt, reports: [] };
+                    groups.push(byKey[key]);
+                }
+                byKey[key].reports.push(report);
+                byKey[key].receivedAt = byKey[key].receivedAt ?? report.receivedAt;
+            });
+
+            return groups.map((group) => ({ ...group, status: this.groupStatus(group.reports) }));
+        },
+
         referenceTrimmed() {
             return String(this.reportForm.carrierReference ?? '').trim();
         },
@@ -119,7 +139,35 @@ export default {
             return dayLabel(value, this.locale);
         },
 
-        /** Frist als Status (DESIGN 7.2): gemeldet = ok, überschritten = err, sonst warn; ohne Frist kein Status. */
+        /** Status der Reklamation: überschritten, wenn ein offener Fall überschritten ist; gemeldet, wenn alle gemeldet. */
+        groupStatus(reports) {
+            const states = reports.map((report) => this.deadlineStatus(report).state);
+            const state = states.includes('err') ? 'err' : (states.every((item) => item === 'ok') ? 'ok' : 'warn');
+            const label = { ok: 'statusReported', err: 'statusOverdue', warn: 'statusOpen' }[state];
+
+            return { state, label: this.$tc(`ld-vectura.damage.${label}`) };
+        },
+
+        /** Icon der Kopfzeile passend zum Status (DESIGN 3, Status): Häkchen, Fehler, Warndreieck. */
+        stateIcon(state) {
+            return { ok: 'regular-checkmark-s', err: 'regular-times-circle', warn: 'regular-exclamation-triangle' }[state]
+                ?? 'regular-exclamation-triangle';
+        },
+
+        /**
+         * Warum es keine Frist gibt (Kern: `deadline.reason` carrier_unknown | not_configured). Ältere Antworten ohne
+         * Grund: kein Versanddienstleister am Fall und im Datenblock → carrier_unknown.
+         */
+        deadlineReason(report) {
+            const reason = report.deadline?.reason ?? null;
+            if (reason) {
+                return reason;
+            }
+
+            return !report.carrierKey && !report.data?.carrier ? 'carrier_unknown' : 'not_configured';
+        },
+
+        /** Frist als Status (DESIGN 7.2): gemeldet = ok, überschritten = err, sonst warn. */
         deadlineStatus(report) {
             const deadline = report.deadline ?? {};
             if (report.reportedAt) {
@@ -135,7 +183,9 @@ export default {
         deadlineText(report) {
             const deadline = report.deadline ?? {};
             if (!deadline.date) {
-                return this.$tc('ld-vectura.damage.deadlineUnknown');
+                return this.$tc(this.deadlineReason(report) === 'carrier_unknown'
+                    ? 'ld-vectura.damage.deadlineCarrierUnknown'
+                    : 'ld-vectura.damage.deadlineUnknown');
             }
             if (deadline.immediately) {
                 return this.$tc('ld-vectura.damage.deadlineImmediately', { date: this.day(deadline.date) }, 0);

@@ -596,7 +596,10 @@
             "helpReference": "Case number the carrier assigns after the report, e.g. \"DHL-123456\" from the confirmation mail.",
             "errorReferenceLength": "At most {max} characters.",
             "buttonReportConfirm": "Save report",
-            "successReported": "Damage report saved."
+            "successReported": "Damage report saved.",
+            "deadlineCarrierUnknown": "Carrier of the shipment unknown – deadline and form not available.",
+            "shipmentCount": "1 shipment affected | {count} shipments affected",
+            "shipmentNoTracking": "Shipment without tracking number"
         }
     },
     "sw-privileges": {
