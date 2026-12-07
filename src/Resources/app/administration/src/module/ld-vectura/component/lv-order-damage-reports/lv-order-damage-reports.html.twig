@@ -1,0 +1,233 @@
+{% block lv_order_damage_reports %}
+<div
+    v-if="canRead && (groups.length > 0 || loadError)"
+    class="lv-order-damage-reports"
+    :class="lvDesignClass"
+>
+    <mt-banner
+        v-if="loadError"
+        variant="critical"
+    >
+        {{ loadError }}
+    </mt-banner>
+
+    <!-- Je Reklamation eine Kopfzeile, darunter die betroffenen Sendungen (Schadensfälle) -->
+    <section
+        v-for="group in groups"
+        :key="group.key"
+        class="lv-order-damage-reports__item"
+        :class="`is--${group.status.state}`"
+    >
+        <div class="lv-order-damage-reports__head">
+            <mt-icon
+                :name="stateIcon(group.status.state)"
+                size="16px"
+                class="lv-order-damage-reports__icon"
+            />
+            <strong class="lv-order-damage-reports__title">
+                {{ $tc('ld-vectura.damage.title', { number: group.complaintNumber || '–' }, 0) }}
+            </strong>
+            <lv-status v-bind="group.status" />
+            <span
+                v-if="group.reports.length > 1"
+                class="lv-order-damage-reports__meta"
+            >
+                {{ $tc('ld-vectura.damage.shipmentCount', { count: group.reports.length }, group.reports.length) }}
+            </span>
+            <span
+                v-if="group.receivedAt"
+                class="lv-order-damage-reports__meta"
+            >
+                {{ $tc('ld-vectura.damage.receivedAt', { date: day(group.receivedAt) }, 0) }}
+            </span>
+        </div>
+
+        <div
+            v-for="report in group.reports"
+            :key="report.id"
+            class="lv-order-damage-reports__case"
+            :class="{ 'is--single': group.reports.length === 1 }"
+        >
+            <div
+                v-if="group.reports.length > 1"
+                class="lv-order-damage-reports__case-head"
+            >
+                <mt-icon
+                    name="regular-truck"
+                    size="12px"
+                />
+                <span v-if="trackingCodes(report).length > 0">
+                    {{ $tc('ld-vectura.damage.shipment', { codes: trackingCodes(report).join(', ') }, 0) }}
+                </span>
+                <span v-else-if="!report.shipmentId">{{ $tc('ld-vectura.damage.noShipment') }}</span>
+                <span v-else>{{ $tc('ld-vectura.damage.shipmentNoTracking') }}</span>
+                <lv-status v-bind="deadlineStatus(report)" />
+            </div>
+            <div
+                v-else
+                class="lv-order-damage-reports__case-head"
+            >
+                <span v-if="trackingCodes(report).length > 0">
+                    {{ $tc('ld-vectura.damage.shipment', { codes: trackingCodes(report).join(', ') }, 0) }}
+                </span>
+                <span v-else-if="!report.shipmentId">{{ $tc('ld-vectura.damage.noShipment') }}</span>
+            </div>
+
+            <p
+                v-if="report.reportedAt"
+                class="lv-order-damage-reports__line is--ok"
+            >
+                <mt-icon
+                    name="regular-checkmark-s"
+                    size="12px"
+                />
+                {{ reportedText(report) }}
+            </p>
+            <p
+                v-else
+                class="lv-order-damage-reports__line"
+                :class="{ 'is--err': report.deadline && report.deadline.overdue }"
+            >
+                {{ deadlineText(report) }}
+                <template v-if="report.deadline && report.deadline.overdue">
+                    – {{ $tc('ld-vectura.damage.overdueHint') }}
+                </template>
+            </p>
+
+            <div class="lv-order-damage-reports__actions">
+                <a
+                    v-if="report.claimUrl"
+                    class="lv-order-damage-reports__link"
+                    :href="report.claimUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <mt-icon
+                        name="regular-external-link"
+                        size="12px"
+                    />
+                    {{ $tc('ld-vectura.damage.openForm') }}
+                </a>
+                <span
+                    v-else-if="deadlineReason(report) !== 'carrier_unknown'"
+                    class="lv-order-damage-reports__muted"
+                    :title="$tc('ld-vectura.damage.helpNoForm')"
+                >
+                    {{ $tc('ld-vectura.damage.noForm') }}
+                </span>
+
+                <template v-if="report.data">
+                    <mt-button
+                        size="small"
+                        variant="secondary"
+                        @click="copy(report)"
+                    >
+                        <mt-icon
+                            name="regular-copy"
+                            size="16px"
+                        />
+                        {{ $tc('ld-vectura.damage.buttonCopy') }}
+                    </mt-button>
+                    <mt-button
+                        size="small"
+                        variant="secondary"
+                        :aria-expanded="!!expanded[report.id]"
+                        @click="toggle(report)"
+                    >
+                        <mt-icon
+                            :name="expanded[report.id] ? 'regular-chevron-up-s' : 'regular-chevron-down-s'"
+                            size="16px"
+                        />
+                        {{ $tc(expanded[report.id] ? 'ld-vectura.damage.buttonHideData' : 'ld-vectura.damage.buttonShowData') }}
+                    </mt-button>
+                </template>
+
+                <mt-button
+                    v-if="canReport"
+                    size="small"
+                    :variant="report.reportedAt ? 'secondary' : 'primary'"
+                    @click="openReport(report)"
+                >
+                    {{ $tc(report.reportedAt ? 'ld-vectura.damage.buttonEditReport' : 'ld-vectura.damage.buttonReport') }}
+                </mt-button>
+            </div>
+
+            <div
+                v-if="report.data && expanded[report.id]"
+                class="lv-order-damage-reports__data"
+            >
+                <span class="lv-order-damage-reports__label">
+                    {{ $tc('ld-vectura.damage.labelData') }}
+                    <sw-help-text :text="$tc('ld-vectura.damage.helpData')" />
+                </span>
+                <pre class="lv-order-damage-reports__text">{{ report.data.text }}</pre>
+                <p
+                    v-if="report.data.goodsValueComplete === false"
+                    class="lv-order-damage-reports__muted"
+                >
+                    {{ $tc('ld-vectura.damage.valueIncomplete') }}
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Als gemeldet markieren -->
+    <sw-modal
+        v-if="reportItem"
+        class="lv-order-damage-reports__modal"
+        :class="lvDesignClass"
+        :title="$tc('ld-vectura.damage.reportTitle', { number: reportItem.complaintNumber || '–' }, 0)"
+        variant="small"
+        @modal-close="closeReport"
+    >
+        <p class="lv-order-damage-reports__intro">
+            {{ $tc('ld-vectura.damage.reportIntro') }}
+        </p>
+
+        <mt-banner
+            v-if="reportError"
+            variant="critical"
+        >
+            {{ reportError }}
+        </mt-banner>
+
+        <mt-datepicker
+            v-model="reportForm.reportedAt"
+            name="reportedAt"
+            date-type="date"
+            :label="$tc('ld-vectura.damage.labelReportedAt')"
+            :help-text="$tc('ld-vectura.damage.helpReportedAt')"
+        />
+
+        <mt-text-field
+            v-model="reportForm.carrierReference"
+            name="carrierReference"
+            required
+            :maxlength="100"
+            :label="$tc('ld-vectura.damage.labelReference')"
+            :placeholder="$tc('ld-vectura.damage.placeholderReference')"
+            :help-text="$tc('ld-vectura.damage.helpReference')"
+            :error="referenceError"
+        />
+
+        <template #modal-footer>
+            <mt-button
+                size="small"
+                variant="secondary"
+                @click="closeReport"
+            >
+                {{ $tc('global.default.cancel') }}
+            </mt-button>
+            <mt-button
+                size="small"
+                variant="primary"
+                :is-loading="isReporting"
+                :disabled="!canSubmitReport || undefined"
+                @click="submitReport"
+            >
+                {{ $tc('ld-vectura.damage.buttonReportConfirm') }}
+            </mt-button>
+        </template>
+    </sw-modal>
+</div>
+{% endblock %}

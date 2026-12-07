@@ -10,7 +10,8 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Meldet die Sendungs-Schlüssel, `ld_vectura.pickup.ready` (Mail „Abholbereit“) und `ld_vectura.pickup.changed`
- * (Wechsel der Versandart im Admin) als Auslöser im Flow Builder an.
+ * (Wechsel der Versandart im Admin) und `ld_vectura.damage.reported` (Schaden gemeldet, sendungen.md 7.4) als Auslöser
+ * im Flow Builder an.
  */
 final class ShipmentFlowEventCollector implements EventSubscriberInterface
 {
@@ -31,7 +32,7 @@ final class ShipmentFlowEventCollector implements EventSubscriberInterface
                 $event->getCollection()->set($key, $definition);
             }
         }
-        foreach ([PickupReadyFlowEvent::NAME => PickupReadyFlowEvent::class, PickupChangedFlowEvent::NAME => PickupChangedFlowEvent::class] as $name => $class) {
+        foreach ([PickupReadyFlowEvent::NAME => PickupReadyFlowEvent::class, PickupChangedFlowEvent::NAME => PickupChangedFlowEvent::class, DamageReportedFlowEvent::NAME => DamageReportedFlowEvent::class] as $name => $class) {
             $definition = $this->collector->define($class, $name);
             if ($definition !== null) {
                 $event->getCollection()->set($name, $definition);

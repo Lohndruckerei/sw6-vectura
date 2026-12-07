@@ -33,6 +33,8 @@ final class ShipmentPayloadTest extends TestCase
             'schema', 'eventId', 'key', 'orderId', 'orderNumber', 'orderDeliveryId', 'shipmentId', 'groupKey', 'sourceKey',
             'lineItems', 'carrierKey', 'trackingCodes', 'trackingUrls', 'occurredAt', 'origin', 'externalId',
             'actorType', 'actorUserId', 'actorName', 'reasonCode', 'reason', 'customerActionRequired', 'notifyCustomer', 'supplement',
+            // Reklamation (sendungen.md 7.5)
+            'complaintId', 'complaintNumber',
         ], array_keys($payload));
         // ohne Angabe gilt benachrichtigt (Lieferant, Paketschein), bei cancelled null
         self::assertTrue($payload['notifyCustomer']);

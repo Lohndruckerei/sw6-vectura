@@ -31,7 +31,31 @@ class CarrierEntity extends Entity
 
     protected ?string $notes = null;
 
+    protected ?int $damageClaimDays = null;
+
+    protected ?string $damageClaimUrl = null;
+
     protected ?SourceCollection $sources = null;
+
+    public function getDamageClaimDays(): ?int
+    {
+        return $this->damageClaimDays;
+    }
+
+    public function setDamageClaimDays(?int $damageClaimDays): void
+    {
+        $this->damageClaimDays = $damageClaimDays;
+    }
+
+    public function getDamageClaimUrl(): ?string
+    {
+        return $this->damageClaimUrl;
+    }
+
+    public function setDamageClaimUrl(?string $damageClaimUrl): void
+    {
+        $this->damageClaimUrl = $damageClaimUrl;
+    }
 
     public function getCode(): string
     {

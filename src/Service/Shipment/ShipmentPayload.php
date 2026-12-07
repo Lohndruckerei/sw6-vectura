@@ -15,7 +15,7 @@ use Lohndruckerei\Vectura\Event\ShipmentStatusEvent;
  *     sourceKey: ?string, lineItems: list<array{orderLineItemId: string, quantity: int|null, quantityUnknown?: true}>, carrierKey: ?string,
  *     trackingCodes: list<string>, trackingUrls: list<string>, origin: string, externalId: ?string,
  *     actor: ?array<string, mixed>, reasonCode?: ?string, reason?: ?string, customerActionRequired?: ?bool,
- *     notifyCustomer?: ?bool, supplement?: bool
+ *     notifyCustomer?: ?bool, supplement?: bool, complaintId?: ?string, complaintNumber?: ?string
  * }
  */
 final class ShipmentPayload
@@ -57,6 +57,9 @@ final class ShipmentPayload
             'notifyCustomer' => $cancelled ? null : (bool) ($row['notifyCustomer'] ?? true),
             // Ergänzung 06.12.2026 (Vertrag 5.3): true = nur angehängte Positionen einer vorhandenen Sendung, keine Mail
             'supplement' => !$cancelled && (bool) ($row['supplement'] ?? false),
+            // Reklamation (sendungen.md 7.5): Ersatzsendung zu dieser Reklamation, sonst null
+            'complaintId' => $row['complaintId'] ?? null,
+            'complaintNumber' => $row['complaintNumber'] ?? null,
         ];
     }
 

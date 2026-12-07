@@ -43,6 +43,9 @@ class PickupReadyFlowEvent extends ShipmentFlowEvent
             'groupKey' => $payload['groupKey'] ?? null,
             'groupLabel' => $payload['groupLabel'] ?? null,
             'source' => $payload['source'] ?? null,
+            // Ersatzgruppe zu einer Reklamation (Opus 0.14, sendungen.md 7.5), sonst null
+            'complaintId' => $payload['complaintId'] ?? null,
+            'complaintNumber' => $payload['complaintNumber'] ?? null,
         ];
     }
 

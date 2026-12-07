@@ -52,6 +52,12 @@
         </ul>
     </mt-banner>
 
+    <!-- Schadensfälle „Transportschaden“ (sendungen.md 7) -->
+    <lv-order-damage-reports
+        :order-id="orderId"
+        :reload-key="loadCount"
+    />
+
     <!-- Ergebnis der letzten Eingabe von Hand: Warnungen der API (Sendung trotzdem angelegt) -->
     <mt-banner
         v-if="result && (resultMessages.length > 0 || !result.created)"
@@ -107,6 +113,18 @@
                     :label="statusLabel(shipment)"
                 />
                 <lv-chip v-bind="originChip(shipment)" />
+                <lv-chip
+                    v-if="shipment.complaintId"
+                    color="c2"
+                    icon="regular-exchange-s"
+                    :label="replacementLabel(shipment)"
+                    :title="$tc('ld-vectura.shipments.helpReplacement')"
+                />
+                <lv-status
+                    v-if="damageCount(shipment) > 0"
+                    state="warn"
+                    :label="$tc('ld-vectura.shipments.statusDamage')"
+                />
                 <lv-chip
                     v-if="shipment.carrierKey"
                     :color="carrierColor(shipment.carrierKey)"

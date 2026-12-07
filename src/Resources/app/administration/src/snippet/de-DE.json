@@ -310,7 +310,19 @@
             "placeholderMailSenders": "noreply{'@'}gls-group.eu\n{'@'}ups.com",
             "helpMailSenders": "Absender, an denen Vectura später Versandmails dieses Carriers erkennt. Eine Angabe je Zeile, ganze Adresse oder Domain mit {'@'}, z. B. {'@'}ups.com.",
             "hintMailSenders": "Wird ab der Postfach-Auswertung verwendet.",
-            "helpNotes": "Nur intern sichtbar, z. B. Kundennummer beim Carrier oder Ansprechpartner."
+            "helpNotes": "Nur intern sichtbar, z. B. Kundennummer beim Carrier oder Ansprechpartner.",
+            "cardDamage": "Schadensmeldung",
+            "labelDamageClaimDays": "Schadensfrist (Tage)",
+            "placeholderDamageClaimDays": "z. B. 7",
+            "helpDamageClaimDays": "Frist für die Schadensmeldung beim Versanddienstleister, gerechnet ab Versanddatum. 0 = unverzüglich, leer = nicht gepflegt. Beispiel DHL: „unverzüglich“ → 0, oder die Tage nach eigener Prüfung der AGB eintragen. Vectura gibt keine Rechtsauskunft.",
+            "hintDamageClaimDaysEmpty": "Nicht gepflegt: An Schadensfällen steht keine Frist.",
+            "hintDamageClaimDaysImmediately": "Unverzüglich: „Schaden melden bis“ ist der Versandtag.",
+            "hintDamageClaimDays": "„Schaden melden bis“ = Versanddatum + diese Tage (eher zu früh als zu spät).",
+            "errorDamageClaimDays": "Bitte eine ganze Zahl von 0 bis 365 eintragen oder das Feld leer lassen.",
+            "labelDamageClaimUrl": "Link zum Schadensformular",
+            "placeholderDamageClaimUrl": "https://…",
+            "helpDamageClaimUrl": "Adresse des Online-Formulars für Schadensmeldungen dieses Versanddienstleisters, z. B. die Seite „Schaden melden“ im DHL-Geschäftskundenportal. Erscheint als Link am Schadensfall.",
+            "errorDamageClaimUrl": "Der Link muss mit http:// oder https:// beginnen und darf höchstens 500 Zeichen lang sein."
         },
         "source": {
             "newTitle": "Neue Versandquelle",
@@ -456,7 +468,8 @@
                 "SHIPMENT_NOT_FOUND": "Die Sendung wurde nicht gefunden. Seite neu laden.",
                 "INVALID_INPUT": "Die Eingabe ist unvollständig:",
                 "FORBIDDEN": "Keine Berechtigung: Dafür braucht es das Recht, Bestellungen zu bearbeiten.",
-                "UNKNOWN": "Die Sendungen konnten nicht geladen bzw. gespeichert werden (HTTP {status}). Später erneut versuchen."
+                "UNKNOWN": "Die Sendungen konnten nicht geladen bzw. gespeichert werden (HTTP {status}). Später erneut versuchen.",
+                "DAMAGE_REPORT_NOT_FOUND": "Der Schadensfall wurde nicht gefunden. Seite neu laden."
             },
             "warnings": {
                 "quantity_exceeded": "„{label}“: {reported} gemeldet, bestellt sind {ordered} (Überlieferung). Die Sendung ist trotzdem angelegt.",
@@ -473,7 +486,11 @@
                 "toShipping": "Versandart am {date} von „Abholung“ auf Versand umgestellt – bitte prüfen:",
                 "hadShipments": "Es gab schon Sendungen; sie bleiben bestehen.",
                 "pickupReady": "Die Mail „Abholbereit“ war schon verschickt."
-            }
+            },
+            "chipReplacement": "Ersatz",
+            "chipReplacementNumber": "Ersatz · {number}",
+            "helpReplacement": "Ersatzsendung zu einer Reklamation. Sie zählt nicht zu den versendeten Mengen und ändert den Lieferstatus nicht.",
+            "statusDamage": "Transportschaden"
         },
         "shippingMethod": {
             "button": "Versandart umstellen",
@@ -541,6 +558,48 @@
                 "FORBIDDEN": "Keine Berechtigung: Dafür braucht es das Recht, Bestellungen zu bearbeiten.",
                 "UNKNOWN": "Die Versandart konnte nicht umgestellt werden (HTTP {status}). Die Bestellung ist unverändert; später erneut versuchen."
             }
+        },
+        "damage": {
+            "title": "Transportschaden – Reklamation {number}",
+            "statusOpen": "Noch nicht gemeldet",
+            "statusOverdue": "Frist überschritten",
+            "statusReported": "Gemeldet",
+            "shipment": "Sendung {codes}",
+            "noShipment": "ohne zugeordnete Sendung",
+            "receivedAt": "erhalten am {date}",
+            "deadline": "Schaden melden bis {date} ({days} Tage ab Versand)",
+            "deadlineImmediately": "Schaden unverzüglich melden (Versandtag {date})",
+            "deadlineUnknown": "Keine Schadensfrist gepflegt (Versanddienstleister › Schadensmeldung).",
+            "overdueHint": "bitte trotzdem sofort melden.",
+            "reportedAt": "gemeldet am {date}",
+            "reference": "Aktenzeichen {reference}",
+            "reportedBy": "eingetragen von {name}",
+            "openForm": "Schadensformular öffnen",
+            "noForm": "Kein Schadensformular hinterlegt",
+            "helpNoForm": "Den Link pflegen Sie am Versanddienstleister unter „Schadensmeldung“.",
+            "buttonCopy": "Kopieren",
+            "buttonShowData": "Daten anzeigen",
+            "buttonHideData": "Daten ausblenden",
+            "labelData": "Daten für das Schadensformular",
+            "helpData": "Versanddienstleister, Sendungsnummern, Versanddatum, Empfänger und Inhalt mit Warenwert netto, z. B. zum Einfügen in das DHL-Schadensformular.",
+            "valueIncomplete": "Warenwert unvollständig: Bei mindestens einer Position ist die Menge unbekannt.",
+            "copied": "Daten in die Zwischenablage kopiert.",
+            "copyFailed": "Kopieren nicht möglich. Bitte den Text unten markieren und kopieren.",
+            "buttonReport": "Als gemeldet markieren",
+            "buttonEditReport": "Meldung ändern",
+            "reportTitle": "Schadensmeldung eintragen – {number}",
+            "reportIntro": "Tragen Sie ein, wann der Schaden beim Versanddienstleister gemeldet wurde. Ordo erhält die Meldung mit dem Aktenzeichen.",
+            "labelReportedAt": "Gemeldet am",
+            "helpReportedAt": "Tag der Meldung beim Versanddienstleister, z. B. heute, wenn Sie das Formular gerade abgeschickt haben.",
+            "labelReference": "Aktenzeichen",
+            "placeholderReference": "z. B. DHL-123456",
+            "helpReference": "Vorgangsnummer, die der Versanddienstleister nach der Meldung vergibt, z. B. „DHL-123456“ aus der Bestätigungsmail.",
+            "errorReferenceLength": "Höchstens {max} Zeichen.",
+            "buttonReportConfirm": "Meldung speichern",
+            "successReported": "Schadensmeldung gespeichert.",
+            "deadlineCarrierUnknown": "Versanddienstleister der Sendung unbekannt – Frist und Formular nicht verfügbar.",
+            "shipmentCount": "1 Sendung betroffen | {count} Sendungen betroffen",
+            "shipmentNoTracking": "Sendung ohne Sendungsnummer"
         }
     },
     "sw-privileges": {
@@ -563,7 +622,9 @@
             "shipment": "Sendung",
             "pickup": "Abholung",
             "ready": "Bereit",
-            "changed": "Geändert"
+            "changed": "Geändert",
+            "damage": "Transportschaden",
+            "reported": "Gemeldet"
         }
     }
 }

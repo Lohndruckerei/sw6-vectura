@@ -174,17 +174,22 @@ final class ShipmentPlanner
     }
 
     /**
-     * Versendete Menge je Position aus vorhandenen Sendungen (stornierte zählen nicht).
+     * Versendete Menge je Position aus vorhandenen Sendungen (stornierte zählen nicht). Ersatzsendungen zu einer
+     * Reklamation (`complaintId`, sendungen.md 7.5) zählen nur, wenn genau nach dieser Reklamation gefragt wird; ohne
+     * `$complaintId` zählen nur normale Sendungen (Lieferstatus, offene Menge).
      *
-     * @param iterable<array{status: string, lineItems: mixed}> $shipments
+     * @param iterable<array{status: string, lineItems: mixed, complaintId?: ?string}> $shipments
      *
      * @return array<string, int>
      */
-    public static function shippedQuantities(iterable $shipments): array
+    public static function shippedQuantities(iterable $shipments, ?string $complaintId = null): array
     {
         $result = [];
         foreach ($shipments as $shipment) {
             if ($shipment['status'] !== 'shipped' || !\is_array($shipment['lineItems'])) {
+                continue;
+            }
+            if (($shipment['complaintId'] ?? null) !== $complaintId) {
                 continue;
             }
             foreach ($shipment['lineItems'] as $item) {

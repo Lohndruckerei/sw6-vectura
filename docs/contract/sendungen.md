@@ -277,6 +277,7 @@ zu `has()`; fehlt sie (ältere Vectura-Version), meldet Opus nichts an Vectura u
 | `notifyCustomer` | Häkchen „Kunden benachrichtigen“, Vorgabe an |
 | `actor` | `{ type: "user", userId, name }` des Mitarbeiters, der „Versand fertig“ auslöst (Pflicht) |
 | `occurredAt` | Zeitpunkt von „Versand fertig“ |
+| `complaintId`, `complaintNumber` | ab Opus 0.14 aus der Gruppe (Ersatzgruppe einer Reklamation), sonst `null`; Abschnitt 7.5 |
 
 Regeln:
 - Vectura legt **eine** Sendung an (auch mit mehreren Nummern), löst `ShipmentStatusEvent` `shipped` aus und mit
@@ -295,3 +296,153 @@ Regeln:
 
 **Paketschein (N6b, später):** `registerExternal` bekommt dann `labelReference`; eine beim Label vorbereitete Sendung
 (`prepared`, ohne Ereignis, Nummern noch nicht in `order_delivery`) wird damit versendet. Nicht Teil von schema 1.
+
+## 7. Reklamation „Transportschaden“ und Ersatzsendung (Entwurf 06.12.2026, Benutzer vec-25-1 a, Ordo F29 a, Ordo-Vertrag 1.10 5.7.8)
+
+Ordo führt die Reklamation (Ordo-Vertrag 1.10, 5.7). Vectura hilft bei der Schadensmeldung beim Versanddienstleister und
+verschickt den Ersatz. Es gibt keine Schnittstelle zum Versanddienstleister; die kommt mit N6b (Sendungsverfolgung,
+Zustelldatum, Meldung direkt aus Vectura). Kopplung nur lose: Ereignisnamen als String, IDs ohne Fremdschlüssel.
+
+### 7.1 Versanddienstleister: Schadensfrist und Schadensformular
+
+Zwei neue Felder am Versanddienstleister (`ld_vectura_carrier`), vom Benutzer gepflegt (Vectura gibt keine Rechtsauskunft):
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `damageClaimDays` | int \| null | Schadensfrist in Tagen. `0` = unverzüglich, `null` = nicht gepflegt (keine Frist angezeigt). Beispiel DHL: 7 |
+| `damageClaimUrl` | string \| null | Link zum Schadensformular des Versanddienstleisters (http/https, ≤ 500 Zeichen) |
+
+**Frist „Schaden melden bis“:** Vectura kennt das Zustelldatum nicht (erst mit N6b). Gerechnet wird deshalb ab dem
+Versanddatum der Sendung (`shippedAt`, Datum in der Zeitzone des Shops): `deadline = Versanddatum + damageClaimDays`
+Kalendertage. Das liegt eher zu früh als zu spät. Bei `0` ist `deadline` das Versanddatum und `immediately = true`
+(Anzeige „unverzüglich“). Ohne gepflegte Frist oder ohne Versanddienstleister ist `deadline` `null`.
+
+### 7.2 Eingang: Ereignis `ordo.complaint.transport_damage` (von Ordo)
+
+Vectura hört auf den Namen `ordo.complaint.transport_damage` (Flow-Ereignis, `ScalarValuesAware`) und liest die Werte
+unter `getValues()['complaint']` (festgelegt von Ordo, Vertrag 1.10, 5.7.8, wie `payment`, `stage`, `position`; als
+Rückfall auch auf oberster Ebene):
+
+```json
+{
+  "complaintId": "…", "complaintNumber": "REKLA_270001 - 1", "orderId": "…",
+  "positions": [{ "orderLineItemId": "…", "positionReference": "REKLA_270001 - 1", "quantity": 2 }],
+  "shipmentIds": ["…"],
+  "receivedAt": "2026-12-08"
+}
+```
+
+Ordo hat den Entwurf geprüft (06.12.2026): Werte unter `complaint`, Zusatzfelder in `ld_vectura.damage.reported` (7.4)
+passen; doppelte Meldungen erkennt Ordo an der `eventId`.
+
+Ablauf:
+1. Je betroffener Sendung speichert Vectura einen **Schadensfall** (`ld_vectura_damage_report`). Betroffen sind die
+   Sendungen aus `shipmentIds`, soweit sie zur Bestellung gehören. Ist `shipmentIds` leer, nimmt Vectura alle nicht
+   stornierten Sendungen der Bestellung, die eine der Positionen enthalten (Ersatzsendungen anderer Reklamationen
+   zählen mit). Gibt es keine, entsteht ein Schadensfall ohne Sendung (`shipmentId = null`), damit die Administration
+   ihn trotzdem zeigt.
+2. Kommt das Ereignis für dieselbe Reklamation erneut (Ordo sendet es auch bei Änderung der Art auf Transportschaden),
+   aktualisiert Vectura Nummer, Positionen und `receivedAt` des Schadensfalls (Schlüssel `complaintId` + `shipmentId`).
+   „Gemeldet am“ und Aktenzeichen bleiben. Unbekannte Bestellung oder fehlende `complaintId`: nichts speichern, nur
+   protokollieren (Log), nie eine Ausnahme an Ordo.
+
+**Schadensfall** (Felder mit stabilen Schlüsseln, für spätere Auswertungen; nie umbenennen):
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `id` | Hex-ID | fest aus `complaintId` + `shipmentId` gebildet |
+| `orderId`, `shipmentId` | Hex-ID, `shipmentId` \| null | Bestellung, Sendung (ohne Fremdschlüssel) |
+| `complaintId`, `complaintNumber` | string | Reklamation in Ordo, z. B. `REKLA_270001 - 1` |
+| `problemType` | string | immer `transport_damage` (stabiler Schlüssel wie bei Ordo) |
+| `positions` | `[{ orderLineItemId, positionReference, quantity }]` | betroffene Positionen, wie von Ordo |
+| `receivedAt` | `Y-m-d` \| null | „erhalten am“ laut Kunde |
+| `carrierKey` | string \| null | Versanddienstleister der Sendung beim Anlegen |
+| `deadlineAt` | `Y-m-d` \| null | „Schaden melden bis“ (7.1), beim Anlegen festgehalten, bei jedem Lesen neu gerechnet |
+| `reportedAt` | `Y-m-d` \| null | „gemeldet am“ (beim Versanddienstleister) |
+| `carrierReference` | string \| null | Aktenzeichen des Versanddienstleisters |
+| `reportedBy` | `{ type, userId, name }` \| null | wer „gemeldet“ eingetragen hat |
+| `createdAt`, `updatedAt` | Zeitpunkt | |
+
+### 7.3 Admin-API
+
+`GET /api/_action/ld-vectura/order/{orderId}/damage-reports` (Recht `order:read`): Liste der Schadensfälle der Bestellung,
+älteste zuerst. Je Eintrag die Felder aus 7.2 und dazu:
+
+- `deadline`: `{ date: "Y-m-d" | null, days: int | null, immediately: bool, overdue: bool }` (`overdue`: Datum vorbei
+  und noch nicht gemeldet);
+- `claimUrl`: Link zum Schadensformular des Versanddienstleisters oder `null`;
+- `data`: der **Datenblock** zum Kopieren in das Schadensformular:
+  - `carrier` `{ key, name }` | null, `trackingCodes[]`, `trackingUrls[]`, `shippedAt` (`Y-m-d`);
+  - `recipient` `{ company, name, street, additionalAddressLine1, additionalAddressLine2, zipcode, city, country }`
+    (Lieferadresse der Lieferung, Ländername in der Sprache der Bestellung);
+  - `positions[]`: Inhalt der Sendung `{ orderLineItemId, positionNumber („Best.-Nr. - Pos.“, 5.5), label, quantity,
+    quantityUnknown?, valueNet }`; `valueNet` = Netto-Stückpreis × Menge, `null` bei unbekannter Menge;
+  - `goodsValueNet` (Summe der bekannten `valueNet`, zwei Nachkommastellen), `goodsValueComplete` (false, wenn eine
+    Menge unbekannt ist), `currency` (ISO-Code der Bestellung);
+  - `text`: derselbe Block als fertiger Text (Zeilen, Sprache der Administration nach `Accept-Language`, sonst de).
+  Ohne Sendung (`shipmentId = null`) ist `data` `null`.
+
+`POST /api/_action/ld-vectura/damage-report/{id}/reported` (Recht `order:update`), Inhalt
+`{ reportedAt?: "Y-m-d" (Vorgabe heute), carrierReference: string (1–100 Zeichen, Pflicht) }`; unbekannte Felder werden
+abgelehnt. Speichert „gemeldet am“, Aktenzeichen und `reportedBy` (angemeldeter Benutzer) und löst danach
+`ld_vectura.damage.reported` aus (7.4). Erneutes Speichern ändert die Werte und löst das Ereignis erneut aus (neue
+`eventId`). Antwort: der Schadensfall wie im GET. Fehler (`errors[0].code`): `LD_VECTURA__DAMAGE_REPORT_NOT_FOUND` (404),
+`LD_VECTURA__INVALID_INPUT` (400).
+
+`forOrder` (Abschnitt 2) liefert je Sendung zusätzlich `complaintId` und `complaintNumber` (Ersatzsendung, 7.5, sonst
+`null`) sowie `damageReports[]` `{ id, complaintId, complaintNumber, deadlineAt, reportedAt, carrierReference }`.
+
+### 7.4 Ausgang: Ereignis `ld_vectura.damage.reported` (an Ordo)
+
+PHP-Ereignis `Lohndruckerei\Vectura\Event\DamageReportedEvent` (`getPayload()`) und gleichnamiges Flow-Ereignis mit
+Bestellung, Werte in `getValues()['damage']`. Inhalt (Felder von Ordo 5.7.8 plus Bezug):
+
+```json
+{
+  "schema": 1, "eventId": "…",
+  "complaintId": "…", "complaintNumber": "REKLA_270001 - 1",
+  "orderId": "…", "orderNumber": "270001",
+  "shipmentId": "…", "damageReportId": "…",
+  "carrierKey": "dhl", "trackingCodes": ["…"],
+  "reportedAt": "2026-12-09", "carrierReference": "DHL-123456",
+  "actorType": "user", "actorUserId": "…", "actorName": "…",
+  "occurredAt": "2026-12-09T10:15:00+00:00"
+}
+```
+
+### 7.5 Ersatzsendung: `registerExternal` mit `complaintId`
+
+Neue optionale Felder in `$input` (Abschnitt 1):
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `complaintId` | string \| null | Reklamation in Ordo (1–64 Zeichen). Gesetzt = **Ersatzsendung** |
+| `complaintNumber` | string \| null | Anzeige, z. B. `REKLA_270001 - 1`; ohne Angabe nimmt Vectura die Nummer aus einem Schadensfall derselben Reklamation, sonst `null` |
+
+Regeln für Ersatzsendungen:
+- Sie gehören zur **ursprünglichen** Bestellung und Lieferung. Vectura ändert die Bestellung nicht und berechnet
+  **keine** Versandkosten (auch sonst berechnet `registerExternal` keine).
+- **Mengen:** Ersatz kommt zur Originalmenge dazu. Eine ausdrückliche Menge gilt, wie sie ist, ohne
+  `quantity_exceeded`. `quantity = null` heißt: die Menge der Position im Schadensfall derselben Reklamation, sonst die
+  bestellte Menge.
+- **Lieferstatus:** Ersatzsendungen zählen nicht zu den versendeten Mengen (Schritt 2 in Abschnitt 1, `shippedQuantities`)
+  und ändern den Shopware-Lieferstatus nicht. Ebenso zählen sie nicht bei der offenen Menge normaler Sendungen.
+- **Wiederholungen (5.3):** Fall 2 vergleicht nur Sendungen mit derselben `complaintId` (bzw. beide ohne).
+- **Ereignis:** `ld_vectura.shipment.shipped` (und `cancelled` bei Storno) trägt `complaintId` und `complaintNumber` in
+  der Nutzlast (Abschnitt 3; bei normalen Sendungen `null`). Ordo ordnet die Sendung damit der Reklamation zu und zählt
+  sie nicht als Mehrmenge (Ordo-Vertrag 1.10, 5.7.8).
+- **Mail:** Die Versandmail (5.1/5.2) einer Ersatzsendung hat den Betreff „Ersatzlieferung zu Reklamation
+  REKLA_270001 - 1 – Bestellung 270001“ bzw. „Replacement delivery for complaint … – order …“ und die Zeile
+  „Ersatzlieferung zu Reklamation …“ / „Replacement delivery for complaint …“ über den Positionen. Ohne Nummer:
+  „Ersatzlieferung zu Ihrer Reklamation“. Neue Vorlagen per Migration nur, wenn unverändert (wie 5.2).
+- `forOrder` und die Antwort von `registerExternal` tragen `complaintId` und `complaintNumber`.
+
+**Ersatz aus der internen Produktion (Opus 0.14, mit Opus abgestimmt 06.12.2026):** Ab Opus 0.14 tragen alle
+Opus-Ereignisse mit `shipmentGroup` die Felder `complaintId` und `complaintNumber` (z. B. `REKLA_270001 - 1`, unverändert
+übernommen) und `origin = "complaint"`; bei normalen Gruppen sind beide `null`. Eine Ersatzgruppe ist immer eine eigene,
+neue Gruppe, ihre `lineItems` enthalten nur Ersatzmengen.
+- „Versand fertig“ (Abschnitt 6): Opus gibt `complaintId` und `complaintNumber` der Gruppe an `registerExternal` mit.
+  Die Sendung entsteht als Ersatzsendung mit allen Regeln oben.
+- „Abholbereit“ (`opus.shipment.pickup_ready`): Vectura liest `shipmentGroup.complaintId` und
+  `shipmentGroup.complaintNumber` und gibt sie im Flow-Ereignis `ld_vectura.pickup.ready` als Werte `complaintId` und
+  `complaintNumber` weiter (sonst `null`). Die Mail „Abholbereit“ bleibt unverändert.

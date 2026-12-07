@@ -110,10 +110,14 @@
         <service id="Lohndruckerei\Vectura\Core\Content\Shipment\ShipmentDefinition">
             <tag name="shopware.entity.definition" entity="ld_vectura_shipment"/>
         </service>
+        <service id="Lohndruckerei\Vectura\Core\Content\DamageReport\DamageReportDefinition">
+            <tag name="shopware.entity.definition" entity="ld_vectura_damage_report"/>
+        </service>
         <service id="Lohndruckerei\Vectura\Service\ShipmentStatusProvider" public="true">
             <argument type="service" id="ld_vectura_shipment.repository"/>
             <argument type="service" id="ld_vectura_carrier.repository"/>
             <argument type="service" id="order.repository"/>
+            <argument type="service" id="ld_vectura_damage_report.repository"/>
         </service>
         <service id="Lohndruckerei\Vectura\Service\ShipmentService" public="true">
             <argument type="service" id="ld_vectura_shipment.repository"/>
@@ -122,6 +126,7 @@
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentStatusProvider"/>
             <argument type="service" id="event_dispatcher"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\Shipment\DeliveryStateUpdater"/>
+            <argument type="service" id="ld_vectura_damage_report.repository"/>
         </service>
         <service id="Lohndruckerei\Vectura\Service\Shipment\DeliveryStateUpdater">
             <argument type="service" id="Shopware\Core\System\StateMachine\StateMachineRegistry"/>
@@ -170,6 +175,23 @@
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentService"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentStatusProvider"/>
             <argument type="service" id="user.repository"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Controller\DamageReportController" public="true">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Damage\DamageReportService"/>
+            <argument type="service" id="user.repository"/>
+        </service>
+
+        <!-- Reklamation „Transportschaden“ (sendungen.md 7) -->
+        <service id="Lohndruckerei\Vectura\Service\Damage\DamageReportService" public="true">
+            <argument type="service" id="ld_vectura_damage_report.repository"/>
+            <argument type="service" id="order.repository"/>
+            <argument type="service" id="ld_vectura_shipment.repository"/>
+            <argument type="service" id="ld_vectura_carrier.repository"/>
+            <argument type="service" id="event_dispatcher"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Damage\TransportDamageSubscriber">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Damage\DamageReportService"/>
+            <argument type="service" id="logger"/>
         </service>
     </services>
 </container>

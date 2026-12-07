@@ -258,6 +258,20 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
       „269453 - 1: 2 × Aluverbund“ bzw. „269453 - 1: weiteres Paket zu: …“; Migrationen
       `Migration1797292800ShipmentMailPositionNumber` und `Migration1797292860PickupReadyMailPositionNumber` ersetzen nur
       unveränderte Vorlagen (Prüfsummen der v0.14-Fassungen in den `PREVIOUS_VERSIONS`).
+    - **Reklamation „Transportschaden“** (`kern/reklamation`, Benutzer vec-25-1 a, Ordo F29 a, 06.12.2026, Vertrag
+      sendungen.md 7, Ordo-Vertrag 1.10 5.7.8): Versanddienstleister mit `damageClaimDays` (0 = unverzüglich) und
+      `damageClaimUrl`; Tabelle `ld_vectura_damage_report` (Migration `Migration1797379200DamageReport`, auch die neuen
+      Spalten an Carrier und Sendung). `TransportDamageSubscriber` hört nur über den Namen auf
+      `ordo.complaint.transport_damage` (Werte unter `complaint` oder direkt), `DamageReportService` legt je
+      betroffener Sendung einen Schadensfall an (ID fest aus Reklamation + Sendung, erneutes Ereignis behält „gemeldet“).
+      Frist = Versanddatum (Europe/Berlin) + Tage, eher zu früh. Admin-API `DamageReportController`
+      (`GET …/order/{orderId}/damage-reports` mit Datenblock und Text, `POST …/damage-report/{id}/reported`), danach
+      `DamageReportedEvent` und Flow-Ereignis `ld_vectura.damage.reported` (Werte `damage`). Ersatzsendung:
+      `registerExternal` mit `complaintId`/`complaintNumber`; Mengen aus dem Schadensfall bzw. der Bestellmenge, keine
+      `quantity_exceeded`, zählt nicht in `shippedQuantities` (Lieferstatus) und nicht in die Wiederholungsprüfung
+      normaler Sendungen; Nutzlast und `forOrder` mit `complaintId`/`complaintNumber`, `forOrder` mit `damageReports[]`.
+      Versandmail mit Betreff/Zeile „Ersatzlieferung zu Reklamation …“ (Migration `Migration1797379260ShipmentMailReplacement`,
+      nur unveränderte Vorlagen). Keine Schnittstelle zum Versanddienstleister (N6b).
     - **Link-Satz** (`kern/sendung-status`, Fehler aus dem Opus-Test N6a): „Den aktuellen Stand sehen Sie über den
       Link …“ steht nur mit mindestens einem Tracking-Link (Carrier unbekannt → kein Link). Migration
       `Migration1797033600ShipmentMailTrackingHint` (gleiche Logik wie 1796601600, ersetzt nur unveränderte
@@ -587,6 +601,26 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     Banner „Versandart am … auf „Abholung“ umgestellt / von „Abholung“ auf Versand umgestellt – bitte prüfen“ mit den
     Punkten „Es gab schon Sendungen“ und „„Abholbereit“ war schon verschickt“. Gelesen aus der Bestellung der
     Bestellseite (`Store swOrderDetail`).
+- **Reklamation „Transportschaden“** (sendungen.md 7, Benutzer vec-25-1 a, `arbeitsplatz/reklamation`):
+  - Versanddienstleister: Karte „Schadensmeldung“ mit „Schadensfrist (Tage)“ (Textfeld, leer = nicht gepflegt → `null`,
+    0 = unverzüglich, 0–365) und „Link zum Schadensformular“ (http/https, ≤ 500 Zeichen), je mit Hilfetext und Hinweis.
+  - Sendungskarte: Komponente `lv-order-damage-reports` über der Liste, je Schadensfall ein Kasten „Transportschaden –
+    Reklamation <complaintNumber>“ (Status: Noch nicht gemeldet = warn, Frist überschritten = err, Gemeldet = ok),
+    „Schaden melden bis …“ (`deadline`, unverzüglich bzw. ohne Frist eigener Text), Link zum Schadensformular
+    (`claimUrl`), „Kopieren“ (`data.text` in die Zwischenablage, Rückfall über verstecktes Textfeld, sonst Text
+    aufklappen), „Daten anzeigen“ und „Als gemeldet markieren“ / „Meldung ändern“ (Dialog: Datum, Aktenzeichen
+    1–100 Zeichen, `POST …/damage-report/{id}/reported`), danach „gemeldet am … · Aktenzeichen … · eingetragen von …“.
+    Anfragen tragen `Accept-Language` der Administration (Sprache des Datenblocks).
+    Fälle derselben Reklamation (`complaintId`) stehen unter **einer** Kopfzeile (Status: überschritten, wenn ein
+    offener Fall überschritten ist; gemeldet, wenn alle gemeldet sind; Icon passend: Häkchen, Fehler, Warndreieck),
+    darunter je Sendung Frist, Formular, Daten und Meldung. Ohne Frist: `deadline.reason = carrier_unknown` →
+    „Versanddienstleister der Sendung unbekannt – Frist und Formular nicht verfügbar“ (ohne Grund in der Antwort: kein
+    Versanddienstleister am Fall und im Datenblock gilt als `carrier_unknown`), sonst „Keine Schadensfrist gepflegt“.
+  - Sendungen: Chip „Ersatz · <complaintNumber>“ (c2, `regular-exchange-s`) bei `complaintId`, Status
+    „Transportschaden“ bei `damageReports[]`. Ersatzsendungen zählen nicht zur offenen Menge im Dialog „Sendung von
+    Hand anlegen“.
+  - Rechte: Schadensfälle sehen mit `ld_vectura.viewer` (+ `order:read`, Privileg `ld_vectura_damage_report:read`),
+    melden mit `ld_vectura.editor` (+ `order:update`).
 - **Versandart umstellen** (`arbeitsplatz/versandart-umstellen`, Benutzer 06.12.2026): Shopware 6.7 sperrt die
   Versandart in der Bestellbearbeitung und rechnet die Versandkosten nicht neu. Knopf „Versandart umstellen“ in der
   Kopfzeile der Sendungskarte (Komponente `lv-order-shipping-method`, Hilfsfunktionen in `shipping-method.js`).

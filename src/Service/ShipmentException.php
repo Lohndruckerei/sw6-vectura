@@ -17,6 +17,7 @@ class ShipmentException extends \RuntimeException
     public const INVALID_INPUT = 'invalid_input';
     public const SHIPPING_METHOD_NOT_FOUND = 'shipping_method_not_found';
     public const UNCHANGED = 'unchanged';
+    public const DAMAGE_REPORT_NOT_FOUND = 'damage_report_not_found';
 
     public function __construct(private readonly string $errorCode, string $message)
     {
@@ -56,6 +57,11 @@ class ShipmentException extends \RuntimeException
     public static function shippingMethodNotFound(string $shippingMethodId): self
     {
         return new self(self::SHIPPING_METHOD_NOT_FOUND, \sprintf('Versandart %s nicht gefunden.', $shippingMethodId));
+    }
+
+    public static function damageReportNotFound(string $id): self
+    {
+        return new self(self::DAMAGE_REPORT_NOT_FOUND, \sprintf('Schadensfall %s nicht gefunden.', $id));
     }
 
     public static function unchanged(string $shippingMethodId): self

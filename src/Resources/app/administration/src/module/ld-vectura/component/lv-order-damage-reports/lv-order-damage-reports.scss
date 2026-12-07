@@ -1,0 +1,157 @@
+// Schadensfälle „Transportschaden“ in der Sendungskarte (sendungen.md 7). Farben nur als Token (DESIGN.md 3 und 8).
+
+$lv-text2: var(--color-text-secondary-default, #52667a);
+$lv-text3: var(--color-text-tertiary-default, #8a97a6);
+$lv-border: var(--color-border-primary-default, #d1d9e0);
+$lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
+
+.lv-order-damage-reports {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+
+    .mt-banner {
+        margin-bottom: 0;
+    }
+}
+
+.lv-order-damage-reports__item {
+    padding: 12px 16px;
+    border: 1px solid $lv-border;
+    border-left: 3px solid var(--lv-warn-dot);
+    border-radius: 8px;
+    background: var(--lv-warn-bg);
+
+    &.is--err {
+        border-left-color: var(--lv-err-dot);
+        background: var(--lv-err-bg);
+    }
+
+    &.is--ok {
+        border-left-color: var(--lv-ok-dot);
+        background: transparent;
+    }
+}
+
+.lv-order-damage-reports__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.lv-order-damage-reports__icon {
+    color: var(--lv-warn);
+
+    .is--err > .lv-order-damage-reports__head & {
+        color: var(--lv-err);
+    }
+
+    .is--ok > .lv-order-damage-reports__head & {
+        color: var(--lv-ok);
+    }
+}
+
+// Ein Schadensfall je Sendung; mehrere unter einer Reklamation mit Trennlinie
+.lv-order-damage-reports__case {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid $lv-border;
+
+    &.is--single {
+        margin-top: 4px;
+        padding-top: 0;
+        border-top: 0;
+    }
+}
+
+.lv-order-damage-reports__case-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: 13px;
+    color: $lv-text2;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.lv-order-damage-reports__title {
+    font-size: 14px;
+}
+
+.lv-order-damage-reports__meta {
+    font-size: 13px;
+    color: $lv-text2;
+}
+
+.lv-order-damage-reports__line {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 8px 0 0;
+    font-size: 14px;
+
+    &.is--err {
+        font-weight: 600;
+        color: var(--lv-err);
+    }
+
+    &.is--ok {
+        color: var(--lv-ok);
+    }
+}
+
+.lv-order-damage-reports__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 12px;
+}
+
+.lv-order-damage-reports__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+}
+
+.lv-order-damage-reports__muted {
+    font-size: 13px;
+    color: $lv-text3;
+}
+
+.lv-order-damage-reports__data {
+    margin-top: 12px;
+}
+
+.lv-order-damage-reports__label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: $lv-text2;
+}
+
+.lv-order-damage-reports__text {
+    margin: 0;
+    padding: 12px;
+    border: 1px solid $lv-border;
+    border-radius: 8px;
+    background: $lv-sunken;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.lv-order-damage-reports__intro {
+    margin-bottom: 16px;
+    color: $lv-text2;
+}
