@@ -368,8 +368,10 @@ Ablauf:
 `GET /api/_action/ld-vectura/order/{orderId}/damage-reports` (Recht `order:read`): Liste der Schadensfälle der Bestellung,
 älteste zuerst. Je Eintrag die Felder aus 7.2 und dazu:
 
-- `deadline`: `{ date: "Y-m-d" | null, days: int | null, immediately: bool, overdue: bool }` (`overdue`: Datum vorbei
-  und noch nicht gemeldet);
+- `deadline`: `{ date: "Y-m-d" | null, days: int | null, immediately: bool, overdue: bool, reason: string | null }`
+  (`overdue`: Datum vorbei und noch nicht gemeldet). `reason` sagt, warum es keine Frist gibt (Ergänzung 07.12.2026,
+  Shop-Test): `no_shipment` (Schadensfall ohne Sendung), `carrier_unknown` (Sendung ohne Versanddienstleister bzw.
+  unbekannter Schlüssel), `not_configured` (Frist am Versanddienstleister nicht gepflegt); mit Frist `null`;
 - `claimUrl`: Link zum Schadensformular des Versanddienstleisters oder `null`;
 - `data`: der **Datenblock** zum Kopieren in das Schadensformular:
   - `carrier` `{ key, name }` | null, `trackingCodes[]`, `trackingUrls[]`, `shippedAt` (`Y-m-d`);

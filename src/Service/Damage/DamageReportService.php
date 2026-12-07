@@ -43,6 +43,10 @@ class DamageReportService
 
     public const REFERENCE_MAX_LENGTH = 100;
 
+    public const DEADLINE_NO_SHIPMENT = 'no_shipment';
+    public const DEADLINE_CARRIER_UNKNOWN = 'carrier_unknown';
+    public const DEADLINE_NOT_CONFIGURED = 'not_configured';
+
     private const REPORT_FIELDS = ['reportedAt', 'carrierReference'];
 
     /**
@@ -99,7 +103,7 @@ class DamageReportService
                 'receivedAt' => $complaint['receivedAt'],
             ];
             if ($existing->get($id) === null) {
-                $deadline = self::deadline($carrier?->getDamageClaimDays(), $shipment?->getShippedAt(), null);
+                $deadline = self::deadline($carrier?->getDamageClaimDays(), $shipment?->getShippedAt(), null, null, $carrier !== null);
                 $row += ['carrierKey' => $shipment?->getCarrierKey(), 'deadlineAt' => $deadline['date']];
             }
             $rows[] = $row;
@@ -269,13 +273,22 @@ class DamageReportService
 
     /**
      * Frist „Schaden melden bis“ (Vertrag 7.1): Versanddatum (Zeitzone des Shops) + Tage; 0 = unverzüglich.
+     * Ohne Frist sagt `reason`, warum (Vertrag 7.3): `no_shipment` (Schadensfall ohne Sendung), `carrier_unknown`
+     * (Sendung ohne bzw. mit unbekanntem Versanddienstleister), `not_configured` (Frist am Versanddienstleister nicht
+     * gepflegt); mit Frist `null`.
      *
-     * @return array{date: ?string, days: ?int, immediately: bool, overdue: bool}
+     * @return array{date: ?string, days: ?int, immediately: bool, overdue: bool, reason: ?string}
      */
-    public static function deadline(?int $days, ?\DateTimeInterface $shippedAt, ?\DateTimeInterface $reportedAt, ?\DateTimeInterface $today = null): array
+    public static function deadline(?int $days, ?\DateTimeInterface $shippedAt, ?\DateTimeInterface $reportedAt, ?\DateTimeInterface $today = null, bool $carrierKnown = true): array
     {
-        if ($days === null || $days < 0 || $shippedAt === null) {
-            return ['date' => null, 'days' => $days, 'immediately' => false, 'overdue' => false];
+        $reason = match (true) {
+            $shippedAt === null => self::DEADLINE_NO_SHIPMENT,
+            !$carrierKnown => self::DEADLINE_CARRIER_UNKNOWN,
+            $days === null || $days < 0 => self::DEADLINE_NOT_CONFIGURED,
+            default => null,
+        };
+        if ($reason !== null || $days === null || $shippedAt === null) {
+            return ['date' => null, 'days' => $carrierKnown ? $days : null, 'immediately' => false, 'overdue' => false, 'reason' => $reason];
         }
         $zone = new \DateTimeZone(self::TIMEZONE);
         $date = \DateTimeImmutable::createFromInterface($shippedAt)->setTimezone($zone)->setTime(0, 0)->modify(\sprintf('+%d days', $days));
@@ -286,6 +299,7 @@ class DamageReportService
             'days' => $days,
             'immediately' => $days === 0,
             'overdue' => $reportedAt === null && $today > $date->format('Y-m-d'),
+            'reason' => null,
         ];
     }
 
@@ -383,7 +397,7 @@ class DamageReportService
             'reportedBy' => $report->getReportedBy() !== null ? ShipmentPayload::actor($report->getReportedBy()) : null,
             'createdAt' => $report->getCreatedAt()?->format(\DATE_ATOM),
             'updatedAt' => $report->getUpdatedAt()?->format(\DATE_ATOM),
-            'deadline' => self::deadline($carrier?->getDamageClaimDays(), $shipment?->getShippedAt(), $report->getReportedAt(), $today),
+            'deadline' => self::deadline($carrier?->getDamageClaimDays(), $shipment?->getShippedAt(), $report->getReportedAt(), $today, $carrier !== null),
             'claimUrl' => $carrier?->getDamageClaimUrl(),
             'data' => $data,
         ];
