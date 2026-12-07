@@ -250,7 +250,12 @@ export default {
         cancelReasonLabel(reasonCode) {
             const key = `ld-vectura.shipments.cancelReasons.${reasonCode}`;
 
-            return this.$te(key) ? this.$tc(key) : reasonCode;
+            if (this.$te(key)) {
+                return this.$tc(key);
+            }
+
+            // Gründe anderer Plugins (Vertrag Sendungen 5: freier Schlüssel) ohne eigenen Text: lesbar mit Schlüssel.
+            return this.$tc('ld-vectura.shipments.cancelReasonOther', { code: reasonCode }, 0);
         },
 
         dateLabel(value) {

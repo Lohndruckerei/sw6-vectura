@@ -616,7 +616,7 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     darunter je Sendung Frist, Formular, Daten und Meldung. Ohne Frist: `deadline.reason = carrier_unknown` →
     „Versanddienstleister der Sendung unbekannt – Frist und Formular nicht verfügbar“ (ohne Grund in der Antwort: kein
     Versanddienstleister am Fall und im Datenblock gilt als `carrier_unknown`), sonst „Keine Schadensfrist gepflegt“.
-  - Sendungen: Chip „Ersatz · <complaintNumber>“ (c2, `regular-exchange-s`) bei `complaintId`, Status
+  - Sendungen: Chip „Ersatz · <complaintNumber>“ (`color="neutral"`, `regular-undo`; Merkmal, braucht ld-admin-design 1.6.0) bei `complaintId`, Status
     „Transportschaden“ bei `damageReports[]`. Ersatzsendungen zählen nicht zur offenen Menge im Dialog „Sendung von
     Hand anlegen“.
   - Rechte: Schadensfälle sehen mit `ld_vectura.viewer` (+ `order:read`, Privileg `ld_vectura_damage_report:read`),

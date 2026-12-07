@@ -100,7 +100,7 @@
                     "neutral": "Neutraler Versand: Standardabsender, neutraler Lieferschein mit Kommission und Referenz",
                     "labels": "Paketscheine per Carrier-API (GLS, UPS, DPD) mit dem Absender",
                     "mailbox": "Sendungsnummern aus Versandmails von GLS, UPS, DHL und DPD mit Prüfliste",
-                    "pickupReady": "Mail „Abholbereit“, sobald die Produktion die Fertigstellung meldet"
+                    "pickupReady": "Mail „Abholbereit“, sobald die Produktion die Fertigstellung einer Abholbestellung meldet"
                 }
             }
         },
@@ -448,10 +448,12 @@
             "buttonCancelConfirm": "Stornieren",
             "labelReasonCode": "Grund",
             "helpReasonCode": "Warum die Sendung nicht gilt, z. B. „Doppelt erfasst“, wenn dasselbe Paket zweimal eingetragen wurde. Andere Plugins wie Ordo sehen den Grund.",
+            "cancelReasonOther": "Anderer Grund ({code})",
             "cancelReasons": {
                 "manual": "Sonstiges",
                 "wrong_address": "Falsche Adresse",
                 "duplicate": "Doppelt erfasst",
+                "other": "Sonstiges",
                 "label_cancelled": "Paketschein storniert"
             },
             "labelReason": "Erläuterung",
