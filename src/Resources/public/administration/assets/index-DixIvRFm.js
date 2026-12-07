@@ -1,4 +1,4 @@
-import{d as r,l as a,b as i,e as l,c}from"./ld-vectura-DDaNbcS2.js";import{d as n}from"./detail-page-D2STNz4O.js";const o={template:`
+import{d as i,l,b as c,e as n,c as d}from"./ld-vectura-D_efaKa3.js";import{d as s}from"./detail-page-D2STNz4O.js";const u={template:`
 <lv-detail-page
     icon="regular-truck"
     :title="pageTitle"
@@ -102,6 +102,30 @@ import{d as r,l as a,b as i,e as l,c}from"./ld-vectura-DDaNbcS2.js";import{d as 
         </sw-container>
     </mt-card>
 
+    <mt-card position-identifier="lv-carrier-detail-damage" :title="$tc('ld-vectura.carrier.cardDamage')">
+        <sw-container columns="minmax(160px, 1fr) 3fr" gap="0 30px">
+            <mt-text-field
+                v-model="damageDaysText"
+                name="damageClaimDays"
+                :label="$tc('ld-vectura.carrier.labelDamageClaimDays')"
+                :placeholder="$tc('ld-vectura.carrier.placeholderDamageClaimDays')"
+                :help-text="$tc('ld-vectura.carrier.helpDamageClaimDays')"
+                :hint="damageDaysHint"
+                :error="damageDaysError"
+                :disabled="!canEdit || undefined"
+            />
+            <mt-text-field
+                v-model="entity.damageClaimUrl"
+                name="damageClaimUrl"
+                :label="$tc('ld-vectura.carrier.labelDamageClaimUrl')"
+                :placeholder="$tc('ld-vectura.carrier.placeholderDamageClaimUrl')"
+                :help-text="$tc('ld-vectura.carrier.helpDamageClaimUrl')"
+                :error="damageUrlError"
+                :disabled="!canEdit || undefined"
+            />
+        </sw-container>
+    </mt-card>
+
     <mt-card position-identifier="lv-carrier-detail-mail" :title="$tc('ld-vectura.carrier.cardMail')">
         <mt-textarea
             v-model="senderText"
@@ -120,4 +144,4 @@ import{d as r,l as a,b as i,e as l,c}from"./ld-vectura-DDaNbcS2.js";import{d as 
             :disabled="!canEdit || undefined"
         />
     </mt-card>
-</lv-detail-page>`,mixins:[n({entity:"ld_vectura_carrier",idProp:"carrierId",indexRoute:"ld.vectura.carrier",detailRoute:"ld.vectura.carrierDetail",headline:"ld-vectura.carrier.newTitle",defaults:{active:!0,color:"c1",mailSenders:[]}})],props:{carrierId:{type:String,required:!1,default:null}},data(){return{senderText:"",testCode:"",urlError:null,patternError:null}},computed:{status(){if(!this.entity)return null;const{state:e,key:t}=c(this.entity);return{state:e,label:this.$tc(t)}},colorOptions(){return l.map(e=>({value:e,label:this.$tc(`ld-vectura.carrier.colors.${e}`)}))},senderList(){return i(this.senderText)},testMatches(){return!this.testCode||!this.entity.trackingPattern||!r(this.entity.trackingPattern)?null:new RegExp(this.entity.trackingPattern).test(this.testCode.trim())},testStatus(){return this.testMatches===null?{state:"err",label:this.$tc("ld-vectura.carrier.patternInvalid")}:this.testMatches?{state:"ok",label:this.$tc("ld-vectura.carrier.patternMatch")}:{state:"warn",label:this.$tc("ld-vectura.carrier.patternNoMatch")}},testLink(){const e=this.entity.trackingUrl;return!e||!this.testCode||!/^https?:\/\//.test(e)?null:e.replace("{code}",encodeURIComponent(this.testCode.trim()))}},methods:{afterLoad(){this.senderText=a(this.entity.mailSenders),this.urlError=null,this.patternError=null},beforeSave(){const e=(this.entity.trackingUrl??"").trim();this.entity.trackingUrl=e||null,this.urlError=e&&(!/^https?:\/\//.test(e)||!e.includes("{code}"))?{detail:this.$tc("ld-vectura.carrier.errorTrackingUrl")}:null;const t=(this.entity.trackingPattern??"").trim();return this.entity.trackingPattern=t||null,this.patternError=r(t)?null:{detail:this.$tc("ld-vectura.carrier.patternInvalid")},this.entity.code=(this.entity.code??"").trim().toLowerCase(),this.entity.mailSenders=this.senderList,!this.urlError&&!this.patternError}}};export{o as default};
+</lv-detail-page>`,mixins:[s({entity:"ld_vectura_carrier",idProp:"carrierId",indexRoute:"ld.vectura.carrier",detailRoute:"ld.vectura.carrierDetail",headline:"ld-vectura.carrier.newTitle",defaults:{active:!0,color:"c1",mailSenders:[]}})],props:{carrierId:{type:String,required:!1,default:null}},data(){return{senderText:"",testCode:"",urlError:null,patternError:null,damageDaysText:"",damageDaysError:null,damageUrlError:null}},computed:{status(){if(!this.entity)return null;const{state:e,key:r}=d(this.entity);return{state:e,label:this.$tc(r)}},colorOptions(){return n.map(e=>({value:e,label:this.$tc(`ld-vectura.carrier.colors.${e}`)}))},senderList(){return c(this.senderText)},testMatches(){return!this.testCode||!this.entity.trackingPattern||!i(this.entity.trackingPattern)?null:new RegExp(this.entity.trackingPattern).test(this.testCode.trim())},testStatus(){return this.testMatches===null?{state:"err",label:this.$tc("ld-vectura.carrier.patternInvalid")}:this.testMatches?{state:"ok",label:this.$tc("ld-vectura.carrier.patternMatch")}:{state:"warn",label:this.$tc("ld-vectura.carrier.patternNoMatch")}},damageDaysHint(){const e=String(this.damageDaysText??"").trim();return e===""?this.$tc("ld-vectura.carrier.hintDamageClaimDaysEmpty"):e==="0"?this.$tc("ld-vectura.carrier.hintDamageClaimDaysImmediately"):this.$tc("ld-vectura.carrier.hintDamageClaimDays")},testLink(){const e=this.entity.trackingUrl;return!e||!this.testCode||!/^https?:\/\//.test(e)?null:e.replace("{code}",encodeURIComponent(this.testCode.trim()))}},methods:{afterLoad(){this.senderText=l(this.entity.mailSenders),this.damageDaysText=this.entity.damageClaimDays===null||this.entity.damageClaimDays===void 0?"":String(this.entity.damageClaimDays),this.damageDaysError=null,this.damageUrlError=null,this.urlError=null,this.patternError=null},beforeSave(){const e=(this.entity.trackingUrl??"").trim();this.entity.trackingUrl=e||null,this.urlError=e&&(!/^https?:\/\//.test(e)||!e.includes("{code}"))?{detail:this.$tc("ld-vectura.carrier.errorTrackingUrl")}:null;const r=(this.entity.trackingPattern??"").trim();this.entity.trackingPattern=r||null,this.patternError=i(r)?null:{detail:this.$tc("ld-vectura.carrier.patternInvalid")},this.entity.code=(this.entity.code??"").trim().toLowerCase(),this.entity.mailSenders=this.senderList;const t=String(this.damageDaysText??"").trim();this.damageDaysError=t!==""&&(!/^\d{1,3}$/.test(t)||Number(t)>365)?{detail:this.$tc("ld-vectura.carrier.errorDamageClaimDays")}:null,this.damageDaysError||(this.entity.damageClaimDays=t===""?null:Number(t));const a=(this.entity.damageClaimUrl??"").trim();return this.entity.damageClaimUrl=a||null,this.damageUrlError=a&&(!/^https?:\/\//.test(a)||a.length>500)?{detail:this.$tc("ld-vectura.carrier.errorDamageClaimUrl")}:null,!this.urlError&&!this.patternError&&!this.damageDaysError&&!this.damageUrlError}}};export{u as default};
