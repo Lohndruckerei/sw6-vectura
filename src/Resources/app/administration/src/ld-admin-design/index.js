@@ -1,7 +1,8 @@
-/* GENERIERT aus ld-admin-design 1.4.0 (bc12432) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
+/* GENERIERT aus ld-admin-design 1.5.0 (4ab4995) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
 /**
  * Lohndruckerei Admin-Design (Richtung B · Druckbogen) für LdVectura.
  *
+ * Seiten mit metaInfo nutzen das Mixin `lv-page-title` (Tab-Titel beim Verlassen zurücksetzen).
  * Komponenten nutzen das Mixin `lv-design` (`lvDesign`, `lvDesignClass`) und setzen
  * `lvDesignClass` an ihr Wurzelelement. `lvDesign` ist immer 'b'; die Wahl A/B/C über
  * `LdVectura.config.adminDesign` und user_config `ld-vectura.admin-design` gibt es nicht mehr.
@@ -74,6 +75,25 @@ Shopware.Mixin.register('lv-design', {
         lvDesignClass() {
             return ['lv-design', `lv-design--${this.lvDesign}`];
         },
+    },
+});
+
+// Tab-Titel zurücksetzen (DESIGN.md 7.12): Shopwares metaInfo() setzt nur document.title und stellt beim Verlassen
+// nichts zurück; Seiten ohne eigenes metaInfo behielten sonst den alten Titel (z. B. „Datenprüfung“). Das Mixin merkt
+// sich den Titel vor der Seite und setzt ihn beim Verlassen zurück, sofern er noch der eigene ist. Für jede Seite mit
+// metaInfo: mixins: [Shopware.Mixin.getByName('lv-page-title')]. lv-workspace-frame nutzt es schon.
+const previousTitles = new WeakMap();
+Shopware.Mixin.register('lv-page-title', {
+    beforeCreate() {
+        previousTitles.set(this, document.title);
+    },
+
+    beforeUnmount() {
+        const own = typeof this.$options.metaInfo === 'function' ? this.$options.metaInfo.call(this)?.title : null;
+        if (own && document.title === own && previousTitles.has(this)) {
+            document.title = previousTitles.get(this);
+        }
+        previousTitles.delete(this);
     },
 });
 
