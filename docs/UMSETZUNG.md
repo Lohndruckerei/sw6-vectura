@@ -585,6 +585,11 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
     `LD_VECTURA__*` als Satz mit Handlungshinweis, `INVALID_INPUT` mit dem Grund der API.
   - Storno mit Rückfrage (`sw-modal`): Grund (`manual` Sonstiges, `wrong_address`, `duplicate`), Erläuterung, „Kunde
     muss etwas tun“ (`customerActionRequired`).
+  - Positionsnummer (sendungen.md 5.5, `arbeitsplatz/positionsnummer`): Positionen in der Karte als
+    „269453 - 1: 2 × Aluverbund“ bzw. „269453 - 1: Menge unbekannt · Aluverbund“ aus `lineItems[].positionNumber`
+    der API; ohne Nummer wie bisher. Im Dialog „Sendung von Hand anlegen“ gleiche Schreibweise aus
+    `orderNumber` (Store der Bestellseite, nur wenn er dieselbe Bestellung hält) und `order_line_item.position`
+    (`positionNumber()` in `shipments.js`).
   - Wechsel zu einer anderen Bestellung ohne Neuladen: Positionen, Sendungen und Ergebnis werden zurückgesetzt und neu
     geladen; späte Antworten der vorigen Bestellung werden verworfen (vorher „Unbekannte Position“).
   - Rechte: Karte nur mit `order:read`; Anlegen und Stornieren nur mit `order:update`, Knöpfe sonst ausgeblendet.

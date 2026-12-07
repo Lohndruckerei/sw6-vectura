@@ -121,6 +121,20 @@ export function toYmd(value) {
 }
 
 /**
+ * Positionsnummer „Best.-Nr. - Pos.“ wie im Kern (sendungen.md 5.5), z. B. „269453 - 1“; null ohne Bestellnummer, bei
+ * Position < 1 oder Unterpositionen.
+ */
+export function positionNumber(orderNumber, position, parentId = null) {
+    const number = String(orderNumber ?? '').trim();
+    const pos = Number(position);
+    if (number === '' || parentId || !Number.isInteger(pos) || pos < 1) {
+        return null;
+    }
+
+    return `${number} - ${pos}`;
+}
+
+/**
  * Sendungsnummern aus der Eingabe: eine je Zeile, auch mit Komma oder Semikolon getrennt; leere und doppelte entfallen.
  */
 export function splitTrackingCodes(text) {
