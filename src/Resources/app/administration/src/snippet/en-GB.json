@@ -100,7 +100,7 @@
                     "neutral": "Neutral shipping: default sender, neutral delivery note with commission and reference",
                     "labels": "Parcel labels via carrier API (GLS, UPS, DPD) with the sender",
                     "mailbox": "Tracking numbers from GLS, UPS, DHL and DPD shipping emails with review list",
-                    "pickupReady": "\"Ready for pickup\" email as soon as production reports completion"
+                    "pickupReady": "\"Ready for pickup\" email as soon as production reports a pickup order as finished"
                 }
             }
         },
@@ -448,10 +448,12 @@
             "buttonCancelConfirm": "Cancel shipment",
             "labelReasonCode": "Reason",
             "helpReasonCode": "Why the shipment is void, e.g. “Entered twice” if the same parcel was recorded twice. Other plugins such as Ordo see the reason.",
+            "cancelReasonOther": "Other reason ({code})",
             "cancelReasons": {
                 "manual": "Other",
                 "wrong_address": "Wrong address",
                 "duplicate": "Entered twice",
+                "other": "Other",
                 "label_cancelled": "Shipping label cancelled"
             },
             "labelReason": "Explanation",

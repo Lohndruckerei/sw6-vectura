@@ -15,10 +15,10 @@ const PICKUP_METHOD = 'ld_vectura_pickup';
 /** Bestellungen, deren Lieferungen noch ausstehen können (abgeschlossene und stornierte zählen nicht). */
 const OPEN_ORDER_STATES = ['open', 'in_progress'];
 
-/** Ausbaustand v0.10.0 (KONZEPT 11, UMSETZUNG 7): vorhanden und geplant, Texte unter ld-vectura.overview.roadmap. */
+/** Ausbaustand v0.16.0 (KONZEPT 11, UMSETZUNG 7): vorhanden und geplant, Texte unter ld-vectura.overview.roadmap. */
 const ROADMAP = {
-    done: ['tariffs', 'shipments', 'shippingMail', 'pickup', 'logistics'],
-    planned: ['schedule', 'cost', 'neutral', 'labels', 'mailbox', 'pickupReady'],
+    done: ['tariffs', 'shipments', 'shippingMail', 'pickup', 'pickupReady', 'logistics'],
+    planned: ['schedule', 'cost', 'neutral', 'labels', 'mailbox'],
 };
 
 /**
