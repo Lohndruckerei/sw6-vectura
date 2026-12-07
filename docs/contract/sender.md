@@ -1,7 +1,7 @@
 # Vertrag Absender: öffentlicher Dienst `SenderProvider` (Vectura ↔ Partnerportal, LieferLotse, Opus)
 
-**Entwurf 07.12.2026** (Benutzerentscheidung vec-26-1 a vom 07.12.2026); Antwort des Partnerportals vom 07.12.2026
-eingearbeitet (Abschnitt 4), Gegenlesen durch das Portal offen.
+**Umgesetzt in v0.17.0** (Entwurf 07.12.2026, Benutzerentscheidung vec-26-1 a vom 07.12.2026); Antwort des Partnerportals vom
+07.12.2026 eingearbeitet (Abschnitt 4), vom Portal bestätigt.
 Grundlage: KONZEPT 7.1 „Neutraler Versand“ (Schnappschuss `order.customFields.ld_shipping_sender`, Standardabsender in
 der Plugin-Konfiguration).
 
