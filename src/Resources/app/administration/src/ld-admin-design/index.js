@@ -1,4 +1,4 @@
-/* GENERIERT aus ld-admin-design 1.7.0 (62281af) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
+/* GENERIERT aus ld-admin-design 1.8.0 (7de9e5c) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
 /**
  * Lohndruckerei Admin-Design (Richtung B · Druckbogen) für LdVectura.
  *
@@ -7,7 +7,7 @@
  * `lvDesignClass` an ihr Wurzelelement. `lvDesign` ist immer 'b'; die Wahl A/B/C über
  * `LdVectura.config.adminDesign` und user_config `ld-vectura.admin-design` gibt es nicht mehr.
  * Bausteine: lv-design-switch (nur noch „Markieren“), lv-status, lv-chip, lv-transport-chip,
- * lv-tabs, lv-info-card, lv-tile-board, lv-picker, lv-workspace-frame (mit workspace.js); Klassen siehe design.scss und DESIGN.md.
+ * lv-tabs, lv-info-card, lv-tile-board, lv-picker, lv-workplace-jump, lv-workspace-frame (mit workspace.js); Klassen siehe design.scss und DESIGN.md.
  */
 import './design.scss';
 import deDE from './snippet/de-DE.json';
@@ -105,5 +105,6 @@ Shopware.Component.register('lv-tabs', () => import('./component/tabs'));
 Shopware.Component.register('lv-info-card', () => import('./component/info-card'));
 Shopware.Component.register('lv-tile-board', () => import('./component/tile-board'));
 Shopware.Component.register('lv-picker', () => import('./component/picker'));
+Shopware.Component.register('lv-workplace-jump', () => import('./component/workplace-jump'));
 // Vollbild-Arbeitsplatz (DESIGN.md 7.12); Routen und Guard: import { registerWorkspace, workspaceRoutes } from './ld-admin-design/workspace'
 Shopware.Component.register('lv-workspace-frame', () => import('./component/workspace-frame'));
