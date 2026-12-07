@@ -139,6 +139,9 @@ class ShipmentFlowEvent extends Event implements FlowEventAware, OrderAware, Mai
             'trackingUrls' => $this->payload['trackingUrls'] ?? [],
             'carrierKey' => $this->payload['carrierKey'] ?? null,
             'positions' => $this->positions,
+            // Ersatzsendung (sendungen.md 7.5): kurz für den Betreff (VARCHAR 255)
+            'complaintId' => $this->payload['complaintId'] ?? null,
+            'complaintNumber' => $this->payload['complaintNumber'] ?? null,
         ];
     }
 

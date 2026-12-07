@@ -368,8 +368,10 @@ Ablauf:
 `GET /api/_action/ld-vectura/order/{orderId}/damage-reports` (Recht `order:read`): Liste der Schadensfälle der Bestellung,
 älteste zuerst. Je Eintrag die Felder aus 7.2 und dazu:
 
-- `deadline`: `{ date: "Y-m-d" | null, days: int | null, immediately: bool, overdue: bool }` (`overdue`: Datum vorbei
-  und noch nicht gemeldet);
+- `deadline`: `{ date: "Y-m-d" | null, days: int | null, immediately: bool, overdue: bool, reason: string | null }`
+  (`overdue`: Datum vorbei und noch nicht gemeldet). `reason` sagt, warum es keine Frist gibt (Ergänzung 07.12.2026,
+  Shop-Test): `no_shipment` (Schadensfall ohne Sendung), `carrier_unknown` (Sendung ohne Versanddienstleister bzw.
+  unbekannter Schlüssel), `not_configured` (Frist am Versanddienstleister nicht gepflegt); mit Frist `null`;
 - `claimUrl`: Link zum Schadensformular des Versanddienstleisters oder `null`;
 - `data`: der **Datenblock** zum Kopieren in das Schadensformular:
   - `carrier` `{ key, name }` | null, `trackingCodes[]`, `trackingUrls[]`, `shippedAt` (`Y-m-d`);
@@ -432,9 +434,11 @@ Regeln für Ersatzsendungen:
   der Nutzlast (Abschnitt 3; bei normalen Sendungen `null`). Ordo ordnet die Sendung damit der Reklamation zu und zählt
   sie nicht als Mehrmenge (Ordo-Vertrag 1.10, 5.7.8).
 - **Mail:** Die Versandmail (5.1/5.2) einer Ersatzsendung hat den Betreff „Ersatzlieferung zu Reklamation
-  REKLA_270001 - 1 – Bestellung 270001“ bzw. „Replacement delivery for complaint … – order …“ und die Zeile
-  „Ersatzlieferung zu Reklamation …“ / „Replacement delivery for complaint …“ über den Positionen. Ohne Nummer:
-  „Ersatzlieferung zu Ihrer Reklamation“. Neue Vorlagen per Migration nur, wenn unverändert (wie 5.2).
+  REKLA_270001 - 1, Bestellung 270001“ bzw. „Replacement delivery for complaint …, order …“ (ohne Nummer
+  „Ersatzlieferung zur Bestellung …“ / „Replacement delivery for order …“; Betreff höchstens 255 Zeichen, Spalte
+  `mail_template_translation.subject`; dafür trägt das Flow-Ereignis zusätzlich die Werte `complaintId` und
+  `complaintNumber` auf oberster Ebene) und die Zeile „Ersatzlieferung zu Reklamation …“ / „Replacement delivery for
+  complaint …“ über den Positionen. Ohne Nummer: „Ersatzlieferung zu Ihrer Reklamation“. Neue Vorlagen per Migration nur, wenn unverändert (wie 5.2).
 - `forOrder` und die Antwort von `registerExternal` tragen `complaintId` und `complaintNumber`.
 
 **Ersatz aus der internen Produktion (Opus 0.14, mit Opus abgestimmt 06.12.2026):** Ab Opus 0.14 tragen alle

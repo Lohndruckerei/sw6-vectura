@@ -228,12 +228,16 @@ final class DamageReportServiceTest extends TestCase
     public function testDeadline(): void
     {
         $shipped = new \DateTimeImmutable('2026-12-03T23:30:00+00:00'); // in Berlin schon der 04.12.
-        self::assertSame(['date' => '2026-12-11', 'days' => 7, 'immediately' => false, 'overdue' => false], DamageReportService::deadline(7, $shipped, null, new \DateTimeImmutable('2026-12-11T10:00:00+01:00')));
+        self::assertSame(['date' => '2026-12-11', 'days' => 7, 'immediately' => false, 'overdue' => false, 'reason' => null], DamageReportService::deadline(7, $shipped, null, new \DateTimeImmutable('2026-12-11T10:00:00+01:00')));
         self::assertTrue(DamageReportService::deadline(7, $shipped, null, new \DateTimeImmutable('2026-12-12T10:00:00+01:00'))['overdue']);
         self::assertFalse(DamageReportService::deadline(7, $shipped, new \DateTimeImmutable('2026-12-05'), new \DateTimeImmutable('2026-12-12T10:00:00+01:00'))['overdue']);
-        self::assertSame(['date' => '2026-12-04', 'days' => 0, 'immediately' => true, 'overdue' => false], DamageReportService::deadline(0, $shipped, null, new \DateTimeImmutable('2026-12-04T12:00:00+01:00')));
+        self::assertSame(['date' => '2026-12-04', 'days' => 0, 'immediately' => true, 'overdue' => false, 'reason' => null], DamageReportService::deadline(0, $shipped, null, new \DateTimeImmutable('2026-12-04T12:00:00+01:00')));
         self::assertNull(DamageReportService::deadline(null, $shipped, null)['date']);
         self::assertNull(DamageReportService::deadline(7, null, null)['date']);
+        // Grund ohne Frist (Shop-Test 10366: Sendung ohne Versanddienstleister)
+        self::assertSame('not_configured', DamageReportService::deadline(null, $shipped, null)['reason']);
+        self::assertSame('no_shipment', DamageReportService::deadline(7, null, null)['reason']);
+        self::assertSame('carrier_unknown', DamageReportService::deadline(null, $shipped, null, null, false)['reason']);
     }
 
     public function testReportInput(): void

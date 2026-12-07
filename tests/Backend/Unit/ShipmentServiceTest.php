@@ -650,6 +650,7 @@ final class ShipmentServiceTest extends TestCase
         $flow = $this->dispatcher->events[1];
         self::assertTrue($flow instanceof ShipmentFlowEvent);
         self::assertSame('c-4711', $flow->getValues()['shipment']['complaintId']);
+        self::assertSame('REKLA_10323 - 1', $flow->getValues()['complaintNumber']);
 
         // Ersatz zählt nicht zur versendeten Menge (Lieferstatus, offene Menge)
         $rows = [];
