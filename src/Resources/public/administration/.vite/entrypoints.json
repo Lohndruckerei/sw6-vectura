@@ -3,36 +3,37 @@
   "entryPoints": {
     "ld-vectura": {
       "css": [
-        "/bundles/ldvectura/administration/assets/ld-vectura-DaUBY4_X.css"
+        "/bundles/ldvectura/administration/assets/ld-vectura-BdPN87yC.css"
       ],
       "dynamic": [
+        "/bundles/ldvectura/administration/assets/marker-ui-ZCP0QN8u.js",
         "/bundles/ldvectura/administration/assets/index-KKVYuslW.js",
-        "/bundles/ldvectura/administration/assets/index-EwBBwyEt.js",
-        "/bundles/ldvectura/administration/assets/index-Dmc2d-oM.js",
-        "/bundles/ldvectura/administration/assets/index-rQi3UxmD.js",
-        "/bundles/ldvectura/administration/assets/index-1lG6qQjs.js",
+        "/bundles/ldvectura/administration/assets/index-B_qajZQ1.js",
+        "/bundles/ldvectura/administration/assets/index-BxJxhKMm.js",
+        "/bundles/ldvectura/administration/assets/index-CZ0Gp4_7.js",
+        "/bundles/ldvectura/administration/assets/index-tdsKkTCa.js",
         "/bundles/ldvectura/administration/assets/index-WlbL9UEn.js",
         "/bundles/ldvectura/administration/assets/index-Dec5smda.js",
-        "/bundles/ldvectura/administration/assets/index-DZEms9sl.js",
-        "/bundles/ldvectura/administration/assets/index-BgsEUzO8.js",
-        "/bundles/ldvectura/administration/assets/index-BmgAoGgP.js",
+        "/bundles/ldvectura/administration/assets/index-B0_EzURW.js",
+        "/bundles/ldvectura/administration/assets/index-CbhFZSNV.js",
+        "/bundles/ldvectura/administration/assets/index-BRXgUjPz.js",
         "/bundles/ldvectura/administration/assets/index-DfLBgdc3.js",
         "/bundles/ldvectura/administration/assets/index-CXhZ7p_R.js",
         "/bundles/ldvectura/administration/assets/index-DlMlZBvz.js",
         "/bundles/ldvectura/administration/assets/index-DM_h0Fvk.js",
         "/bundles/ldvectura/administration/assets/index-D0YEA2Uj.js",
-        "/bundles/ldvectura/administration/assets/index-CwifLD8u.js",
-        "/bundles/ldvectura/administration/assets/index-B_-znoyr.js",
-        "/bundles/ldvectura/administration/assets/index-BrWDDFrk.js",
-        "/bundles/ldvectura/administration/assets/index-B-y_k0M8.js",
-        "/bundles/ldvectura/administration/assets/index-CeJV5sjC.js",
-        "/bundles/ldvectura/administration/assets/index-iytF_PwC.js",
-        "/bundles/ldvectura/administration/assets/index-DpWTu5js.js",
-        "/bundles/ldvectura/administration/assets/index-NvODjN_p.js",
-        "/bundles/ldvectura/administration/assets/index-C-5gOm7i.js"
+        "/bundles/ldvectura/administration/assets/index-By4zMmO-.js",
+        "/bundles/ldvectura/administration/assets/index-k912O2K-.js",
+        "/bundles/ldvectura/administration/assets/index-BNZPUp3i.js",
+        "/bundles/ldvectura/administration/assets/index-D5Sw_0BN.js",
+        "/bundles/ldvectura/administration/assets/index-BtOkb9_X.js",
+        "/bundles/ldvectura/administration/assets/index-oBaabqpn.js",
+        "/bundles/ldvectura/administration/assets/index-X7x2yX0C.js",
+        "/bundles/ldvectura/administration/assets/index-CViv58uK.js",
+        "/bundles/ldvectura/administration/assets/index-CqtJr_wm.js"
       ],
       "js": [
-        "/bundles/ldvectura/administration/assets/ld-vectura-BqfqtbqC.js"
+        "/bundles/ldvectura/administration/assets/ld-vectura-DDaNbcS2.js"
       ],
       "legacy": false,
       "preload": []
