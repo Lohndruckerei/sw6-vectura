@@ -297,7 +297,7 @@ Regeln:
 **Paketschein (N6b, später):** `registerExternal` bekommt dann `labelReference`; eine beim Label vorbereitete Sendung
 (`prepared`, ohne Ereignis, Nummern noch nicht in `order_delivery`) wird damit versendet. Nicht Teil von schema 1.
 
-## 7. Reklamation „Transportschaden“ und Ersatzsendung (Entwurf 06.12.2026, Benutzer vec-25-1 a, Ordo F29 a, Ordo-Vertrag 1.10 5.7.8)
+## 7. Reklamation „Transportschaden“ und Ersatzsendung (umgesetzt in v0.16.0; Entwurf 06.12.2026, Benutzer vec-25-1 a, Ordo F29 a, Ordo-Vertrag 1.10 5.7.8)
 
 Ordo führt die Reklamation (Ordo-Vertrag 1.10, 5.7). Vectura hilft bei der Schadensmeldung beim Versanddienstleister und
 verschickt den Ersatz. Es gibt keine Schnittstelle zum Versanddienstleister; die kommt mit N6b (Sendungsverfolgung,
