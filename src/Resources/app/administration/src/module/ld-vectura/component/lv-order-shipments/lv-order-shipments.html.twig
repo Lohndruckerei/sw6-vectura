@@ -115,8 +115,8 @@
                 <lv-chip v-bind="originChip(shipment)" />
                 <lv-chip
                     v-if="shipment.complaintId"
-                    color="c2"
-                    icon="regular-exchange-s"
+                    color="neutral"
+                    icon="regular-undo"
                     :label="replacementLabel(shipment)"
                     :title="$tc('ld-vectura.shipments.helpReplacement')"
                 />
