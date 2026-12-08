@@ -130,7 +130,7 @@ Zustellung Mi. Zum Vergleich 1 AT, Annahmeschluss 11:30: Bestellung Mo 11:05 →
 | Frage | Entscheidung |
 |---|---|
 | 1 Annahmeschluss | 11:30 Uhr, bei 0,5 AT 11:00 Uhr; gilt für Bestellung **und** vollständige Druckdaten (Start erst, wenn beides da ist). Einstellbar. |
-| 2 Profile je Lieferant | Beispielwerte als Start (intern 0,5/1/2/3/5/10 AT, Comdatek 1/2/3/5 AT), ohne Grenzen; der Benutzer pflegt die echten Werte in der Administration. |
+| 2 Profile je Lieferant | Beispielwerte als Start (intern 0,5/1/2/3/4/5/6/8/10 AT, Comdatek 1/2/3/4/5/6/8 AT; Mensura `at-0` beim 0,5-AT-Profil, `express` bei 3 AT, `standard` bei 5 AT, `at-7` ohne Profil), ohne Grenzen; der Benutzer pflegt die echten Werte in der Administration. |
 | 3 Samstag | weder Produktions- noch Zustelltag (Mo–Fr). |
 | 4 Unterschiedliche Produktionszeiten | **immer getrennt**: jede Position kommt zu ihrem eigenen Termin. Dafür kommt je Position bzw. je Termin eine **eigene Versandpauschale** dazu („soweit die Idee“, Ausgestaltung in den Tarifen noch offen, eigener Schritt mit Rückfrage). Abweichend von Abschnitt 4: „Sendung = späteste Position der Quelle“ entfällt; die Bestellung zeigt nur als Gesamtinfo den spätesten Termin. |
 | 5 Verschiebung nach der Bestellung | Kunde wird nur informiert (Mail mit neuem Termin und Grund), keine Zustimmung; Erstattung eines Express-Aufschlags von Hand über Ordo. |
