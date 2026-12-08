@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Core\Content\Source;
 
+use Lohndruckerei\Vectura\Core\Content\Calendar\CalendarDefinition;
 use Lohndruckerei\Vectura\Core\Content\Carrier\CarrierDefinition;
+use Lohndruckerei\Vectura\Core\Content\ProductionProfile\ProductionProfileDefinition;
 use Lohndruckerei\Vectura\Core\Content\Source\Aggregate\SourceCarrier\SourceCarrierDefinition;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityDefinition;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\BoolField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\FkField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\CascadeDelete;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\PrimaryKey;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\Required;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\SearchRanking;
@@ -15,6 +19,8 @@ use Shopware\Core\Framework\DataAbstractionLayer\Field\IdField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\JsonField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\LongTextField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\ManyToManyAssociationField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\ManyToOneAssociationField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\OneToManyAssociationField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\StringField;
 use Shopware\Core\Framework\DataAbstractionLayer\FieldCollection;
 
@@ -68,6 +74,11 @@ class SourceDefinition extends EntityDefinition
             new JsonField('transit_days', 'transitDays'),
             new BoolField('active', 'active'),
             new LongTextField('notes', 'notes'),
+            // Kalender für Produktion und Laufzeit (Modul „Termine“); leer = Mensura-Arbeitstage als Rückfall
+            new FkField('calendar_id', 'calendarId', CalendarDefinition::class),
+
+            new ManyToOneAssociationField('calendar', 'calendar_id', CalendarDefinition::class, 'id', false),
+            (new OneToManyAssociationField('productionProfiles', ProductionProfileDefinition::class, 'source_id'))->addFlags(new CascadeDelete()),
 
             new ManyToManyAssociationField(
                 'carriers',

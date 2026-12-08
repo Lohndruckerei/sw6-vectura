@@ -24,6 +24,26 @@
             <tag name="shopware.entity.definition" entity="ld_vectura_source_carrier"/>
         </service>
 
+        <!-- Modul „Termine“ (docs/contract/termine.md, TERMINE.md) -->
+        <service id="Lohndruckerei\Vectura\Core\Content\Calendar\CalendarDefinition">
+            <tag name="shopware.entity.definition" entity="ld_vectura_calendar"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Core\Content\ProductionProfile\ProductionProfileDefinition">
+            <tag name="shopware.entity.definition" entity="ld_vectura_production_profile"/>
+        </service>
+        <!-- Öffentlicher Dienst Termine für andere Plugins (on-invalid="null") -->
+        <service id="Lohndruckerei\Vectura\Service\Schedule\ScheduleProvider" public="true">
+            <argument type="service" id="ld_vectura_source.repository"/>
+            <argument type="service" id="ld_vectura_zone.repository"/>
+            <argument type="service" id="country.repository"/>
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Pickup\PickupSupplierLookup"/>
+            <argument type="service" id="Shopware\Core\Checkout\Cart\SalesChannel\CartService" on-invalid="null"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Controller\ScheduleController" public="true">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Schedule\ScheduleProvider"/>
+        </service>
+
         <service id="Lohndruckerei\Vectura\Core\Content\Tariff\TariffDefinition">
             <tag name="shopware.entity.definition" entity="ld_vectura_tariff"/>
         </service>

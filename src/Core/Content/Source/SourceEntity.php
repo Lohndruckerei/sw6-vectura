@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Core\Content\Source;
 
+use Lohndruckerei\Vectura\Core\Content\Calendar\CalendarEntity;
 use Lohndruckerei\Vectura\Core\Content\Carrier\CarrierCollection;
+use Lohndruckerei\Vectura\Core\Content\ProductionProfile\ProductionProfileCollection;
 use Shopware\Core\Framework\DataAbstractionLayer\Entity;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityIdTrait;
 
@@ -34,6 +36,12 @@ class SourceEntity extends Entity
     protected ?string $notes = null;
 
     protected ?CarrierCollection $carriers = null;
+
+    protected ?string $calendarId = null;
+
+    protected ?CalendarEntity $calendar = null;
+
+    protected ?ProductionProfileCollection $productionProfiles = null;
 
     public function getName(): string
     {
@@ -144,5 +152,35 @@ class SourceEntity extends Entity
     public function setCarriers(CarrierCollection $carriers): void
     {
         $this->carriers = $carriers;
+    }
+
+    public function getCalendarId(): ?string
+    {
+        return $this->calendarId;
+    }
+
+    public function setCalendarId(?string $calendarId): void
+    {
+        $this->calendarId = $calendarId;
+    }
+
+    public function getCalendar(): ?CalendarEntity
+    {
+        return $this->calendar;
+    }
+
+    public function setCalendar(?CalendarEntity $calendar): void
+    {
+        $this->calendar = $calendar;
+    }
+
+    public function getProductionProfiles(): ?ProductionProfileCollection
+    {
+        return $this->productionProfiles;
+    }
+
+    public function setProductionProfiles(ProductionProfileCollection $productionProfiles): void
+    {
+        $this->productionProfiles = $productionProfiles;
     }
 }

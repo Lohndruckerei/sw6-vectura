@@ -24,9 +24,11 @@ class LdVectura extends Plugin
         'ld_vectura_shipment',
         'ld_vectura_format_tier',
         'ld_vectura_tariff',
+        'ld_vectura_production_profile',
         'ld_vectura_source_carrier',
         'ld_vectura_zone_country',
         'ld_vectura_source',
+        'ld_vectura_calendar',
         'ld_vectura_carrier',
         'ld_vectura_zone',
     ];
