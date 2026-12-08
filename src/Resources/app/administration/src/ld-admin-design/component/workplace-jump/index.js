@@ -1,4 +1,4 @@
-/* GENERIERT aus ld-admin-design 1.8.0 (7de9e5c) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
+/* GENERIERT aus ld-admin-design 1.8.2 (b43b1cc) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
 import { WORKPLACES } from '../../constants';
 
 /**
@@ -30,7 +30,7 @@ export default {
         orderId: { type: String, default: null },
         lineItemId: { type: String, default: null },
         orderNumber: { type: String, default: null },
-        /** Positionsnummer in der Bestellung (z. B. 2), für Opus „10023 - 2“. */
+        /** Positionsnummer in der Bestellung (z. B. 2), für Opus „10023-2“. */
         positionNumber: { type: [String, Number], default: null },
     },
 
