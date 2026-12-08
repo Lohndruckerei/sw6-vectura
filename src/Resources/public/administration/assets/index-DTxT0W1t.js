@@ -1,4 +1,4 @@
-import{N as a}from"./ld-vectura-CxwXGxpj.js";const n={template:`
+import{N as a}from"./ld-vectura-NpcFQ-Jx.js";const n={template:`
 <sw-page class="lv-page" :class="lvDesignClass">
     <template v-if="$slots['search-bar']" #search-bar>
         <slot name="search-bar" />
