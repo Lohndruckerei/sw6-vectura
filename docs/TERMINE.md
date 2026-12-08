@@ -1,6 +1,6 @@
 # Liefertermin, Countdown und Terminplanung (Vorschlag)
 
-Stand: 07.11.2026 · Status: **Ort entschieden: Modul „Termine“ in Vectura**; Details noch Vorschlag; gehört zu [KONZEPT.md](KONZEPT.md) und [UMSETZUNG.md](UMSETZUNG.md)
+Stand: 07.11.2026 · Status: **Ort entschieden: Modul „Termine“ in Vectura**; offene Fragen am 08.12.2026 beantwortet (Abschnitt 8); gehört zu [KONZEPT.md](KONZEPT.md) und [UMSETZUNG.md](UMSETZUNG.md)
 
 ## 1. Anforderung
 
@@ -125,7 +125,21 @@ Zustellung Mi. Zum Vergleich 1 AT, Annahmeschluss 11:30: Bestellung Mo 11:05 →
 | 5 (erweitert) | `ld_vectura_schedule` mit Verlauf, `confirm/hold/resume/reschedule`, Events für Terminbestätigung/-änderung |
 | Workflow-Plugin | ruft die Termin-API auf und versendet Bestätigung/Änderung |
 
-## 8. Offene Fragen
+## 8. Entscheidungen des Benutzers (08.12.2026, vec-33-1 b)
+
+| Frage | Entscheidung |
+|---|---|
+| 1 Annahmeschluss | 11:30 Uhr, bei 0,5 AT 11:00 Uhr; gilt für Bestellung **und** vollständige Druckdaten (Start erst, wenn beides da ist). Einstellbar. |
+| 2 Profile je Lieferant | Beispielwerte als Start (intern 0,5/1/2/3/5/10 AT, Comdatek 1/2/3/5 AT), ohne Grenzen; der Benutzer pflegt die echten Werte in der Administration. |
+| 3 Samstag | weder Produktions- noch Zustelltag (Mo–Fr). |
+| 4 Unterschiedliche Produktionszeiten | **immer getrennt**: jede Position kommt zu ihrem eigenen Termin. Dafür kommt je Position bzw. je Termin eine **eigene Versandpauschale** dazu („soweit die Idee“, Ausgestaltung in den Tarifen noch offen, eigener Schritt mit Rückfrage). Abweichend von Abschnitt 4: „Sendung = späteste Position der Quelle“ entfällt; die Bestellung zeigt nur als Gesamtinfo den spätesten Termin. |
+| 5 Verschiebung nach der Bestellung | Kunde wird nur informiert (Mail mit neuem Termin und Grund), keine Zustimmung; Erstattung eines Express-Aufschlags von Hand über Ordo. |
+| 6 Feiertage | nur am Produktionsort (Kalender der Quelle); Feiertage am Zielort später. |
+
+Zusätzlich (Partnerportal Stufe 3e, 08.12.2026): Rückwärts-Rechnung ab Wunschtag (spätester Bestell- und
+Druckdatenzeitpunkt je Produktionszeit, `reachable`, `reason`), siehe Vertragsentwurf `contract/termine.md`.
+
+## 8a. Ursprüngliche offene Fragen (beantwortet)
 
 1. Annahmeschluss je Produktionszeit: 0,5 AT bis 11:00, alle anderen bis 11:30? Gilt er für Bestellung **und**
    Druckdaten (Vorschlag: ja, Start erst mit vollständigen Daten)?
