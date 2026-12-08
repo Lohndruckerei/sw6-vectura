@@ -104,7 +104,9 @@ public function backward(array $input, SalesChannelContext|Context $context): ar
 ```
 
 Wirft keine Ausnahmen für fachliche Fälle; Fehler stehen in `reason`. Ungültige Eingaben → Antwort mit
-`reason: "invalid_input"`, `invalidFields` und leeren `positions`.
+`reason: "invalid_input"`, `invalidFields` (z. B. `desiredDate`, `countryIso`, `sourceId` unbekannt, `positions.3`,
+`positions.lineItemId` ohne `SalesChannelContext`) und leeren `positions`. Alle Schlüssel aus 4.2 sind immer da
+(leer = `null` bzw. `[]`).
 
 ### 4.1 Eingabe
 
@@ -192,12 +194,13 @@ trotzdem alle.
 | `selectedKey` | gewählte Produktionszeit der Position oder `null` |
 | `deliveryDate` | vorwärts: `delivery.latest` des gewählten Profils; rückwärts: `desiredDate`, wenn das gewählte Profil `reachable` ist; sonst `null` |
 | `earliestDeliveryDate` | frühester sicherer Liefertag (kleinstes `delivery.latest` vorwärts über alle Profile); gesamt: der späteste der Positionen |
-| `profiles[]` | aktive Profile der Quelle, nach `position` bzw. Produktionstagen. Vorwärts entfällt `reachable` (immer `true`) |
+| `profiles[]` | aktive Profile der Quelle, nach `position` bzw. Produktionstagen. Vorwärts ist `reachable` immer `true` (Gründe wie `no_transit` stehen trotzdem in `reason`) |
 | `startsToday` | `false` = der Annahmeschluss heute ist vorbei bzw. heute ist kein Arbeitstag; das Frontend zeigt „ab jetzt zählt `productionStart`“ |
 | `delivery` | `{earliest, latest}`; `null` ohne Zone bzw. ohne Laufzeit für die Zone |
 | `reachable` (gesamt / Position) | Position: gewähltes Profil erreichbar, ohne Auswahl irgendein Profil. Gesamt: alle Positionen |
 | `order.deliveryDate` | spätester `deliveryDate` aller Positionen, nur Gesamtinfo; `null`, wenn eine fehlt |
-| `closedDays` | nur rückwärts: Nicht-Liefertage von heute bis `desiredDate` + 31 Tage, vereinigt über die Kalender der beteiligten Quellen (`weekend`, `holiday`) |
+| `closedDays` | rückwärts: Nicht-Liefertage von heute bis `desiredDate` + 31 Tage, vereinigt über die Kalender der beteiligten Quellen (`weekend`, `holiday`; Feiertag geht vor Wochenende); vorwärts `[]` |
+| `desiredDate` | rückwärts der Wunschtag, vorwärts `null` |
 
 **`reason`** (fester Schlüssel, Texte macht der Aufrufer; Unbekanntes wie „nicht erreichbar“ behandeln):
 
@@ -220,14 +223,15 @@ Neue Felder und Schlüssel kommen nur dazu; bestehende ändern ihre Bedeutung ni
 
 ## 5. Store-API `POST /store-api/ld-vectura/schedule`
 
-Body wie 4.1 ohne `at`. Mit `desiredDate` rückwärts, sonst vorwärts. Antwort wie 4.2 (`200`). Der Warenkorb ist der des
+Body wie 4.1 ohne `at` und `salesChannelId`. Mit `desiredDate` rückwärts, sonst vorwärts. Antwort wie 4.2 (`200`). Der Warenkorb ist der des
 Kontext-Tokens. Fehler: `400` `LD_VECTURA__SCHEDULE_INVALID_INPUT` (mit `meta.invalidFields`), z. B. bei `at`, falschem
 Datum oder mehr als 100 Positionen.
 
 ## 6. Admin-API
 
 - `POST /api/_action/ld-vectura/schedule`, Recht `ld_vectura_source:read`: Body wie 4.1 mit `at` und optional
-  `salesChannelId` (Versandart, Mensura-Werte). `lineItemId` gibt es hier nicht. Antwort wie 4.2.
+  `salesChannelId` (für Mensuras Einstellungen je Verkaufskanal). Mit `desiredDate` rückwärts, sonst vorwärts.
+  `lineItemId` gibt es hier nicht, `shippingMethodId` ist `null`. Antwort wie 4.2, Fehler wie 5.
 - Lesen und Pflegen der Entities über die Standard-Admin-API (`/api/search/ld-vectura-calendar`,
   `/api/search/ld-vectura-production-profile`). Die Oberfläche baut der Bereich Arbeitsplatz.
 
