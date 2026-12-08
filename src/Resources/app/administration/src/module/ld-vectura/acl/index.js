@@ -2,7 +2,8 @@
  * Rechte für Vectura, freigegeben je Rolle unter Einstellungen → Benutzer & Rechte → Rollen.
  *
  * Bereich „Vectura (Versand)“ (Ansehen/Bearbeiten/Anlegen/Löschen, Schlüssel `ld_vectura`): Zonen, Carrier,
- * Versandquellen – nur Stammdaten und Kundenpreise. Zusätzliche Rechte (`ld_vectura.<recht>`):
+ * Versandquellen, Kalender und Produktionszeiten – nur Stammdaten und Kundenpreise. Der Terminrechner (Admin-API
+ * schedule) braucht nur Ansehen (`ld_vectura_source:read`). Zusätzliche Rechte (`ld_vectura.<recht>`):
  * - cost   Einkaufskosten (EK-Regeln, Schnappschuss, Deckung) – Entities folgen mit Fahrplan-Schritt 4, serverseitig
  *          geschützt, nie in der Store-API
  * - admin  Postfach-Zugang und Plugin-Einstellungen (Fahrplan-Schritt 6)
@@ -12,6 +13,8 @@ const MASTER_DATA = [
     'ld_vectura_carrier',
     'ld_vectura_source',
     'ld_vectura_tariff',
+    // Termine: Kalender (Arbeitstage, Feiertage) der Versandquellen
+    'ld_vectura_calendar',
 ];
 
 /** Unterdaten, die beim Bearbeiten einer Detailseite entstehen oder entfernt werden (Länder, Carrier, Staffelstufen). */
@@ -19,6 +22,8 @@ const MAPPINGS = [
     'ld_vectura_zone_country',
     'ld_vectura_source_carrier',
     'ld_vectura_format_tier',
+    // Produktionszeiten einer Versandquelle (Reiter „Termine“), gespeichert mit der Quelle
+    'ld_vectura_production_profile',
 ];
 
 const privileges = (entities, ...actions) => entities.flatMap((entity) => actions.map((action) => `${entity}:${action}`));
@@ -39,6 +44,8 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
                 'shipping_method:read',
                 // Lieferantenauswahl der Versandquellen (nur wirksam, wenn LieferLotse installiert ist)
                 'ld_supplier:read',
+                // Terminrechner: Verkaufskanal für Mensuras Einstellungen (Annahmeschluss, Arbeitstage)
+                'sales_channel:read',
                 'user_config:read',
                 'user_config:create',
                 'user_config:update',

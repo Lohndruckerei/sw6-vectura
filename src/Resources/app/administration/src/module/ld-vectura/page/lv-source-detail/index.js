@@ -5,7 +5,7 @@ const { Criteria } = Shopware.Data;
 
 /**
  * Versandquelle: intern oder Lieferant (LieferLotse, ohne Fremdschlüssel), Carrier, Annahmeschluss, Laufzeit je Zone
- * (KONZEPT 4.1, UMSETZUNG 2.1).
+ * (KONZEPT 4.1, UMSETZUNG 2.1), Kalender und Produktionszeiten (Reiter „Termine“, Vertrag termine.md 3).
  */
 export default {
     template: `
@@ -24,6 +24,7 @@ export default {
 >
     <template #header-meta>
         <span>{{ $tc('ld-vectura.source.types.' + entity.type) }}</span>
+        <span v-if="entity.calendar">{{ $tc('ld-vectura.source.schedule.labelCalendar') }}: {{ entity.calendar.name }}</span>
         <span v-if="entity.cutoff">{{ $tc('ld-vectura.source.labelCutoff') }}: {{ entity.cutoff }}</span>
         <span v-if="entity.isDefault">{{ $tc('ld-vectura.source.labelIsDefault') }}</span>
     </template>
@@ -208,6 +209,47 @@ export default {
                 </table>
             </mt-card>
         </template>
+
+        <template v-else-if="active === 'schedule'">
+            <lv-info-card name="source-schedule" :title="$tc('ld-vectura.source.schedule.infoTitle')">
+                {{ $tc('ld-vectura.source.schedule.infoText') }}
+            </lv-info-card>
+
+            <mt-banner v-if="profilesChanged" variant="attention" icon="regular-exclamation-triangle">
+                {{ $tc('ld-vectura.source.schedule.unsaved') }}
+            </mt-banner>
+
+            <mt-card position-identifier="lv-source-detail-calendar" :title="$tc('ld-vectura.source.schedule.calendarTitle')">
+                <sw-entity-single-select
+                    v-model:value="entity.calendarId"
+                    entity="ld_vectura_calendar"
+                    label-property="name"
+                    :label="$tc('ld-vectura.source.schedule.labelCalendar')"
+                    :placeholder="$tc('ld-vectura.source.schedule.placeholderCalendar')"
+                    :help-text="$tc('ld-vectura.source.schedule.helpCalendar')"
+                    :disabled="!canEdit || undefined"
+                />
+                <p v-if="!entity.calendarId" class="lv-muted">{{ $tc('ld-vectura.source.schedule.noCalendarHint') }}</p>
+                <div class="lv-source-detail__links">
+                    <router-link v-if="entity.calendarId" :to="{ name: 'ld.vectura.calendarDetail', params: { id: entity.calendarId } }">
+                        <mt-icon name="regular-calendar" size="14px" /> {{ $tc('ld-vectura.source.schedule.openCalendar') }}
+                    </router-link>
+                    <router-link v-else-if="acl.can('ld_vectura.creator')" :to="{ name: 'ld.vectura.calendarCreate' }">
+                        <mt-icon name="regular-plus-circle" size="14px" /> {{ $tc('ld-vectura.calendar.buttonAdd') }}
+                    </router-link>
+                    <router-link v-if="!isNew" :to="{ name: 'ld.vectura.schedule', query: { sourceId: entity.id } }">
+                        <mt-icon name="regular-clock" size="14px" /> {{ $tc('ld-vectura.source.schedule.openSimulator') }}
+                    </router-link>
+                </div>
+            </mt-card>
+
+            <lv-source-profiles
+                :source="entity"
+                :can-edit="canEdit"
+                :fallback-cutoff="entity.cutoff || '11:30'"
+                @changed="profilesChanged = true"
+            />
+        </template>
     </template>
 </lv-detail-page>`,
 
@@ -217,9 +259,9 @@ export default {
         indexRoute: 'ld.vectura.source',
         detailRoute: 'ld.vectura.sourceDetail',
         headline: 'ld-vectura.source.newTitle',
-        associations: ['carriers'],
+        associations: ['carriers', 'productionProfiles', 'calendar'],
         defaults: { active: true, isDefault: false, type: 'internal', transitDays: {} },
-        tabs: ['base', 'transit'],
+        tabs: ['base', 'transit', 'schedule'],
     })],
 
     props: {
@@ -227,7 +269,7 @@ export default {
     },
 
     data() {
-        return { transitRows: [], zonesLoaded: false, cutoffError: null };
+        return { transitRows: [], zonesLoaded: false, cutoffError: null, profilesChanged: false };
     },
 
     computed: {
@@ -251,6 +293,10 @@ export default {
             return SOURCE_TYPES.map((type) => ({ value: type, label: this.$tc(`ld-vectura.source.types.${type}`) }));
         },
 
+        activeProfileCount() {
+            return [...(this.entity?.productionProfiles ?? [])].filter((profile) => profile.active).length;
+        },
+
         transitCount() {
             return this.transitRows.filter((row) => row.min !== null || row.max !== null).length;
         },
@@ -268,6 +314,14 @@ export default {
                     warn: this.transitCount === 0,
                     warnText: this.$tc('ld-vectura.source.transit.warnEmpty'),
                 },
+                {
+                    name: 'schedule',
+                    label: label('schedule'),
+                    icon: 'regular-clock',
+                    count: this.activeProfileCount,
+                    warn: this.activeProfileCount === 0,
+                    warnText: this.$tc('ld-vectura.source.schedule.warnNoProfile'),
+                },
             ];
         },
     },
@@ -275,6 +329,7 @@ export default {
     methods: {
         afterLoad() {
             this.cutoffError = null;
+            this.profilesChanged = false;
             this.loadZones();
         },
 

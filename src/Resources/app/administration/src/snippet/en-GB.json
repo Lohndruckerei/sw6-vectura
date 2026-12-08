@@ -39,6 +39,14 @@
             "carrier": {
                 "title": "Carriers",
                 "description": "Parcel services and tracking"
+            },
+            "calendar": {
+                "title": "Calendars",
+                "description": "Working days and holidays per site"
+            },
+            "schedule": {
+                "title": "Date calculator",
+                "description": "Try dates forwards and backwards"
             }
         },
         "filter": {
@@ -102,7 +110,8 @@
                     "mailbox": "Tracking numbers from GLS, UPS, DHL and DPD shipping emails with review list",
                     "pickupReady": "\"Ready for pickup\" email as soon as production reports a pickup order as finished"
                 }
-            }
+            },
+            "tool": "Tool, no entries of its own"
         },
         "tariff": {
             "newTitle": "New customer tariff",
@@ -330,7 +339,7 @@
             "buttonAdd": "Add shipping source",
             "emptyTitle": "No shipping source yet",
             "emptySubline": "A shipping source is the place a shipment leaves from, e.g. “In-house production” or a supplier such as Comdatek.",
-            "confirmDelete": "Really delete shipping source “{name}”? Its carrier assignment and transit times are deleted as well.",
+            "confirmDelete": "Really delete shipping source “{name}”? Its carrier assignment, transit times and production times are deleted as well.",
             "deleteError": "The shipping source could not be deleted. Is the “Delete” permission missing?",
             "info": {
                 "title": "Shipping sources: where goods come from",
@@ -347,7 +356,8 @@
             },
             "tabs": {
                 "base": "General",
-                "transit": "Transit times"
+                "transit": "Transit times",
+                "schedule": "Dates"
             },
             "labelName": "Name",
             "placeholderName": "e.g. Comdatek",
@@ -394,7 +404,20 @@
             "labelPickupAddress": "Pickup address",
             "placeholderPickupAddress": "e.g. Lohndruckerei production, Sample Street 1, 90000 Nuremberg, Mon–Fri 8am–4pm",
             "helpPickupAddress": "Shown with the shipping method “Pickup” when all items may be picked up and are produced in-house. Multiple lines including pickup hours. Example: “Lohndruckerei production · Sample Street 1 · 90000 Nuremberg · pickup Mon–Fri 8am–4pm after completion notice”.",
-            "pickupHint": "Pickup only applies to shipping sources of type “internal production”. The address of the default source or the first internal source is shown."
+            "pickupHint": "Pickup only applies to shipping sources of type “internal production”. The address of the default source or the first internal source is shown.",
+            "schedule": {
+                "infoTitle": "Dates of this shipping source",
+                "infoText": "The calendar sets the days on which production and delivery take place; the production times say how many working days an item needs and by when it must be in. The transit time per zone is in the “Transit times” tab. You can try everything in the date calculator.",
+                "unsaved": "The production times have changed but are not saved yet. Click “Save” to apply them.",
+                "calendarTitle": "Calendar",
+                "labelCalendar": "Calendar",
+                "placeholderCalendar": "Select calendar …",
+                "helpCalendar": "Working days and holidays at the production site; applies to production and transit. Example: “Bavaria (Nuremberg)” for in-house production, “North Rhine-Westphalia” for Comdatek.",
+                "noCalendarHint": "Without a calendar, the working days and holidays from the Mensura settings apply; without Mensura Mon–Fri without holidays.",
+                "openCalendar": "Open calendar",
+                "openSimulator": "Try in the date calculator",
+                "warnNoProfile": "No active production time – there are no dates for this source."
+            }
         },
         "rule": {
             "pickupAllowed": "Vectura: pickup possible (all items may be picked up and are produced in-house)"
@@ -602,6 +625,248 @@
             "deadlineCarrierUnknown": "Carrier of the shipment unknown – deadline and form not available.",
             "shipmentCount": "1 shipment affected | {count} shipments affected",
             "shipmentNoTracking": "Shipment without tracking number"
+        },
+        "calendar": {
+            "newTitle": "New calendar",
+            "placeholderSearch": "Search calendars …",
+            "buttonAdd": "Add calendar",
+            "emptyTitle": "No calendar yet",
+            "emptySubline": "A calendar sets the working days and holidays of a site, e.g. “Bavaria (Nuremberg)” for in-house production.",
+            "confirmDelete": "Really delete calendar “{name}”? Shipping sources using it will then calculate with the Mensura settings.",
+            "deleteError": "The calendar could not be deleted. Is the “Delete” permission missing?",
+            "info": {
+                "title": "Calendars: when work is done",
+                "text": "Each shipping source gets a calendar. It applies to production and transit: holidays only count at the production site, Saturday is neither a production nor a delivery day. Assign it on the shipping source in the “Dates” tab.",
+                "detail": "Set region and working days; enter company closures and bridge days in the “Days off” tab. Vectura calculates the region's public holidays for every year itself, including Easter and Whitsun."
+            },
+            "filterUnused": "Not assigned",
+            "unused": "Not assigned to a shipping source",
+            "usedBy": "Used by {names} | Used by {names}",
+            "labelName": "Name",
+            "placeholderName": "e.g. Bavaria (Nuremberg)",
+            "helpName": "Name in the admin, ideally with the place. Example: “Bavaria (Nuremberg)” or “North Rhine-Westphalia”.",
+            "labelRegion": "Public holidays",
+            "helpRegion": "Federal state whose public holidays apply. Example: “Bavaria” for Nuremberg – then e.g. Epiphany and Corpus Christi are days off.",
+            "regions": {
+                "none": "None",
+                "DE": "Germany (nationwide)",
+                "DE-BY": "Bavaria",
+                "DE-NW": "North Rhine-Westphalia"
+            },
+            "regionHolidays": {
+                "none": "No public holidays; only the days off from the “Days off” tab count.",
+                "DE": "New Year, Good Friday, Easter Monday, Labour Day, Ascension Day, Whit Monday, German Unity Day, Christmas Day and Boxing Day.",
+                "DE-BY": "Nationwide holidays plus Epiphany, Corpus Christi and All Saints' Day. Assumption Day (15 Aug) does not apply everywhere in Bavaria (e.g. not in Nuremberg) – add it as a day off if needed.",
+                "DE-NW": "Nationwide holidays plus Corpus Christi and All Saints' Day."
+            },
+            "labelWorkingDays": "Working days",
+            "helpWorkingDays": "Days on which production, shipping and delivery take place. Example: Mon–Fri; only select Saturday if work and delivery really happen.",
+            "workingDaysHint": "At least one day stays selected. A click toggles the day.",
+            "helpNotes": "Only visible internally, e.g. “check company holiday in week 52 every year”.",
+            "weekdays": {
+                "1": "Monday",
+                "2": "Tuesday",
+                "3": "Wednesday",
+                "4": "Thursday",
+                "5": "Friday",
+                "6": "Saturday",
+                "7": "Sunday"
+            },
+            "weekdaysShort": {
+                "1": "Mon",
+                "2": "Tue",
+                "3": "Wed",
+                "4": "Thu",
+                "5": "Fri",
+                "6": "Sat",
+                "7": "Sun"
+            },
+            "columnHolidays": "Days off",
+            "columnSources": "Shipping sources",
+            "tabs": {
+                "base": "Master data",
+                "holidays": "Days off"
+            },
+            "holidays": {
+                "infoTitle": "Additional days off",
+                "infoText": "Days on which no work is done in addition to public holidays, e.g. company closure between the years or a bridge day. On these days there is neither production nor delivery.",
+                "title": "Days off",
+                "emptyTitle": "No days off yet",
+                "emptyText": "Enter company closures or bridge days here, e.g. 24 Dec “Christmas Eve”.",
+                "add": "Add day off",
+                "remove": "Remove day off",
+                "columnDate": "Date",
+                "columnName": "Label",
+                "helpDate": "Day on which no work is done. Example: 31/12/2026.",
+                "helpName": "Shown in the date calculator and as the reason in the calendar. Example: “Company closure”.",
+                "placeholderName": "e.g. Company closure",
+                "errorDate": "Date missing.",
+                "errorDuplicate": "This date is already in the list."
+            }
+        },
+        "profile": {
+            "title": "Production times",
+            "add": "Add production time",
+            "emptyTitle": "No production time yet",
+            "emptyText": "A production time says how many working days an item needs, e.g. “1 working day” with order cut-off 11:30.",
+            "labelName": "Label",
+            "labelKey": "Key",
+            "labelProductionDays": "Production days",
+            "labelCutoff": "Order cut-off",
+            "labelServiceCode": "Supplier service",
+            "labelDeliveryKeys": "Mensura values",
+            "cutoffInherited": "No own order cut-off: the shipping source's applies, or 11:30.",
+            "dispatchShort": "ship by {time}",
+            "listHint": "* without its own order cut-off, {cutoff} applies (shipping source, otherwise Mensura or 11:30). Changes here are applied with “Save”.",
+            "newTitle": "New production time",
+            "editTitle": "Production time “{name}”",
+            "placeholderName": "e.g. 1 working day",
+            "helpName": "Shown in the admin and the date calculator. Example: “1 working day” or “Express (0.5 WD)”.",
+            "placeholderKey": "e.g. 1 or 0.5",
+            "helpKey": "Short technical key, unique per shipping source, at most 8 characters. Example: “0.5” for half a day, “1” for one working day.",
+            "helpProductionDays": "0.5 = shipped on the start day; otherwise whole working days from 1 to 30. Example: 1 – start Monday, ship Tuesday.",
+            "labelPosition": "Order",
+            "helpPosition": "Smaller numbers come first, in the shop and the date calculator. Example: 10, 20, 30 …",
+            "placeholderCutoff": "empty = {cutoff}",
+            "helpCutoff": "Order and complete print files must be in by this time (HH:MM) for the day to count. Empty = cut-off of the shipping source. Example: 11:00 for half a day.",
+            "labelDispatchCutoff": "Dispatch cut-off",
+            "placeholderDispatchCutoff": "e.g. 16:00",
+            "helpDispatchCutoff": "Time (HH:MM) by which goods must be ready on the shipping day; information only, the calculation does not use it yet. Example: 16:00 – GLS pickup.",
+            "placeholderServiceCode": "e.g. 24h",
+            "helpServiceCode": "The supplier's service name for this production time. Example: Comdatek “24h”, “48h”, “Eil” or “Standard”.",
+            "placeholderDeliveryKeys": "Enter value and press Enter …",
+            "helpDeliveryKeys": "Technical names of the Mensura values of type “delivery time” that belong to this production time. Only exact matches count. Example: “at-1” for 1 working day, “at-3” and “express” for 3 working days.",
+            "noDeliveryKeysHint": "Without a Mensura value the configurator cannot select this production time; it only appears in the list of all production times.",
+            "limitsTitle": "Limits (prepared)",
+            "limitsHint": "Saved but not evaluated yet. Empty = no limit.",
+            "limits": {
+                "maxQuantity": "Max. pieces",
+                "maxQuantityHelp": "Largest quantity possible in this time. Example: 50 pieces for half a day.",
+                "maxAreaM2": "Max. m²",
+                "maxAreaM2Help": "Largest print area per item in m². Example: 20 m².",
+                "maxLengthMm": "Max. length (mm)",
+                "maxLengthMmHelp": "Longest side of a board in mm. Example: 3050 mm."
+            },
+            "labelActive": "Active",
+            "helpActive": "Inactive production times are neither offered nor calculated. Example: switch off half a day during holidays.",
+            "helpNotes": "Only visible internally, e.g. “only for foil and paper”.",
+            "apply": "Apply",
+            "confirmDelete": "Remove production time “{name}”? It will be deleted with “Save”.",
+            "halfDay": "0.5 working days (shipped on the start day)",
+            "days": "1 working day | {days} working days",
+            "copy": "Copy",
+            "copySuffix": "copy",
+            "errorKey": "Enter a key with 1–8 characters, only digits, letters, dot, dash, e.g. 0.5 or 1.",
+            "errorKeyDuplicate": "Another production time of this shipping source already has this key.",
+            "errorName": "Label missing, e.g. “1 working day”.",
+            "errorProductionDays": "Production days: 0.5 or a whole number from 1 to 30.",
+            "state": {
+                "noDeliveryKeys": "No Mensura value"
+            }
+        },
+        "simulator": {
+            "calculate": "Calculate date",
+            "info": {
+                "title": "Date calculator: try dates",
+                "text": "Calculates like the shop, with calendar, production times and transit times of the shipping source. Forwards: when do the goods arrive if ordered now? Backwards: by when must order and print files be in so that they arrive on the desired day? With a different reference time you see e.g. what happens at 11:05 instead of 10:20."
+            },
+            "inputTitle": "Input",
+            "labelDirection": "Direction",
+            "helpDirection": "“Forwards” calculates the earliest delivery day from the reference time, “Backwards” the latest deadline from the desired day. Example: installation day Friday → backwards.",
+            "directions": {
+                "forward": "Forwards (from now)",
+                "backward": "Backwards (from desired day)"
+            },
+            "labelSource": "Shipping source",
+            "placeholderSource": "Default source",
+            "helpSource": "Where goods ship from; empty = default source. Example: “Comdatek” to see its production times.",
+            "labelDeliveryKey": "Selected production time",
+            "helpDeliveryKey": "Mensura value of an item, e.g. “at-1”. The calculator then shows delivery day and status for this choice; without a selection all production times.",
+            "allProfiles": "No selection (all production times)",
+            "labelCountry": "Delivery country",
+            "placeholderCountry": "Select country …",
+            "helpCountry": "Together with the postcode it determines the zone and thus the transit time. Example: Austria – 3 working days instead of 1.",
+            "labelZipcode": "Postcode",
+            "placeholderZipcode": "e.g. 90427",
+            "helpZipcode": "Only needed if zones differ by postcode. Example: 90427 for Nuremberg.",
+            "labelDesiredDate": "Desired day",
+            "helpDesiredDate": "Day by which the goods must arrive, e.g. the installation day. Must be a working day.",
+            "labelAtDate": "Reference day",
+            "helpAtDate": "Day on which the order is “placed”; empty = today. Example: Friday, to try the weekend.",
+            "labelAtTime": "Reference time",
+            "placeholderAtTime": "empty = now",
+            "helpAtTime": "Time (HH:MM, German time) of the order; empty = now or 00:00 on the reference day. Example: 11:05 – just after the cut-off.",
+            "labelSalesChannel": "Sales channel",
+            "placeholderSalesChannel": "all sales channels",
+            "helpSalesChannel": "Only relevant if Mensura has its own working days or cut-off per sales channel (fallback without calendar). Example: Storefront.",
+            "emptyTitle": "Nothing calculated yet",
+            "emptyText": "Select direction, shipping source and delivery country above, then calculate the date.",
+            "reference": "Reference time",
+            "zone": "Zone",
+            "noZone": "No zone found",
+            "nextChange": "Next change",
+            "earliest": "earliest safe delivery day",
+            "helpEarliest": "Earliest day on which the goods arrive even with the longest transit time, across all production times.",
+            "orderDate": "Overall delivery day",
+            "helpOrderDate": "Latest delivery day of the items; only set if a production time is selected.",
+            "summaryBackward": "Backwards from desired day {date}",
+            "summaryForward": "Forwards from {date}",
+            "selected": "Selected: key {key}",
+            "deliveryDate": "Delivery day",
+            "noProfilesTitle": "No production times",
+            "noProfilesText": "This shipping source has no active production time. Create one in the “Dates” tab of the shipping source.",
+            "openSource": "Open shipping source",
+            "columnProfile": "Production time",
+            "columnDeadline": "Deadline order and print files",
+            "columnStart": "Production start",
+            "columnShip": "Shipping",
+            "columnDelivery": "Delivery",
+            "cutoffShort": "until {time}",
+            "notToday": "no longer today",
+            "closedTitle": "Blocked days",
+            "closedText": "Days without delivery from today until 31 days after the desired day (weekends and holidays at the production site). The partner portal blocks them in its calendar.",
+            "closedReasons": {
+                "holiday": "Holiday"
+            },
+            "closedSummary": "{weekend} weekend days and {holidays} holidays or days off.",
+            "raw": "Server response (for developers)",
+            "errorDesiredDate": "Desired day missing.",
+            "errorAtTime": "Enter the time as HH:MM, e.g. 11:05.",
+            "errorForbidden": "No permission. The date calculator needs the role “Vectura (Shipping) – View”.",
+            "errorInvalid": "The server rejected the input (fields: {fields}). Check the input, e.g. the date.",
+            "errorUnknown": "The date could not be calculated (HTTP {status}). Reload the page and try again.",
+            "notScheduled": "No production",
+            "unreachable": "Not reachable",
+            "reachableWithReason": "With note",
+            "reachable": "Reachable",
+            "defaultSource": "Default source",
+            "carrierTitle": "Assumed carrier: first active carrier of the shipping source",
+            "reasons": {
+                "too_late": "Too late",
+                "no_delivery_day": "No delivery day",
+                "holiday": "Holiday",
+                "past_date": "Date is in the past",
+                "no_zone": "No zone",
+                "no_transit": "No transit time",
+                "no_profile": "No production time",
+                "unknown_line_item": "Unknown item",
+                "not_scheduled": "No production",
+                "invalid_input": "Invalid input",
+                "unknown": "Not reachable"
+            },
+            "reasonHelp": {
+                "too_late": "The deadline for the desired day has passed. Choose a later desired day or a faster production time.",
+                "no_delivery_day": "There is no delivery on the desired day (weekend). Choose a working day.",
+                "holiday": "The desired day is a holiday or day off at the production site. Choose another day or check the calendar.",
+                "past_date": "The desired day is before the reference time.",
+                "no_zone": "There is no active zone for delivery country and postcode; without a zone there is no transit time and no delivery day. Create a zone under “Zones”.",
+                "no_transit": "The shipping source has no transit time for this zone. Enter it in the “Transit times” tab of the shipping source.",
+                "no_profile": "The shipping source has no active production time. Create one in the “Dates” tab.",
+                "unknown_line_item": "The item is not in the cart.",
+                "not_scheduled": "Item without production (e.g. accessories); it does not count for the date.",
+                "invalid_input": "Check the input.",
+                "unknown": "The server reports an unknown reason."
+            }
         }
     },
     "sw-privileges": {

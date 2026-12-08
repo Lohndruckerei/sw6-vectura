@@ -1,6 +1,6 @@
 /**
- * Bereiche des Moduls „Versand“ (KONZEPT 8). Weitere Bereiche (Kundentarife, Simulator, Sendungen …) folgen mit den
- * nächsten Fahrplan-Schritten.
+ * Bereiche des Moduls „Versand“ (KONZEPT 8). „Kalender“ und „Terminrechner“ gehören zum Modul Termine (TERMINE.md);
+ * die Produktionszeiten stehen im Reiter „Termine“ der Versandquelle.
  */
 export const NAV_ITEMS = [
     { name: 'overview', route: 'ld.vectura.overview', icon: 'regular-dashboard' },
@@ -8,6 +8,8 @@ export const NAV_ITEMS = [
     { name: 'zone', route: 'ld.vectura.zone', icon: 'regular-map-marker' },
     { name: 'source', route: 'ld.vectura.source', icon: 'regular-warehouse' },
     { name: 'carrier', route: 'ld.vectura.carrier', icon: 'regular-truck' },
+    { name: 'calendar', route: 'ld.vectura.calendar', icon: 'regular-calendar' },
+    { name: 'schedule', route: 'ld.vectura.schedule', icon: 'regular-clock' },
 ];
 
 export const CARRIER_COLORS = ['c1', 'c2', 'c3', 'c4'];
@@ -157,3 +159,69 @@ export function isValidRegex(pattern) {
 export function isValidCutoff(value) {
     return !value || /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value);
 }
+
+// ---------- Termine (TERMINE.md, Vertrag termine.md) ----------
+
+/** ISO-Wochentage 1 = Montag … 7 = Sonntag (wie `workingDays` im Kalender). */
+export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
+
+export const DEFAULT_WORKING_DAYS = [1, 2, 3, 4, 5];
+
+/** Regionen mit gesetzlichen Feiertagen (HolidayCalendar::REGIONS im Kern); '' = keine. */
+export const CALENDAR_REGIONS = ['', 'DE', 'DE-BY', 'DE-NW'];
+
+/**
+ * Arbeitstage wie der Kern lesen (WorkCalendar): Ints oder Strings 1–7, Unbekanntes weg, leer = Mo–Fr.
+ */
+export function normalizeWorkingDays(value) {
+    const days = [...new Set((Array.isArray(value) ? value : [])
+        .map((day) => Number(day))
+        .filter((day) => Number.isInteger(day) && day >= 1 && day <= 7))].sort((a, b) => a - b);
+
+    return days.length ? days : [...DEFAULT_WORKING_DAYS];
+}
+
+/** Zusätzliche freie Tage `[{date, name}]`, nur gültige `YYYY-MM-DD`, nach Datum sortiert. */
+export function normalizeHolidays(value) {
+    return (Array.isArray(value) ? value : [])
+        .filter((entry) => /^\d{4}-\d{2}-\d{2}$/.test(String(entry?.date ?? '')))
+        .map((entry) => ({ date: entry.date, name: String(entry.name ?? '').trim() || null }))
+        .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Kurzform der Arbeitstage, z. B. „Mo–Fr“ oder „Mo, Mi, Fr“ (Namen aus den Snippets `weekdaysShort`). */
+export function workingDaysLabel(days, short) {
+    const list = normalizeWorkingDays(days);
+    const consecutive = list.every((day, index) => index === 0 || day === list[index - 1] + 1);
+    if (list.length > 2 && consecutive) {
+        return `${short(list[0])}–${short(list[list.length - 1])}`;
+    }
+
+    return list.map(short).join(', ');
+}
+
+/** Schlüssel einer Produktionszeit: „0.5“ oder ganze Zahl, höchstens 8 Zeichen (Kern: StringField 8). */
+export function isValidProfileKey(key) {
+    return /^[0-9A-Za-z._-]{1,8}$/.test(String(key ?? ''));
+}
+
+/** Produktionstage: 0,5 oder ganze Zahl 1–30 (Vertrag termine.md 3). */
+export function isValidProductionDays(value) {
+    const days = Number(value);
+
+    return days === 0.5 || (Number.isInteger(days) && days >= 1 && days <= 30);
+}
+
+export function profileState(profile) {
+    if (!profile.active) {
+        return { state: 'off', key: 'lv-design.states.off' };
+    }
+    if (!profile.deliveryKeys || profile.deliveryKeys.length === 0) {
+        return { state: 'warn', key: 'ld-vectura.profile.state.noDeliveryKeys' };
+    }
+
+    return { state: 'ok', key: 'lv-design.states.ok' };
+}
+
+/** Grenzen eines Profils (vorbereitet, der Kern wertet sie noch nicht aus): Feldnamen im JSON `limits`. */
+export const PROFILE_LIMITS = ['maxQuantity', 'maxAreaM2', 'maxLengthMm'];

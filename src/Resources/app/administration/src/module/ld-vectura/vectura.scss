@@ -255,3 +255,127 @@ a.lv-header__stat {
         background: $lv-sunken;
     }
 }
+
+// ---------- Termine: Kalender, Produktionszeiten, Terminrechner ----------
+.lv-calendar-list__sources a + a::before {
+    content: ', ';
+    color: $lv-text2;
+}
+
+.lv-calendar-detail__label,
+.lv-simulator__label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    color: $lv-text;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.lv-calendar-detail__region-hint {
+    margin-top: -8px;
+}
+
+.lv-weekdays,
+.lv-simulator__direction {
+    margin-bottom: 12px;
+
+    .lv-filter {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+}
+
+.lv-holidays__date {
+    width: 220px;
+}
+
+.lv-code {
+    display: inline-block;
+    margin: 0 4px 4px 0;
+    padding: 1px 6px;
+    border: 1px solid $lv-border;
+    border-radius: 4px;
+    background: $lv-sunken;
+    color: $lv-text;
+    font-family: monospace;
+    font-size: 12px;
+}
+
+.lv-profiles {
+    .is--number {
+        width: 130px;
+    }
+
+    .lv-profiles__actions {
+        width: 60px;
+    }
+}
+
+.lv-profiles__hint {
+    margin-top: 8px;
+}
+
+.lv-profiles__subtitle {
+    margin: 8px 0 4px;
+    color: $lv-text;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.lv-source-detail__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+}
+
+.lv-simulator__position-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+}
+
+.lv-simulator__profiles {
+    tr.is--hit td {
+        background: color-mix(in srgb, var(--lv-brand) 10%, transparent);
+    }
+}
+
+.lv-simulator__closed {
+    margin-bottom: 8px;
+}
+
+.lv-simulator__raw {
+    margin: 0 0 24px;
+    color: $lv-text2;
+
+    summary {
+        cursor: pointer;
+    }
+
+    pre {
+        max-height: 360px;
+        overflow: auto;
+        padding: 12px;
+        border: 1px solid $lv-border;
+        border-radius: 8px;
+        background: $lv-sunken;
+        font-size: 12px;
+    }
+}
+
+.lv-simulator > .mt-banner,
+.lv-simulator > .lv-simulator__raw {
+    margin-left: 24px;
+    margin-right: 24px;
+}

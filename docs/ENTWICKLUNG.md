@@ -47,8 +47,19 @@ KONZEPT Abschnitt 5 (Aluverbund 1000 × 1000, Hartschaum 1832 × 288, Mehrquelle
 Die Rechenbausteine müssen sie ohne Shop exakt treffen (PHPUnit), das Frontend testet gegen dieselben Dateien.
 
 ## Anstehend im Bereich Arbeitsplatz
-- **Duzen im Admin (Admin-Design 1.8.3, DESIGN.md 7.9, Benutzer 08.12.2026):** de-DE-Snippets auf „du“/„dein“/„dir“
-  (klein) umstellen, kein „Sie“/„Ihr“; wo es ohne Anrede geht, Infinitiv. en-GB bleibt „you“. Stand 08.12.: 10 Stellen
-  (`grep -rnwE 'Sie|Ihr|Ihre|Ihnen|Ihren|Ihrem|Ihrer'` in den `de-DE.json` außerhalb von `ld-admin-design/`). Mit der
-  nächsten ohnehin anstehenden Admin-Änderung erledigen, kein eigener Build nur dafür.
-- Termine: ACL für Kalender und Produktionsprofile, Oberfläche Kalender/Profile/Simulator.
+- [x] **Duzen im Admin (Admin-Design 1.8.3, DESIGN.md 7.9, Benutzer 08.12.2026):** erledigt mit `arbeitsplatz/termine`
+  (08.12.2026). Echte Anreden waren 3 (Schadensmeldung); die übrigen Treffer („Sie“/„Ihre“ als Fürwort für Sendung,
+  Quelle, Mail) sind so umformuliert, dass `grep -rnwE 'Sie|Ihr|Ihre|Ihnen|Ihren|Ihrem|Ihrer'` in `de-DE.json` nur noch
+  den Kunden-Mailtitel „Ihre Sendung ist unterwegs“ findet (Kundentext, bleibt).
+- [x] **Termine (vec-34-2 a):** erledigt mit `arbeitsplatz/termine` (08.12.2026).
+  - Bereich **Kalender** (`ld.vectura.calendar*`): Region (gesetzliche Feiertage), Arbeitstage, Reiter „Freie Tage“.
+  - Versandquelle, Reiter **„Termine“**: Kalender der Quelle und **Produktionszeiten** (Liste + Dialog: Schlüssel,
+    Produktionstage, Annahmeschluss, Versandschluss, Service, Mensura-Werte `deliveryKeys`, Grenzen, Reihenfolge, aktiv);
+    gespeichert mit der Quelle.
+  - Bereich **Terminrechner** (`ld.vectura.schedule`, `?sourceId=`): Admin-API `schedule` vorwärts/rückwärts mit
+    Bezugszeit `at`, Land/PLZ, Verkaufskanal, gewählter Produktionszeit; zeigt Frist, Start, Versand, Zustellung,
+    Grund, gesperrte Tage und die Serverantwort.
+  - ACL: `ld_vectura_calendar` wie die Stammdaten, `ld_vectura_production_profile` wie die Unterdaten (Bearbeiten legt
+    an/ändert/löscht); Ansehen zusätzlich `sales_channel:read` für den Terminrechner.
+  - Grenzen `limits` schreibt die Oberfläche als `{ "maxQuantity": int, "maxAreaM2": float, "maxLengthMm": int }`
+    (nur gesetzte Werte, sonst `null`); der Kern wertet sie noch nicht aus.
