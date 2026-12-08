@@ -14,7 +14,7 @@ const ORIGINS = {
 };
 
 /** Carrier-Farben laut DESIGN.md 3 (in allen Plugins gleich). */
-const CARRIER_COLORS = { gls: 'c1', dpd: 'c2', dhl: 'c3', ups: 'c4' };
+const CARRIER_COLORS = { gls: 'c1', dpd: 'c2', dhl: 'c3', post: 'c3', ups: 'c4' };
 
 /** Gründe für ein Storno von Hand (`reasonCode`, Vertrag Sendungen Abschnitt 3). */
 export const CANCEL_REASONS = ['manual', 'wrong_address', 'duplicate'];
@@ -212,7 +212,7 @@ export default {
         },
 
         carrierColor(carrierKey) {
-            return CARRIER_COLORS[String(carrierKey ?? '').toLowerCase()] ?? 'c4';
+            return CARRIER_COLORS[String(carrierKey ?? '').toLowerCase()] ?? 'neutral';
         },
 
         groupLabel(shipment) {
