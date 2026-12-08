@@ -69,7 +69,7 @@ bestehende Einträge unverändert.
 - `{ code: "duplicate_tracking", shipmentId, externalId, trackingCodes[], addedLineItems[] }`: Wiederholung, alle
   Nummern stecken schon in dieser Sendung; keine neue Sendung, kein Ereignis (Abschnitt 5.3, Felder dort)
 
-### 1.1 Freier Name des Versanddienstleisters `carrierName` (Entwurf 08.12.2026, Benutzer „Ja, carrierName“)
+### 1.1 Freier Name des Versanddienstleisters `carrierName` (Entwurf 08.12.2026, Benutzer „Ja, carrierName“, von Ordo bestätigt)
 
 Lieferanten nennen oft einen Versanddienstleister, den Vectura nicht kennt (Spedition, Kurier, eigener Fahrer). Bisher
 ging dieser Name verloren, die Sendung stand ohne Versanddienstleister da. Neu, nur zusätzliche Felder, `schema` bleibt 1:
