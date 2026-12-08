@@ -44,13 +44,18 @@ final class ScheduleProviderTest extends TestCase
             'zipcode' => '90427',
             'positions' => [
                 ['id' => 'p1', 'configuration' => ['materialId' => self::MATERIAL_CD, 'deliveryValue' => '24h-express'], 'quantity' => 10],
-                ['id' => 'p2', 'configuration' => ['materialId' => self::MATERIAL_IN, 'deliveryValue' => '1']],
-                ['id' => 'p3', 'sourceId' => self::COMDATEK, 'deliveryKey' => '5'],
+                ['id' => 'p2', 'configuration' => ['materialId' => self::MATERIAL_IN, 'deliveryValue' => 'at-1']],
+                ['id' => 'p3', 'sourceId' => self::COMDATEK, 'deliveryKey' => 'at-5'],
+                ['id' => 'p4', 'productId' => '0190c1b2c3d4e5f60718293a4b5c6d0a', 'quantity' => 2],
+                ['id' => 'p5', 'productId' => '0190c1b2c3d4e5f60718293a4b5c6d0b', 'deliveryKey' => '5'],
             ],
         ], Context::createDefaultContext());
 
         self::assertSame(['id' => self::ZONE, 'name' => 'Deutschland'], $result['zone']);
-        [$p1, $p2, $p3] = $result['positions'];
+        [$p1, $p2, $p3, $p4, $p5] = $result['positions'];
+        self::assertSame('not_scheduled', $p4['reason'], 'Handelsware ohne Mensura und Profil');
+        self::assertSame('not_scheduled', $p5['reason'], 'Wert passt zu keinem deliveryKey (nicht über den Schlüssel)');
+        self::assertNull($p4['reachable']);
         self::assertSame('Comdatek', $p1['source']['name'], 'Standard-Lieferant des Materials');
         self::assertSame('1', $p1['selectedKey'], 'Mensura-Wert über deliveryKeys');
         self::assertTrue($p1['reachable']);
@@ -96,13 +101,13 @@ final class ScheduleProviderTest extends TestCase
     private function provider(bool $withCalendar = true): ScheduleProvider
     {
         $internal = $this->source(self::INTERNAL, 'Interne Produktion', 'internal', null, true, $withCalendar ? '11:30' : null, $withCalendar, [
-            ['0.5', '0,5 Arbeitstage', 0.5, '11:00', []],
-            ['1', '1 Arbeitstag', 1.0, null, []],
-            ['5', '5 Arbeitstage', 5.0, null, []],
+            ['0.5', '0,5 Arbeitstage', 0.5, '11:00', ['at-05']],
+            ['1', '1 Arbeitstag', 1.0, null, ['at-1']],
+            ['5', '5 Arbeitstage', 5.0, null, ['at-5']],
         ], ['gls' => 'GLS', 'dpd' => 'DPD']);
         $comdatek = $this->source(self::COMDATEK, 'Comdatek', 'supplier', self::SUPPLIER, false, null, true, [
             ['1', '1 Arbeitstag', 1.0, null, ['24h-express']],
-            ['5', '5 Arbeitstage', 5.0, null, []],
+            ['5', '5 Arbeitstage', 5.0, null, ['at-5']],
         ], []);
 
         $zone = new ZoneEntity();
@@ -127,7 +132,7 @@ final class ScheduleProviderTest extends TestCase
             {
                 return match ($key) {
                     ScheduleProvider::MENSURA_CUTOFF => '11:00',
-                    ScheduleProvider::MENSURA_WORKING_DAYS => [1, 2, 3, 4, 5],
+                    ScheduleProvider::MENSURA_WORKING_DAYS => ['1', '2', '3', '4', '5'],
                     ScheduleProvider::MENSURA_HOLIDAYS => "2026-12-24\n2026-12-31",
                     default => null,
                 };

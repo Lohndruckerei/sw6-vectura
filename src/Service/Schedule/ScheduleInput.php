@@ -12,7 +12,7 @@ final class ScheduleInput
     public const MAX_POSITIONS = 100;
 
     /**
-     * @param list<array{key: string, lineItemId: ?string, productId: ?string, sourceId: ?string, deliveryKey: ?string, materialId: ?string}> $positions
+     * @param list<array{key: string, lineItemId: ?string, productId: ?string, sourceId: ?string, deliveryKey: ?string, materialId: ?string, mensura: bool}> $positions
      * @param list<string> $invalidFields
      */
     private function __construct(
@@ -103,7 +103,7 @@ final class ScheduleInput
     /**
      * @param array<mixed> $position
      *
-     * @return array{key: string, lineItemId: ?string, productId: ?string, sourceId: ?string, deliveryKey: ?string, materialId: ?string}|null
+     * @return array{key: string, lineItemId: ?string, productId: ?string, sourceId: ?string, deliveryKey: ?string, materialId: ?string, mensura: bool}|null
      */
     private static function position(array $position): ?array
     {
@@ -134,6 +134,8 @@ final class ScheduleInput
             'sourceId' => $sourceId,
             'deliveryKey' => $deliveryKey,
             'materialId' => $materialId,
+            // Mensura-Konfiguration vorhanden = gefertigte Position (sonst evtl. Handelsware, termine.md 4.1)
+            'mensura' => $configuration !== [],
         ];
     }
 

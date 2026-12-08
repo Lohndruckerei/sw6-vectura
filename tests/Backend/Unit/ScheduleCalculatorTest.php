@@ -137,6 +137,8 @@ final class ScheduleCalculatorTest extends TestCase
         self::assertTrue($mensura->isWorkingDay(ScheduleCalculator::dateFromString('2026-12-25')), 'Mensura kennt keine Region');
 
         self::assertSame([1, 2, 3, 4, 5], WorkCalendar::fromMensuraConfig([], '')->workingDays, 'leere Liste → Mo–Fr');
+        self::assertSame([1, 2, 3, 4, 5], WorkCalendar::fromMensuraConfig(['1', '2', '3', '4', '5'], null)->workingDays, 'Mensura liefert Strings');
+        self::assertSame([1, 3], WorkCalendar::fromMensuraConfig(['1', 'Mo', '3', '8', null], null)->workingDays, 'Unbekanntes ignorieren');
     }
 
     private function profile(string $key): ProfileData

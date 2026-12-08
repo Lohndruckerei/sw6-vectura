@@ -18,6 +18,8 @@ final class ScheduleBuilder
     public const REASON_NO_PROFILE = 'no_profile';
     public const REASON_UNKNOWN_LINE_ITEM = 'unknown_line_item';
     public const REASON_INVALID_INPUT = 'invalid_input';
+    /** Position ohne Produktion (Handelsware, Zubehör): zählt nicht für `reachable` gesamt und `order`. */
+    public const REASON_NOT_SCHEDULED = 'not_scheduled';
 
     /** Nicht-Liefertage rückwärts: von heute bis Wunschtag + so viele Tage. */
     public const CLOSED_DAYS_AFTER = 31;
@@ -52,16 +54,17 @@ final class ScheduleBuilder
             $rows[] = $this->position($position, $zone, $reference, $backward && !$pastDate ? $desired : null, $backward, $shippingMethodId, $deadlines);
         }
 
-        $reason = null;
-        if ($pastDate) {
-            $reason = self::REASON_PAST_DATE;
-        } elseif ($zone === null) {
-            $reason = self::REASON_NO_ZONE;
-        } elseif ($backward) {
-            $reason = $this->firstReason($rows, [ScheduleCalculator::REASON_NO_DELIVERY_DAY, ScheduleCalculator::REASON_HOLIDAY])
-                ?? ($this->firstReason($rows, [ScheduleCalculator::REASON_TOO_LATE]) !== null ? ScheduleCalculator::REASON_TOO_LATE : null)
-                ?? $this->firstReason($rows, null);
-        }
+        // Nur Positionen mit Produktion zählen für die Gesamtwerte
+        $scheduled = array_values(array_filter($rows, static fn (array $row): bool => $row['reason'] !== self::REASON_NOT_SCHEDULED));
+        $unreachable = array_values(array_filter($scheduled, static fn (array $row): bool => $row['reachable'] !== true));
+
+        // Gesamt: past_date, no_zone, sonst der Grund der ersten nicht erreichbaren Position (ohne Grund: too_late)
+        $reason = match (true) {
+            $pastDate => self::REASON_PAST_DATE,
+            $zone === null => self::REASON_NO_ZONE,
+            $unreachable !== [] => $unreachable[0]['reason'] ?? ScheduleCalculator::REASON_TOO_LATE,
+            default => null,
+        };
 
         $open = array_filter($deadlines, static fn (\DateTimeImmutable $d): bool => $d >= $reference);
 
@@ -74,11 +77,11 @@ final class ScheduleBuilder
             'deadline' => $open === [] ? null : ScheduleCalculator::iso(min($open)),
             'desiredDate' => $desired?->format('Y-m-d'),
             'zone' => $zone,
-            'reachable' => !$pastDate && $rows !== [] && array_reduce($rows, static fn (bool $all, array $row): bool => $all && $row['reachable'], true),
+            'reachable' => !$pastDate && $unreachable === [],
             'reason' => $reason,
-            'earliestDeliveryDate' => $this->latestOrNull(array_column($rows, 'earliestDeliveryDate'), $rows),
+            'earliestDeliveryDate' => $this->latestOrNull(array_column($scheduled, 'earliestDeliveryDate'), $scheduled),
             'positions' => $rows,
-            'order' => ['deliveryDate' => $this->latestOrNull(array_column($rows, 'deliveryDate'), $rows)],
+            'order' => ['deliveryDate' => $this->latestOrNull(array_column($scheduled, 'deliveryDate'), $scheduled)],
             'closedDays' => $backward ? $this->closedDays($positions, $today, ($pastDate ? $today : $desired)->modify('+' . self::CLOSED_DAYS_AFTER . ' days')) : [],
         ];
     }
@@ -136,6 +139,11 @@ final class ScheduleBuilder
         ];
         if ($source === null || $position->reason !== null) {
             $row['reason'] ??= self::REASON_UNKNOWN_LINE_ITEM;
+            if ($row['reason'] === self::REASON_NOT_SCHEDULED) {
+                $row['source'] = null;
+                $row['carrier'] = null;
+                $row['reachable'] = null;
+            }
 
             return $row;
         }
@@ -207,22 +215,6 @@ final class ScheduleBuilder
         };
 
         return $row;
-    }
-
-    /**
-     * @param list<array<string, mixed>> $rows
-     * @param list<string>|null $only nur diese Schlüssel, null = jeder
-     */
-    private function firstReason(array $rows, ?array $only): ?string
-    {
-        foreach ($rows as $row) {
-            $reason = $row['reason'];
-            if ($reason !== null && ($only === null || \in_array($reason, $only, true))) {
-                return $reason;
-            }
-        }
-
-        return null;
     }
 
     /**

@@ -22,8 +22,8 @@ final class ScheduleBuilderTest extends TestCase
     public function testForwardPositionsKeepTheirOwnDates(): void
     {
         $result = $this->builder()->build([
-            new SchedulePosition('a', $this->internal(), '0-5-at', 'a'),
-            new SchedulePosition('b', $this->internal(), '5'),
+            new SchedulePosition('a', $this->internal(), 'at-05', 'a'),
+            new SchedulePosition('b', $this->internal(), 'at-5'),
         ], self::ZONE, $this->at('2026-12-07 10:20'), null, null, 'sm1');
 
         self::assertSame('forward', $result['direction']);
@@ -31,6 +31,8 @@ final class ScheduleBuilderTest extends TestCase
         self::assertSame('2026-12-07T11:00:00+01:00', $result['deadline'], 'früheste offene Frist (0,5 AT)');
         [$a, $b] = $result['positions'];
         self::assertSame('0.5', $a['selectedKey'], 'über deliveryKeys zugeordnet');
+        self::assertNull($this->internal()->profile('5'), 'nie über den Schlüssel, nur deliveryKeys');
+        self::assertNull($this->internal()->profile('AT-1'), 'exakt');
         self::assertSame('2026-12-08', $a['deliveryDate']);
         self::assertSame('5', $b['selectedKey']);
         self::assertSame('2026-12-15', $b['deliveryDate'], 'eigener Termin, wartet nicht auf andere');
@@ -47,7 +49,7 @@ final class ScheduleBuilderTest extends TestCase
     public function testBackwardReachableAndClosedDays(): void
     {
         $result = $this->builder()->build([
-            new SchedulePosition('a', $this->internal(), '1'),
+            new SchedulePosition('a', $this->internal(), 'at-1'),
             new SchedulePosition('b', $this->internal(), null),
         ], self::ZONE, $this->at('2026-12-07 10:00'), null, ScheduleCalculator::dateFromString('2026-12-11'));
 
@@ -76,26 +78,26 @@ final class ScheduleBuilderTest extends TestCase
 
     public function testBackwardTooLateAndClosedDesiredDay(): void
     {
-        $late = $this->builder()->build([new SchedulePosition('a', $this->internal(), '5')], self::ZONE, $this->at('2026-12-07 10:00'), null, ScheduleCalculator::dateFromString('2026-12-11'));
+        $late = $this->builder()->build([new SchedulePosition('a', $this->internal(), 'at-5')], self::ZONE, $this->at('2026-12-07 10:00'), null, ScheduleCalculator::dateFromString('2026-12-11'));
         self::assertFalse($late['reachable']);
         self::assertSame('too_late', $late['reason']);
         self::assertSame('too_late', $late['positions'][0]['reason']);
         self::assertSame('2026-12-08', $late['earliestDeliveryDate'], 'Angebot: frühester sicherer Tag');
 
-        $saturday = $this->builder()->build([new SchedulePosition('a', $this->internal(), '1')], self::ZONE, $this->at('2026-12-07 10:00'), null, ScheduleCalculator::dateFromString('2026-12-12'));
+        $saturday = $this->builder()->build([new SchedulePosition('a', $this->internal(), 'at-1')], self::ZONE, $this->at('2026-12-07 10:00'), null, ScheduleCalculator::dateFromString('2026-12-12'));
         self::assertSame('no_delivery_day', $saturday['reason']);
         self::assertSame('no_delivery_day', $saturday['positions'][0]['reason']);
     }
 
     public function testPastDateNoZoneAndBrokenPositions(): void
     {
-        $past = $this->builder()->build([new SchedulePosition('a', $this->internal(), '1')], self::ZONE, $this->at('2026-12-07 10:00'), null, ScheduleCalculator::dateFromString('2026-12-04'));
+        $past = $this->builder()->build([new SchedulePosition('a', $this->internal(), 'at-1')], self::ZONE, $this->at('2026-12-07 10:00'), null, ScheduleCalculator::dateFromString('2026-12-04'));
         self::assertSame('past_date', $past['reason']);
         self::assertFalse($past['reachable']);
         self::assertSame('past_date', $past['positions'][0]['profiles'][0]['reason']);
         self::assertNull($past['positions'][0]['profiles'][0]['orderDeadline']);
 
-        $noZone = $this->builder()->build([new SchedulePosition('a', $this->internal(), '1')], null, $this->at('2026-12-07 10:00'));
+        $noZone = $this->builder()->build([new SchedulePosition('a', $this->internal(), 'at-1')], null, $this->at('2026-12-07 10:00'));
         self::assertSame('no_zone', $noZone['reason']);
         self::assertSame('no_transit', $noZone['positions'][0]['reason']);
         self::assertNull($noZone['positions'][0]['deliveryDate']);
@@ -111,9 +113,42 @@ final class ScheduleBuilderTest extends TestCase
         self::assertNull($broken['order']['deliveryDate']);
     }
 
+    public function testNotScheduledPositionsDoNotCount(): void
+    {
+        $result = $this->builder()->build([
+            new SchedulePosition('ware', null, null, 'ware', null, ScheduleBuilder::REASON_NOT_SCHEDULED),
+            new SchedulePosition('a', $this->internal(), 'at-1'),
+        ], self::ZONE, $this->at('2026-12-07 10:00'), null, ScheduleCalculator::dateFromString('2026-12-11'));
+
+        [$ware, $a] = $result['positions'];
+        self::assertSame('not_scheduled', $ware['reason']);
+        self::assertNull($ware['reachable']);
+        self::assertSame([], $ware['profiles']);
+        self::assertTrue($result['reachable'], 'Handelsware zählt nicht');
+        self::assertNull($result['reason']);
+        self::assertSame('2026-12-11', $result['order']['deliveryDate']);
+        self::assertSame('2026-12-08', $result['earliestDeliveryDate']);
+        self::assertSame('2026-12-11', $a['deliveryDate']);
+    }
+
+    public function testOverallReasonIsFirstUnreachablePosition(): void
+    {
+        $noTransit = new SourceSchedule('s3', 'Ohne Laufzeit', 'supplier', new WorkCalendar(), [new ProfileData('1', '1 Arbeitstag', 1.0, '11:30', null, ['at-1'])]);
+        $result = $this->builder()->build([
+            new SchedulePosition('a', $this->internal(), 'at-1'),
+            new SchedulePosition('b', $noTransit, 'at-1'),
+            new SchedulePosition('c', $this->internal(), 'at-5'),
+        ], self::ZONE, $this->at('2026-12-07 10:00'), null, ScheduleCalculator::dateFromString('2026-12-11'));
+
+        self::assertSame('no_transit', $result['positions'][1]['reason']);
+        self::assertSame('too_late', $result['positions'][2]['reason']);
+        self::assertSame('no_transit', $result['reason'], 'erste nicht erreichbare Position, nicht pauschal too_late');
+        self::assertFalse($result['reachable']);
+    }
+
     public function testReferenceDiffersFromServerNow(): void
     {
-        $result = $this->builder()->build([new SchedulePosition('a', $this->internal(), '1')], self::ZONE, $this->at('2026-12-07 10:00'), $this->at('2026-12-07 12:00'));
+        $result = $this->builder()->build([new SchedulePosition('a', $this->internal(), 'at-1')], self::ZONE, $this->at('2026-12-07 10:00'), $this->at('2026-12-07 12:00'));
 
         self::assertSame('2026-12-07T10:00:00+01:00', $result['serverNow']);
         self::assertSame('2026-12-07T12:00:00+01:00', $result['reference']);
@@ -142,9 +177,9 @@ final class ScheduleBuilderTest extends TestCase
             'internal',
             new WorkCalendar([1, 2, 3, 4, 5], 'DE-BY'),
             [
-                new ProfileData('0.5', '0,5 Arbeitstage', 0.5, '11:00', null, ['0-5-at']),
-                new ProfileData('1', '1 Arbeitstag', 1.0, '11:30'),
-                new ProfileData('5', '5 Arbeitstage', 5.0, '11:30'),
+                new ProfileData('0.5', '0,5 Arbeitstage', 0.5, '11:00', null, ['at-05']),
+                new ProfileData('1', '1 Arbeitstag', 1.0, '11:30', null, ['at-1']),
+                new ProfileData('5', '5 Arbeitstage', 5.0, '11:30', null, ['at-5']),
             ],
             [self::ZONE['id'] => ['min' => 1, 'max' => 1]],
             ['code' => 'gls', 'name' => 'GLS'],

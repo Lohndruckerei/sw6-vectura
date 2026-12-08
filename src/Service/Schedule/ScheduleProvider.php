@@ -10,6 +10,7 @@ use Lohndruckerei\Vectura\Service\Pickup\PickupRule;
 use Lohndruckerei\Vectura\Service\Pickup\PickupSupplierLookup;
 use Lohndruckerei\Vectura\Service\Zone\ZoneData;
 use Lohndruckerei\Vectura\Service\Zone\ZoneMatcher;
+use Shopware\Core\Checkout\Cart\LineItem\LineItem;
 use Shopware\Core\Checkout\Cart\SalesChannel\CartService;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
@@ -162,6 +163,7 @@ class ScheduleProvider
             $materialId = $position['materialId'];
             $deliveryKey = $position['deliveryKey'];
             $productId = $position['productId'];
+            $mensura = $position['mensura'];
             $reason = null;
 
             if ($position['lineItemId'] !== null && $context !== null) {
@@ -172,12 +174,17 @@ class ScheduleProvider
                 } else {
                     $payload = $lineItem->getPayload();
                     $materialId ??= PickupRule::materialId($payload);
-                    $mensura = \is_array($payload['ldMensura'] ?? null) ? $payload['ldMensura'] : [];
-                    $deliveryKey ??= \is_string($mensura['delivery'] ?? null) ? $mensura['delivery'] : null;
+                    $mensuraPayload = \is_array($payload['ldMensura'] ?? null) ? $payload['ldMensura'] : [];
+                    $deliveryKey ??= \is_string($mensuraPayload['delivery'] ?? null) ? $mensuraPayload['delivery'] : null;
                     $productId ??= $lineItem->getReferencedId();
+                    $mensura = $mensuraPayload !== [];
+                    // Zuschläge, Rabatte usw. sind keine Ware mit Produktion
+                    if ($lineItem->getType() !== LineItem::PRODUCT_LINE_ITEM_TYPE) {
+                        $reason = ScheduleBuilder::REASON_NOT_SCHEDULED;
+                    }
                 }
             }
-            $rows[] = ['position' => $position, 'materialId' => $materialId, 'deliveryKey' => $deliveryKey, 'productId' => $productId, 'reason' => $reason];
+            $rows[] = ['position' => $position, 'materialId' => $materialId, 'deliveryKey' => $deliveryKey, 'productId' => $productId, 'mensura' => $mensura, 'reason' => $reason];
         }
 
         $materials = array_values(array_filter(array_column($rows, 'materialId')));
@@ -199,13 +206,20 @@ class ScheduleProvider
             }
             $source ??= $default;
 
+            // Ohne Produktion (Handelsware, Zubehör): keine Mensura-Daten, keine Quelle angegeben und kein Profil passt
+            // zum Mensura-Wert → `not_scheduled` (termine.md 4.1)
+            $reason = $row['reason'];
+            if ($reason === null && !$row['mensura'] && $position['sourceId'] === null && $source?->profile($row['deliveryKey']) === null) {
+                $reason = ScheduleBuilder::REASON_NOT_SCHEDULED;
+            }
+
             $result[] = new SchedulePosition(
                 $position['key'],
-                $row['reason'] === null ? $source : null,
+                $reason === null ? $source : null,
                 $row['deliveryKey'],
                 $position['lineItemId'],
                 $row['productId'],
-                $row['reason'] ?? ($source === null ? ScheduleBuilder::REASON_NO_PROFILE : null),
+                $reason ?? ($source === null ? ScheduleBuilder::REASON_NO_PROFILE : null),
             );
         }
 
@@ -297,7 +311,7 @@ class ScheduleProvider
                     $days,
                     ProfileData::normalizeTime($profile->getCutoff()) ?? $sourceCutoff,
                     ProfileData::normalizeTime($profile->getDispatchCutoff()),
-                    array_values(array_map(static fn (mixed $k): string => strtolower(trim((string) $k)), array_filter($profile->getDeliveryKeys() ?? [], 'is_scalar'))),
+                    array_values(array_filter(array_map(static fn (mixed $k): string => trim((string) $k), array_filter($profile->getDeliveryKeys() ?? [], 'is_scalar')), static fn (string $k): bool => $k !== '')),
                 );
             }
 

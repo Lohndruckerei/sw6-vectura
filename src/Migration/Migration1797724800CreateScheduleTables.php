@@ -24,21 +24,24 @@ class Migration1797724800CreateScheduleTables extends MigrationStep
     public const CALENDAR_NW = 'vectura.calendar.de-nw';
     public const SOURCE_COMDATEK = 'vectura.source.comdatek';
 
-    /** Schlüssel => [Name, Produktionstage, Annahmeschluss, Service] */
+    /**
+     * Schlüssel => [Name, Produktionstage, Annahmeschluss, Service, Mensura-Werte (technicalName der Gruppe vom Typ
+     * delivery, Stand LD-DEV 08.12.2026; abgeglichen wird nur exakt über diese Liste)]
+     */
     private const PROFILES_INTERNAL = [
-        '0.5' => ['0,5 Arbeitstage', 0.5, '11:00', null],
-        '1' => ['1 Arbeitstag', 1, null, null],
-        '2' => ['2 Arbeitstage', 2, null, null],
-        '3' => ['3 Arbeitstage', 3, null, null],
-        '5' => ['5 Arbeitstage', 5, null, null],
-        '10' => ['10 Arbeitstage', 10, null, null],
+        '0.5' => ['0,5 Arbeitstage', 0.5, '11:00', null, ['at-05']],
+        '1' => ['1 Arbeitstag', 1, null, null, ['at-1']],
+        '2' => ['2 Arbeitstage', 2, null, null, ['at-2']],
+        '3' => ['3 Arbeitstage', 3, null, null, ['at-3']],
+        '5' => ['5 Arbeitstage', 5, null, null, ['at-5']],
+        '10' => ['10 Arbeitstage', 10, null, null, []],
     ];
 
     private const PROFILES_COMDATEK = [
-        '1' => ['1 Arbeitstag', 1, null, '24h'],
-        '2' => ['2 Arbeitstage', 2, null, '48h'],
-        '3' => ['3 Arbeitstage', 3, null, 'Eil'],
-        '5' => ['5 Arbeitstage', 5, null, 'Standard'],
+        '1' => ['1 Arbeitstag', 1, null, '24h', ['at-1']],
+        '2' => ['2 Arbeitstage', 2, null, '48h', ['at-2']],
+        '3' => ['3 Arbeitstage', 3, null, 'Eil', ['at-3']],
+        '5' => ['5 Arbeitstage', 5, null, 'Standard', ['at-5']],
     ];
 
     public function getCreationTimestamp(): int
@@ -172,7 +175,7 @@ class Migration1797724800CreateScheduleTables extends MigrationStep
     }
 
     /**
-     * @param array<string, array{string, int|float, ?string, ?string}> $profiles
+     * @param array<string, array{string, int|float, ?string, ?string, list<string>}> $profiles
      */
     private function seedProfiles(Connection $connection, string $sourceId, array $profiles, string $now): void
     {
@@ -182,7 +185,7 @@ class Migration1797724800CreateScheduleTables extends MigrationStep
         }
 
         $position = 0;
-        foreach ($profiles as $key => [$name, $days, $cutoff, $service]) {
+        foreach ($profiles as $key => [$name, $days, $cutoff, $service, $deliveryKeys]) {
             $position += 10;
             $connection->executeStatement(
                 'INSERT IGNORE INTO `ld_vectura_production_profile` (`id`, `source_id`, `key`, `name`, `production_days`, `cutoff`, `service_code`, `delivery_keys`, `position`, `active`, `created_at`)
@@ -195,7 +198,7 @@ class Migration1797724800CreateScheduleTables extends MigrationStep
                     'days' => (float) $days,
                     'cutoff' => $cutoff,
                     'service' => $service,
-                    'keys' => '[]',
+                    'keys' => json_encode($deliveryKeys, \JSON_THROW_ON_ERROR),
                     'position' => $position,
                     'now' => $now,
                 ],
