@@ -1,4 +1,4 @@
-import{f as c,g as n,s as u}from"./ld-vectura-NpcFQ-Jx.js";import{d as o}from"./detail-page-D2STNz4O.js";const{Criteria:s}=Shopware.Data,p={template:`
+import{f as n,g as s,s as u}from"./ld-vectura-BdlGyAWp.js";import{d}from"./detail-page-D2STNz4O.js";const{Criteria:c}=Shopware.Data,m={template:`
 <lv-detail-page
     icon="regular-warehouse"
     :title="pageTitle"
@@ -14,6 +14,7 @@ import{f as c,g as n,s as u}from"./ld-vectura-NpcFQ-Jx.js";import{d as o}from"./
 >
     <template #header-meta>
         <span>{{ $tc('ld-vectura.source.types.' + entity.type) }}</span>
+        <span v-if="entity.calendar">{{ $tc('ld-vectura.source.schedule.labelCalendar') }}: {{ entity.calendar.name }}</span>
         <span v-if="entity.cutoff">{{ $tc('ld-vectura.source.labelCutoff') }}: {{ entity.cutoff }}</span>
         <span v-if="entity.isDefault">{{ $tc('ld-vectura.source.labelIsDefault') }}</span>
     </template>
@@ -198,5 +199,46 @@ import{f as c,g as n,s as u}from"./ld-vectura-NpcFQ-Jx.js";import{d as o}from"./
                 </table>
             </mt-card>
         </template>
+
+        <template v-else-if="active === 'schedule'">
+            <lv-info-card name="source-schedule" :title="$tc('ld-vectura.source.schedule.infoTitle')">
+                {{ $tc('ld-vectura.source.schedule.infoText') }}
+            </lv-info-card>
+
+            <mt-banner v-if="profilesChanged" variant="attention" icon="regular-exclamation-triangle">
+                {{ $tc('ld-vectura.source.schedule.unsaved') }}
+            </mt-banner>
+
+            <mt-card position-identifier="lv-source-detail-calendar" :title="$tc('ld-vectura.source.schedule.calendarTitle')">
+                <sw-entity-single-select
+                    v-model:value="entity.calendarId"
+                    entity="ld_vectura_calendar"
+                    label-property="name"
+                    :label="$tc('ld-vectura.source.schedule.labelCalendar')"
+                    :placeholder="$tc('ld-vectura.source.schedule.placeholderCalendar')"
+                    :help-text="$tc('ld-vectura.source.schedule.helpCalendar')"
+                    :disabled="!canEdit || undefined"
+                />
+                <p v-if="!entity.calendarId" class="lv-muted">{{ $tc('ld-vectura.source.schedule.noCalendarHint') }}</p>
+                <div class="lv-source-detail__links">
+                    <router-link v-if="entity.calendarId" :to="{ name: 'ld.vectura.calendarDetail', params: { id: entity.calendarId } }">
+                        <mt-icon name="regular-calendar" size="14px" /> {{ $tc('ld-vectura.source.schedule.openCalendar') }}
+                    </router-link>
+                    <router-link v-else-if="acl.can('ld_vectura.creator')" :to="{ name: 'ld.vectura.calendarCreate' }">
+                        <mt-icon name="regular-plus-circle" size="14px" /> {{ $tc('ld-vectura.calendar.buttonAdd') }}
+                    </router-link>
+                    <router-link v-if="!isNew" :to="{ name: 'ld.vectura.schedule', query: { sourceId: entity.id } }">
+                        <mt-icon name="regular-clock" size="14px" /> {{ $tc('ld-vectura.source.schedule.openSimulator') }}
+                    </router-link>
+                </div>
+            </mt-card>
+
+            <lv-source-profiles
+                :source="entity"
+                :can-edit="canEdit"
+                :fallback-cutoff="entity.cutoff || '11:30'"
+                @changed="profilesChanged = true"
+            />
+        </template>
     </template>
-</lv-detail-page>`,mixins:[o({entity:"ld_vectura_source",idProp:"sourceId",indexRoute:"ld.vectura.source",detailRoute:"ld.vectura.sourceDetail",headline:"ld-vectura.source.newTitle",associations:["carriers"],defaults:{active:!0,isDefault:!1,type:"internal",transitDays:{}},tabs:["base","transit"]})],props:{sourceId:{type:String,required:!1,default:null}},data(){return{transitRows:[],zonesLoaded:!1,cutoffError:null}},computed:{status(){if(!this.entity)return null;const{state:e,key:t}=u(this.entity);return{state:e,label:this.$tc(t)}},hasLieferLotse(){return Shopware.EntityDefinition.has("ld_supplier")},carriers(){var e;return[...((e=this.entity)==null?void 0:e.carriers)??[]]},typeOptions(){return n.map(e=>({value:e,label:this.$tc(`ld-vectura.source.types.${e}`)}))},transitCount(){return this.transitRows.filter(e=>e.min!==null||e.max!==null).length},tabItems(){const e=t=>this.$tc(`ld-vectura.source.tabs.${t}`);return[{name:"base",label:e("base"),icon:"regular-file-text"},{name:"transit",label:e("transit"),icon:"regular-history",count:this.transitCount,warn:this.transitCount===0,warnText:this.$tc("ld-vectura.source.transit.warnEmpty")}]}},methods:{afterLoad(){this.cutoffError=null,this.loadZones()},async loadZones(){const e=new s(1,100);e.addSorting(s.sort("priority","DESC")),e.addSorting(s.sort("name","ASC"));let t=[];this.zonesLoaded=!1;try{t=[...await this.repositoryFactory.create("ld_vectura_zone").search(e)],this.zonesLoaded=!0}catch{t=[]}const r=this.entity.transitDays??{};this.transitRows=t.map(a=>{var i,l;return{zoneId:a.id,name:a.name,active:a.active,min:Number.isInteger((i=r[a.id])==null?void 0:i.min)?r[a.id].min:null,max:Number.isInteger((l=r[a.id])==null?void 0:l.max)?r[a.id].max:null,error:null}})},preview(e){if(e.min===null&&e.max===null)return this.$tc("ld-vectura.source.transit.notSet");const t=e.min??e.max,r=e.max??e.min;return t>r?"–":t===r?this.$tc("ld-vectura.source.transit.previewExact",{days:t},t):this.$tc("ld-vectura.source.transit.previewRange",{min:t,max:r},r)},clearRow(e){e.min=null,e.max=null,e.error=null},onSupplierChange(e,t){e&&t&&!this.entity.name&&(this.entity.name=t.name)},beforeSave(){const e=(this.entity.cutoff??"").trim();this.entity.cutoff=e||null,this.cutoffError=c(e)?null:{detail:this.$tc("ld-vectura.source.errorCutoff")};let t=!0;const r={};return this.transitRows.forEach(a=>{if(a.error=null,a.min===null&&a.max===null)return;const i=a.min??a.max,l=a.max??a.min;if(i>l){a.error={detail:this.$tc("ld-vectura.source.transit.errorRange")},t=!1;return}r[a.zoneId]={min:i,max:l}}),this.zonesLoaded&&(this.entity.transitDays=r),this.entity.type!=="supplier"&&(this.entity.supplierId=null),t?this.cutoffError&&(this.activeTab="base"):this.activeTab="transit",t&&!this.cutoffError}}};export{p as default};
+</lv-detail-page>`,mixins:[d({entity:"ld_vectura_source",idProp:"sourceId",indexRoute:"ld.vectura.source",detailRoute:"ld.vectura.sourceDetail",headline:"ld-vectura.source.newTitle",associations:["carriers","productionProfiles","calendar"],defaults:{active:!0,isDefault:!1,type:"internal",transitDays:{}},tabs:["base","transit","schedule"]})],props:{sourceId:{type:String,required:!1,default:null}},data(){return{transitRows:[],zonesLoaded:!1,cutoffError:null,profilesChanged:!1}},computed:{status(){if(!this.entity)return null;const{state:e,key:t}=u(this.entity);return{state:e,label:this.$tc(t)}},hasLieferLotse(){return Shopware.EntityDefinition.has("ld_supplier")},carriers(){var e;return[...((e=this.entity)==null?void 0:e.carriers)??[]]},typeOptions(){return s.map(e=>({value:e,label:this.$tc(`ld-vectura.source.types.${e}`)}))},activeProfileCount(){var e;return[...((e=this.entity)==null?void 0:e.productionProfiles)??[]].filter(t=>t.active).length},transitCount(){return this.transitRows.filter(e=>e.min!==null||e.max!==null).length},tabItems(){const e=t=>this.$tc(`ld-vectura.source.tabs.${t}`);return[{name:"base",label:e("base"),icon:"regular-file-text"},{name:"transit",label:e("transit"),icon:"regular-history",count:this.transitCount,warn:this.transitCount===0,warnText:this.$tc("ld-vectura.source.transit.warnEmpty")},{name:"schedule",label:e("schedule"),icon:"regular-clock",count:this.activeProfileCount,warn:this.activeProfileCount===0,warnText:this.$tc("ld-vectura.source.schedule.warnNoProfile")}]}},methods:{afterLoad(){this.cutoffError=null,this.profilesChanged=!1,this.loadZones()},async loadZones(){const e=new c(1,100);e.addSorting(c.sort("priority","DESC")),e.addSorting(c.sort("name","ASC"));let t=[];this.zonesLoaded=!1;try{t=[...await this.repositoryFactory.create("ld_vectura_zone").search(e)],this.zonesLoaded=!0}catch{t=[]}const r=this.entity.transitDays??{};this.transitRows=t.map(a=>{var l,i;return{zoneId:a.id,name:a.name,active:a.active,min:Number.isInteger((l=r[a.id])==null?void 0:l.min)?r[a.id].min:null,max:Number.isInteger((i=r[a.id])==null?void 0:i.max)?r[a.id].max:null,error:null}})},preview(e){if(e.min===null&&e.max===null)return this.$tc("ld-vectura.source.transit.notSet");const t=e.min??e.max,r=e.max??e.min;return t>r?"–":t===r?this.$tc("ld-vectura.source.transit.previewExact",{days:t},t):this.$tc("ld-vectura.source.transit.previewRange",{min:t,max:r},r)},clearRow(e){e.min=null,e.max=null,e.error=null},onSupplierChange(e,t){e&&t&&!this.entity.name&&(this.entity.name=t.name)},beforeSave(){const e=(this.entity.cutoff??"").trim();this.entity.cutoff=e||null,this.cutoffError=n(e)?null:{detail:this.$tc("ld-vectura.source.errorCutoff")};let t=!0;const r={};return this.transitRows.forEach(a=>{if(a.error=null,a.min===null&&a.max===null)return;const l=a.min??a.max,i=a.max??a.min;if(l>i){a.error={detail:this.$tc("ld-vectura.source.transit.errorRange")},t=!1;return}r[a.zoneId]={min:l,max:i}}),this.zonesLoaded&&(this.entity.transitDays=r),this.entity.type!=="supplier"&&(this.entity.supplierId=null),t?this.cutoffError&&(this.activeTab="base"):this.activeTab="transit",t&&!this.cutoffError}}};export{m as default};
