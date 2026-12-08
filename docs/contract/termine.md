@@ -1,6 +1,7 @@
 # Vertrag Termine: Dienst `ScheduleProvider` und Store-API `schedule` (Vectura ↔ Partnerportal, Mensura, Storefront)
 
-**Entwurf 08.12.2026**, noch nicht freigegeben. Grundlagen: [../TERMINE.md](../TERMINE.md) (Abschnitte 3, 4, 7 und die
+**Entwurf 08.12.2026**, noch nicht freigegeben; von Mensura („passt“) und Partnerportal gegengelesen, beider Hinweise
+eingearbeitet. Grundlagen: [../TERMINE.md](../TERMINE.md) (Abschnitte 3, 4, 7 und die
 Entscheidungen in Abschnitt 8, vec-33-1 b) und Mensura INTEGRATION.md §9 (Annahmeschluss, Arbeitstage).
 Gegenlesen: Partnerportal (Stufe 3e, Liefertermin rückwärts), Mensura (Schritt 3F, Termine im Konfigurator).
 
@@ -35,7 +36,9 @@ und kein Feiertag bzw. Schließtag. Derselbe Kalender gilt für Produktion **und
 Produktionsort, Samstag ist weder Produktions- noch Zustelltag (TERMINE.md 8, Fragen 3 und 6). Feiertage am Zielort
 kommen später; dann ändern sich nur Daten, nicht die Felder.
 Ohne Kalender an der Quelle gilt Mensuras `LdMensura.config.workingDays` und `holidays`, ohne Mensura Mo–Fr ohne
-Feiertage.
+Feiertage. Leseregeln wie Mensura INTEGRATION.md §9: `workingDays` als Liste von Ints oder Strings (`["1","2"]`),
+unbekannte Werte werden ignoriert, leere Liste = Mo–Fr; `holidays` Text mit einem `YYYY-MM-DD` je Zeile;
+`orderCutoff` `HH:MM`, ungültig = 11:30.
 
 **Annahmeschluss** (`cutoff`, `HH:MM`) des Profils, sonst der Quelle (`ld_vectura_source.cutoff`), sonst
 `LdMensura.config.orderCutoff`, sonst 11:30. Er gilt für Bestellung **und** vollständige Druckdaten (Frage 1).
@@ -94,7 +97,8 @@ gelten nur in einem Teil der Gemeinden (z. B. nicht in Nürnberg) und gehören b
 Startwerte (Beispiele, im Admin änderbar): Kalender „Bayern (Nürnberg)“ `DE-BY` → Quelle „Interne Produktion“;
 Kalender „Nordrhein-Westfalen“ `DE-NW` → neue Quelle „Comdatek“ (Lieferant, mit dem LieferLotse-Lieferanten verknüpft,
 falls vorhanden). Profile intern 0,5 (Annahmeschluss 11:00)/1/2/3/5/10 AT, Comdatek 1/2/3/5 AT (Service 24h/48h/Eil/
-Standard), ohne Grenzen.
+Standard), ohne Grenzen. `deliveryKeys` der Startwerte = technicalNames der Mensura-Werte auf LD-DEV: 0,5 AT `at-05`,
+1/2/3/5 AT `at-1`/`at-2`/`at-3`/`at-5`, 10 AT keiner (im Admin anpassen, wenn Mensura Werte umbenennt).
 
 ## 4. PHP-Dienst `ScheduleProvider`
 
@@ -137,9 +141,18 @@ Wirft keine Ausnahmen für fachliche Fälle; Fehler stehen in `reason`. Ungülti
 
 **Quelle einer Position:** `sourceId` → Quelle des Standard-Lieferanten des Materials (LieferLotse
 `MaterialSupplierProvider`, Lieferant „intern“ = Standardquelle) → Standardquelle.
-**Gewählte Produktionszeit:** `deliveryKey` bzw. Mensura `deliveryValue` (Payload `ldMensura.delivery`) wird über
-`deliveryKeys` bzw. gleichen `key` einem Profil zugeordnet. Ohne Treffer ist `selectedKey: null`; die Profile kommen
-trotzdem alle.
+**Gewählte Produktionszeit:** `deliveryKey` bzw. Mensura `deliveryValue` (Payload `ldMensura.delivery`) wird nur
+**exakt** mit den `deliveryKeys` eines Profils abgeglichen, nie über `key`, die Anzeige oder ein Namensmuster (Mensura
+kann Werte umbenennen). Ohne Treffer ist `selectedKey: null`; die Profile kommen trotzdem alle.
+
+**Position ohne Produktion** (Handelsware, Zubehör): `reason: "not_scheduled"` auf Positionsebene, `reachable: null`,
+`source`, `carrier`, `deliveryDate` `null`, `profiles: []`. Vectura erkennt sie so:
+- Warenkorb (`lineItemId`): Position ist kein Produkt (`type` ≠ `product`, z. B. Verpackungszuschlag, Rabatt), **oder**
+- sie hat keine Mensura-Daten (Warenkorb: kein Payload `ldMensura`; Auswahl: keine `configuration`), **und** keine
+  ausdrückliche `sourceId`, **und** ihr `deliveryKey` passt zu keinem `deliveryKeys` der Quelle (oder fehlt).
+
+Solche Positionen zählen weder für `reachable`, `reason`, `earliestDeliveryDate` und `order` gesamt noch für
+`closedDays`. Sind alle Positionen `not_scheduled`, ist gesamt `reachable: true`, `reason: null`, `order.deliveryDate: null`.
 
 ### 4.2 Ausgabe
 
@@ -193,12 +206,12 @@ trotzdem alle.
 | `carrier` | angenommener Carrier: erster aktiver Carrier der Quelle, sonst `null` |
 | `selectedKey` | gewählte Produktionszeit der Position oder `null` |
 | `deliveryDate` | vorwärts: `delivery.latest` des gewählten Profils; rückwärts: `desiredDate`, wenn das gewählte Profil `reachable` ist; sonst `null` |
-| `earliestDeliveryDate` | frühester sicherer Liefertag (kleinstes `delivery.latest` vorwärts über alle Profile); gesamt: der späteste der Positionen |
+| `earliestDeliveryDate` | frühester sicherer Liefertag (kleinstes `delivery.latest` vorwärts über alle Profile); gesamt: der späteste der Positionen (ohne `not_scheduled`) |
 | `profiles[]` | aktive Profile der Quelle, nach `position` bzw. Produktionstagen. Vorwärts ist `reachable` immer `true` (Gründe wie `no_transit` stehen trotzdem in `reason`) |
 | `startsToday` | `false` = der Annahmeschluss heute ist vorbei bzw. heute ist kein Arbeitstag; das Frontend zeigt „ab jetzt zählt `productionStart`“ |
 | `delivery` | `{earliest, latest}`; `null` ohne Zone bzw. ohne Laufzeit für die Zone |
-| `reachable` (gesamt / Position) | Position: gewähltes Profil erreichbar, ohne Auswahl irgendein Profil. Gesamt: alle Positionen |
-| `order.deliveryDate` | spätester `deliveryDate` aller Positionen, nur Gesamtinfo; `null`, wenn eine fehlt |
+| `reachable` (gesamt / Position) | Position: gewähltes Profil erreichbar, ohne Auswahl irgendein Profil; `null` bei `not_scheduled`. Gesamt: alle Positionen außer `not_scheduled` (und kein `past_date`) |
+| `order.deliveryDate` | spätester `deliveryDate` der Positionen außer `not_scheduled`, nur Gesamtinfo; `null`, wenn eine fehlt |
 | `closedDays` | rückwärts: Nicht-Liefertage von heute bis `desiredDate` + 31 Tage, vereinigt über die Kalender der beteiligten Quellen (`weekend`, `holiday`; Feiertag geht vor Wochenende); vorwärts `[]` |
 | `desiredDate` | rückwärts der Wunschtag, vorwärts `null` |
 
@@ -214,10 +227,13 @@ trotzdem alle.
 | `no_transit` | Profil, Position | keine Laufzeit der Quelle für die Zone gepflegt |
 | `no_profile` | Position | Quelle hat keine aktiven Produktionsprofile |
 | `unknown_line_item` | Position | `lineItemId` nicht im Warenkorb |
+| `not_scheduled` | Position | Position ohne Produktion (Handelsware, Zubehör), siehe 4.1; zählt nicht für die Gesamtwerte |
 | `invalid_input` | gesamt | Eingabe ungültig (`invalidFields`) |
 
-Rückwärts nutzt gesamt den ersten zutreffenden Schlüssel in der Reihenfolge `invalid_input`, `past_date`, `no_zone`,
-`no_delivery_day`/`holiday`, dann `too_late`, wenn eine Position nicht erreichbar ist.
+`reason` gesamt (vorwärts und rückwärts): `invalid_input`, sonst `past_date`, sonst `no_zone`, sonst der `reason` der
+**ersten nicht erreichbaren Position** (ohne `not_scheduled`) in der Reihenfolge der Eingabe; hat sie keinen, gilt
+`too_late`. Sind alle erreichbar: `null`. So zeigt der Aufrufer nicht „zu spät“, wenn z. B. eine Laufzeit fehlt
+(`no_transit`).
 
 Neue Felder und Schlüssel kommen nur dazu; bestehende ändern ihre Bedeutung nicht (`schema` bleibt 1).
 
