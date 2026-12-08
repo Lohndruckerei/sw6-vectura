@@ -245,7 +245,9 @@ Kunde ─► Mensura (Konfigurator, Positionspreis inkl. Produktionszeit, Maße,
   Die Nummern werden zusätzlich in `order_delivery.trackingCodes` geschrieben. So sieht der Kunde sie
   im Konto, und der Shopware-Tracking-Link der Versandart funktioniert.
 - **Carrier** (`ld_vectura_carrier`): GLS, DPD, UPS, DHL, GEL, NexCargo mit Tracking-URL, Muster der
-  Sendungsnummer (Regex) und Erkennungsmerkmalen in Mails.
+  Sendungsnummer (Regex) und Erkennungsmerkmalen in Mails. Die Versandabteilung der internen Produktion (Abgangsort
+  „Interne Produktion“) versendet mit GLS, DPD, DHL, Deutsche Post (`post`, Brief/Warenpost) und UPS (Benutzer
+  08.12.2026). Lieferanten versenden mit beliebigen Partnern; dafür gibt es keine Stammdaten und keine Tarife.
 - **Anzeige im Shop:** Versand in den Shopware-Versandkosten, Format/Verpackung und Service als eigene,
   nicht löschbare Warenkorbposition („Verpackung mit Kantenschutz (längste Seite 1.400 mm)“). Damit ist
   der Zuschlag auf Rechnung und Beleg sichtbar und richtig besteuert. Dazu der Zustelltermin je Sendung.
