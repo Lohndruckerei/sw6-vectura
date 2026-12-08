@@ -1,6 +1,6 @@
 # Vertrag Termine: Dienst `ScheduleProvider` und Store-API `schedule` (Vectura ↔ Partnerportal, Mensura, Storefront)
 
-**Entwurf 08.12.2026**, noch nicht freigegeben; von Mensura („passt“) und Partnerportal gegengelesen, beider Hinweise
+**Gültig ab v0.19.0**, freigegeben vom Benutzer am 08.12.2026; von Mensura („passt“) und Partnerportal gegengelesen, beider Hinweise
 eingearbeitet. Grundlagen: [../TERMINE.md](../TERMINE.md) (Abschnitte 3, 4, 7 und die
 Entscheidungen in Abschnitt 8, vec-33-1 b) und Mensura INTEGRATION.md §9 (Annahmeschluss, Arbeitstage).
 Gegenlesen: Partnerportal (Stufe 3e, Liefertermin rückwärts), Mensura (Schritt 3F, Termine im Konfigurator).
