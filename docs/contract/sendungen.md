@@ -23,6 +23,7 @@ public function registerExternal(array $input, Context $context): array
 | `orderId` | string (Hex-ID) | ja | Bestellung |
 | `lineItems` | `[{ orderLineItemId: string, quantity: int \| null }]` | ja, ≥ 1 | Versandte Positionen. Teilmengen sind erlaubt. `quantity = null` heißt: die ganze noch offene Menge (Lieferanten nennen oft keine Mengen). Ist nichts mehr offen, gilt „weiteres Paket ohne Stückzahl“ (unten). |
 | `carrierKey` | string \| null | nein | Vectura-Carrier-Schlüssel (`dhl`, `dpd`, `gls`, `ups` …). Unbekannt oder null: Vectura ermittelt ihn aus der Sendungsnummer. Gelingt das nicht, bleibt er leer. |
+| `carrierName` | string \| null | nein | *Ergänzung 08.12.2026 (Entwurf), Abschnitt 1.1:* Name des Versanddienstleisters als freier Text, wie gemeldet (z. B. „Spedition Müller“), höchstens 100 Zeichen. Nur zur Anzeige, ohne Tarife und ohne Sendungsverfolgung. |
 | `trackingCodes` | string[] | ja, darf leer sein | Sendungsnummern, wie gemeldet. Leer, z. B. bei Spedition oder Abholung: Die Sendung entsteht ohne Tracking, `shipped` wird trotzdem ausgelöst. |
 | `source` | `supplier` \| `manual` \| `internal` | ja | Herkunft. `supplier` führt zu `origin = supplier_message`, `internal` (interne Produktion, Opus „Versand fertig“) zu `origin = internal` (Abschnitt 6). |
 | `groupKey` | string \| null | nein | Sendungsgruppe des Aufrufers, z. B. der `groupKey` der Opus-Gruppe (1–64 Zeichen). Ohne Angabe `default`. Steht an der Sendung, in der Antwort, in `forOrder` und im Ereignis. |
@@ -46,7 +47,8 @@ Ablauf:
 
 Vor Schritt 1 prüft Vectura Wiederholungen (Abschnitt 5.3): erst `externalId`, dann die Sendungsnummern.
 
-Antwort: `{ shipmentId, orderDeliveryId, groupKey, carrierKey, trackingCodes[], trackingUrls[], created: bool, warnings[] }`.
+Antwort: `{ shipmentId, orderDeliveryId, groupKey, carrierKey, carrierName, trackingCodes[], trackingUrls[], created: bool, warnings[] }`
+(`carrierName` seit der Ergänzung 08.12.2026, Abschnitt 1.1).
 `created = false` heißt: Die Sendung war schon da, für diesen `externalId` oder mit allen gemeldeten Sendungsnummern
 (dann mit Warnung `duplicate_tracking`, Abschnitt 5.3). In beiden Fällen gibt es kein Ereignis; Ausnahme
 (Ergänzung 06.12.2026): angehängte Positionen in Fall 2 von 5.3 lösen `shipped` mit `supplement = true` aus.
@@ -67,6 +69,29 @@ bestehende Einträge unverändert.
 - `{ code: "duplicate_tracking", shipmentId, externalId, trackingCodes[], addedLineItems[] }`: Wiederholung, alle
   Nummern stecken schon in dieser Sendung; keine neue Sendung, kein Ereignis (Abschnitt 5.3, Felder dort)
 
+### 1.1 Freier Name des Versanddienstleisters `carrierName` (Entwurf 08.12.2026, Benutzer „Ja, carrierName“)
+
+Lieferanten nennen oft einen Versanddienstleister, den Vectura nicht kennt (Spedition, Kurier, eigener Fahrer). Bisher
+ging dieser Name verloren, die Sendung stand ohne Versanddienstleister da. Neu, nur zusätzliche Felder, `schema` bleibt 1:
+
+- **Eingang:** `registerExternal` nimmt das optionale Feld `carrierName` (string | null). Vectura schneidet Leerzeichen
+  am Rand ab; leer heißt `null`. Längere Texte kürzt Vectura auf 100 Zeichen, ohne Fehler und ohne Warnung (eine
+  Lieferantenmeldung wird dafür nie abgelehnt). Dasselbe Feld nimmt die Admin-API für die Eingabe von Hand
+  (`POST …/order/{orderId}/shipments`).
+- **Speichern:** Vectura speichert den Namen an der Sendung so, wie gemeldet, unabhängig von `carrierKey`. Er legt
+  keinen Versanddienstleister in den Stammdaten an, ändert `carrierKey` nicht und erzeugt keine `trackingUrls`. Die
+  Warnung `carrier_unknown` kommt weiter, wenn kein Schlüssel ermittelt werden konnte, auch mit `carrierName`.
+- **Wiederholung (5.3):** Eine vorhandene Sendung behält ihren Namen. Fehlt er dort und bringt die Wiederholung
+  einen mit, trägt Vectura ihn nach, ohne Ereignis.
+- **Ausgang:** `carrierName` (string | null) steht zusätzlich in der Antwort von `registerExternal`, in `forOrder`
+  (Abschnitt 2), im Inhalt von `ShipmentStatusEvent` (Abschnitt 3) und in den Werten des Flow-Ereignisses (Mail-Vorlage `{{ carrierName }}` bzw.
+  `{{ shipment.carrierName }}`). Ältere Sendungen und Sendungen ohne Angabe liefern `null`.
+- **Anzeige:** Die Administration zeigt den Namen des Stammdaten-Versanddienstleisters, wenn `carrierKey` bekannt ist,
+  sonst `carrierName` (neutrale Farbe). Im Datenblock des Schadensfalls (7.3) ist `carrier` dann
+  `{ key: null, name: carrierName }`; eine Schadensfrist gibt es ohne Schlüssel weiter nicht (`reason = carrier_unknown`).
+- **Empfänger:** Ordo schickt den Namen aus der Lieferantenmeldung mit, wenn es keinen `carrierKey` zuordnen kann (und
+  darf ihn auch zusätzlich schicken). Wer das Feld nicht kennt, ignoriert es.
+
 Fehler: Exception `ShipmentException` mit `getErrorCode()` aus dieser Liste:
 - `order_not_found`
 - `line_item_not_found`: Position gehört nicht zur Bestellung
@@ -82,7 +107,7 @@ Lesender Dienst zum Nachziehen, z. B. nach einem Ausfall.
 public function forOrder(string $orderId, Context $context): array
 ```
 
-Antwort je Sendung: `{ shipmentId, orderDeliveryId, groupKey, key, status, lineItems[{ orderLineItemId, positionNumber, quantity, quantityUnknown? }], carrierKey, trackingCodes[], trackingUrls[], occurredAt }`. Dabei ist `key` der letzte Status-Schlüssel als voller Ereignisname wie in Abschnitt 3 (`ld_vectura.shipment.shipped`; Ordo gleicht damit den Statuskatalog ab), `status` die Kurzform zur Anzeige (`shipped` | `cancelled`) und `occurredAt` der Zeitpunkt (abgestimmt mit Ordo 03.12.2026). Hat die Bestellung keine Sendungen, ist die Antwort eine leere Liste. Einträge „weiteres Paket ohne Stückzahl“ (Abschnitt 1)
+Antwort je Sendung: `{ shipmentId, orderDeliveryId, groupKey, key, status, lineItems[{ orderLineItemId, positionNumber, quantity, quantityUnknown? }], carrierKey, carrierName (seit 08.12.2026, 1.1), trackingCodes[], trackingUrls[], occurredAt }`. Dabei ist `key` der letzte Status-Schlüssel als voller Ereignisname wie in Abschnitt 3 (`ld_vectura.shipment.shipped`; Ordo gleicht damit den Statuskatalog ab), `status` die Kurzform zur Anzeige (`shipped` | `cancelled`) und `occurredAt` der Zeitpunkt (abgestimmt mit Ordo 03.12.2026). Hat die Bestellung keine Sendungen, ist die Antwort eine leere Liste. Einträge „weiteres Paket ohne Stückzahl“ (Abschnitt 1)
 stehen als `{ orderLineItemId, quantity: null, quantityUnknown: true }` darin (Ergänzung 06.12.2026, umgesetzt in v0.14.0); die
 Administration zeigt „Menge unbekannt“.
 
@@ -118,7 +143,7 @@ Inhalt, gleich für alle Schlüssel:
   "orderDeliveryId": "…", "shipmentId": "…", "groupKey": "…",
   "sourceKey": "internal",
   "lineItems": [{ "orderLineItemId": "…", "quantity": 2 }],
-  "carrierKey": "dhl",
+  "carrierKey": "dhl", "carrierName": null,
   "trackingCodes": ["00340434…"], "trackingUrls": ["https://…"],
   "occurredAt": "2026-12-03T14:05:00+00:00",
   "origin": "supplier_message", "externalId": "ordo:4711",
