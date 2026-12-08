@@ -44,7 +44,7 @@ class ShipmentStatusProvider
     }
 
     /**
-     * Je Sendung `{ shipmentId, orderDeliveryId, groupKey, key, status, lineItems[], carrierKey, trackingCodes[],
+     * Je Sendung `{ shipmentId, orderDeliveryId, groupKey, key, status, lineItems[], carrierKey, carrierName, trackingCodes[],
      * trackingUrls[], occurredAt }`; `key` ist der letzte Status-Schlüssel (`ld_vectura.shipment.shipped` bzw.
      * `ld_vectura.shipment.cancelled`), `status` dasselbe kurz (`shipped` | `cancelled`), `occurredAt` sein Zeitpunkt.
      * Ergänzung 05.12.2026 (Runde 18-2, Sendungsliste im Admin): `sourceKey`, `actor` und `cancelActor` (je
@@ -76,6 +76,7 @@ class ShipmentStatusProvider
                 'status' => $shipment->getStatus(),
                 'lineItems' => self::lineItems($shipment, $numbers),
                 'carrierKey' => $shipment->getCarrierKey(),
+                'carrierName' => $shipment->getCarrierName(),
                 'trackingCodes' => $codes,
                 'trackingUrls' => $resolver->trackingUrls($shipment->getCarrierKey(), $codes),
                 'occurredAt' => \DateTimeImmutable::createFromInterface($occurredAt)->format(\DATE_ATOM),

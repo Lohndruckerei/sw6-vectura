@@ -31,7 +31,7 @@ final class ShipmentPayloadTest extends TestCase
 
         self::assertSame([
             'schema', 'eventId', 'key', 'orderId', 'orderNumber', 'orderDeliveryId', 'shipmentId', 'groupKey', 'sourceKey',
-            'lineItems', 'carrierKey', 'trackingCodes', 'trackingUrls', 'occurredAt', 'origin', 'externalId',
+            'lineItems', 'carrierKey', 'carrierName', 'trackingCodes', 'trackingUrls', 'occurredAt', 'origin', 'externalId',
             'actorType', 'actorUserId', 'actorName', 'reasonCode', 'reason', 'customerActionRequired', 'notifyCustomer', 'supplement',
             // Reklamation (sendungen.md 7.5)
             'complaintId', 'complaintNumber',

@@ -77,7 +77,7 @@ class ShipmentService
      *
      * @param array<string, mixed> $input siehe Vertrag Abschnitt 1
      *
-     * @return array{shipmentId: string, orderDeliveryId: ?string, groupKey: string, carrierKey: ?string,
+     * @return array{shipmentId: string, orderDeliveryId: ?string, groupKey: string, carrierKey: ?string, carrierName: ?string,
      *     trackingCodes: list<string>, trackingUrls: list<string>, created: bool, warnings: list<array<string, mixed>>}
      */
     public function registerExternal(array $input, Context $context): array
@@ -100,9 +100,11 @@ class ShipmentService
         $complaintId = self::complaintText($input['complaintId'] ?? null, 'complaintId', 64);
         $complaintNumber = $complaintId === null ? null : self::complaintText($input['complaintNumber'] ?? null, 'complaintNumber', 100);
 
+        $carrierName = self::carrierName($input['carrierName'] ?? null);
+
         $existing = $this->findByExternalId($externalId, $context);
         if ($existing !== null) {
-            return $this->response($existing, false, [], $context);
+            return $this->response($this->fillCarrierName($existing, $carrierName, $context), false, [], $context);
         }
 
         $orderId = \is_string($input['orderId'] ?? null) ? strtolower(trim($input['orderId'])) : '';
@@ -131,6 +133,8 @@ class ShipmentService
             $complaintNumber ??= $this->complaintNumberOf($complaintId, $context);
         }
         if ($duplicate !== null) {
+            $duplicate = $this->fillCarrierName($duplicate, $carrierName, $context);
+
             return $this->repeated($duplicate, $order, $requested, $base, $shipments, $cleaned['codes'], self::parseTime($input['occurredAt'] ?? null), $context);
         }
         $delivery = self::deliveryFor($order, array_column($requested, 'orderLineItemId'));
@@ -167,6 +171,7 @@ class ShipmentService
                 'status' => ShipmentDefinition::STATUS_SHIPPED,
                 'lineItems' => $plan['lineItems'],
                 'carrierKey' => $carrier['carrierKey'],
+                'carrierName' => $carrierName,
                 'trackingCodes' => $cleaned['codes'],
                 'shippedAt' => $occurredAt,
                 'shippedEventId' => $eventId,
@@ -269,9 +274,27 @@ class ShipmentService
      * @param array<string, int> $ordered
      * @param list<string> $codes
      *
-     * @return array{shipmentId: string, orderDeliveryId: ?string, groupKey: string, carrierKey: ?string,
+     * @return array{shipmentId: string, orderDeliveryId: ?string, groupKey: string, carrierKey: ?string, carrierName: ?string,
      *     trackingCodes: list<string>, trackingUrls: list<string>, created: bool, warnings: list<array<string, mixed>>}
      */
+    /**
+     * Wiederholung (sendungen.md 1.1): fehlt der Sendung der freie Name und bringt die Meldung einen mit, trägt Vectura
+     * ihn nach, ohne Ereignis. Ein vorhandener Name bleibt.
+     */
+    private function fillCarrierName(ShipmentEntity $shipment, ?string $carrierName, Context $context): ShipmentEntity
+    {
+        if ($carrierName === null || $shipment->getCarrierName() !== null) {
+            return $shipment;
+        }
+        $this->system($context, fn (Context $system) => $this->shipmentRepository->update([[
+            'id' => $shipment->getId(),
+            'carrierName' => $carrierName,
+        ]], $system));
+        $shipment->setCarrierName($carrierName);
+
+        return $shipment;
+    }
+
     private function repeated(
         ShipmentEntity $shipment,
         OrderEntity $order,
@@ -349,6 +372,20 @@ class ShipmentService
      * Vorgabe nach Herkunft (Vertrag 5.1): Lieferant und interne Produktion benachrichtigen, Eingabe von Hand nur mit
      * Häkchen.
      */
+    /**
+     * Freier Name des Versanddienstleisters (sendungen.md 1.1): Rand-Leerzeichen weg, leer = null, höchstens 100
+     * Zeichen (länger wird gekürzt, nie abgelehnt).
+     */
+    public static function carrierName(mixed $value): ?string
+    {
+        if (!\is_string($value)) {
+            return null;
+        }
+        $name = trim(preg_replace('/\s+/u', ' ', $value) ?? $value);
+
+        return $name === '' ? null : mb_substr($name, 0, 100);
+    }
+
     public static function notifyCustomer(mixed $value, string $source): bool
     {
         if (\is_bool($value)) {
@@ -620,7 +657,7 @@ class ShipmentService
     /**
      * @param list<array<string, mixed>> $warnings
      *
-     * @return array{shipmentId: string, orderDeliveryId: ?string, groupKey: string, carrierKey: ?string,
+     * @return array{shipmentId: string, orderDeliveryId: ?string, groupKey: string, carrierKey: ?string, carrierName: ?string,
      *     trackingCodes: list<string>, trackingUrls: list<string>, created: bool, warnings: list<array<string, mixed>>}
      */
     private function response(ShipmentEntity $shipment, bool $created, array $warnings, Context $context): array
@@ -632,6 +669,7 @@ class ShipmentService
             'orderDeliveryId' => $shipment->getOrderDeliveryId(),
             'groupKey' => $shipment->getGroupKey(),
             'carrierKey' => $shipment->getCarrierKey(),
+            'carrierName' => $shipment->getCarrierName(),
             'trackingCodes' => $codes,
             'trackingUrls' => $this->statusProvider->carrierResolver($context)->trackingUrls($shipment->getCarrierKey(), $codes),
             'created' => $created,
@@ -668,6 +706,7 @@ class ShipmentService
             'sourceKey' => $shipment->getSourceKey(),
             'lineItems' => $supplement ? array_values($supplementLineItems) : ShipmentStatusProvider::lineItems($shipment),
             'carrierKey' => $shipment->getCarrierKey(),
+            'carrierName' => $shipment->getCarrierName(),
             'trackingCodes' => $codes,
             'trackingUrls' => $resolver->trackingUrls($shipment->getCarrierKey(), $codes),
             'origin' => $shipment->getOrigin(),

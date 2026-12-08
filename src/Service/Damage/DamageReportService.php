@@ -440,7 +440,10 @@ class DamageReportService
         }
 
         $block = [
-            'carrier' => $carrier !== null ? ['key' => $carrier->getCode(), 'name' => $carrier->getName()] : ($shipment->getCarrierKey() !== null ? ['key' => $shipment->getCarrierKey(), 'name' => $shipment->getCarrierKey()] : null),
+            'carrier' => $carrier !== null ? ['key' => $carrier->getCode(), 'name' => $carrier->getName()] : ($shipment->getCarrierKey() !== null
+                ? ['key' => $shipment->getCarrierKey(), 'name' => $shipment->getCarrierName() ?? $shipment->getCarrierKey()]
+                // freier Name ohne Schlüssel (sendungen.md 1.1)
+                : ($shipment->getCarrierName() !== null ? ['key' => null, 'name' => $shipment->getCarrierName()] : null)),
             'trackingCodes' => $codes,
             'trackingUrls' => $resolver->trackingUrls($shipment->getCarrierKey(), $codes),
             'shippedAt' => \DateTimeImmutable::createFromInterface($shipment->getShippedAt())->setTimezone(new \DateTimeZone(self::TIMEZONE))->format('Y-m-d'),
