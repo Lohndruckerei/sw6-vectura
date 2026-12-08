@@ -96,9 +96,24 @@ gelten nur in einem Teil der Gemeinden (z. B. nicht in Nürnberg) und gehören b
 
 Startwerte (Beispiele, im Admin änderbar): Kalender „Bayern (Nürnberg)“ `DE-BY` → Quelle „Interne Produktion“;
 Kalender „Nordrhein-Westfalen“ `DE-NW` → neue Quelle „Comdatek“ (Lieferant, mit dem LieferLotse-Lieferanten verknüpft,
-falls vorhanden). Profile intern 0,5 (Annahmeschluss 11:00)/1/2/3/5/10 AT, Comdatek 1/2/3/5 AT (Service 24h/48h/Eil/
-Standard), ohne Grenzen. `deliveryKeys` der Startwerte = technicalNames der Mensura-Werte auf LD-DEV: 0,5 AT `at-05`,
-1/2/3/5 AT `at-1`/`at-2`/`at-3`/`at-5`, 10 AT keiner (im Admin anpassen, wenn Mensura Werte umbenennt).
+falls vorhanden). Profile intern 0,5 (Annahmeschluss 11:00)/1/2/3/4/5/6/8/10 AT, Comdatek 1/2/3/4/5/6/8 AT (Service
+24h/48h/Eil/Standard bei 1/2/3/5 AT), ohne Grenzen. `deliveryKeys` der Startwerte = technicalNames der Mensura-Werte auf
+LD-DEV (Stand 08.12.2026):
+
+| Profil | `deliveryKeys` |
+|---|---|
+| 0,5 AT (nur intern) | `at-05`, `at-0` (Same-Day, kein eigenes Profil) |
+| 1 / 2 AT | `at-1` / `at-2` |
+| 3 AT | `at-3`, `express` (Mensura-Demokatalog) |
+| 4 AT | `at-4` |
+| 5 AT | `at-5`, `standard` (Mensura-Demokatalog) |
+| 6 / 8 AT | `at-6` / `at-8` |
+| 10 AT (nur intern) | keiner |
+
+`at-7` hat kein Profil: Eine Mensura-Position mit `at-7` bekommt `selectedKey: null` und alle Profile der Quelle
+(4.1). Die 4/6/8-AT-Profile und die Zusatzwerte ergänzt eine eigene Migration nur dort, wo Schlüssel und
+Produktionstage noch den Startwerten entsprechen; vom Benutzer geänderte Profile bleiben unberührt. Im Admin anpassen,
+wenn Mensura Werte umbenennt.
 
 ## 4. PHP-Dienst `ScheduleProvider`
 
