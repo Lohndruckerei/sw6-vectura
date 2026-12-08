@@ -45,3 +45,10 @@ Flows im Admin oder per Admin-API (`PATCH /api/flow/{id}` mit `active`) schalten
 Fertigstellung), Lieferanschrift, Versandart → erwartete Beträge, Termine und Hinweise. Erste Fälle aus
 KONZEPT Abschnitt 5 (Aluverbund 1000 × 1000, Hartschaum 1832 × 288, Mehrquellen Alu + Folie, Österreich, Insel).
 Die Rechenbausteine müssen sie ohne Shop exakt treffen (PHPUnit), das Frontend testet gegen dieselben Dateien.
+
+## Anstehend im Bereich Arbeitsplatz
+- **Duzen im Admin (Admin-Design 1.8.3, DESIGN.md 7.9, Benutzer 08.12.2026):** de-DE-Snippets auf „du“/„dein“/„dir“
+  (klein) umstellen, kein „Sie“/„Ihr“; wo es ohne Anrede geht, Infinitiv. en-GB bleibt „you“. Stand 08.12.: 10 Stellen
+  (`grep -rnwE 'Sie|Ihr|Ihre|Ihnen|Ihren|Ihrem|Ihrer'` in den `de-DE.json` außerhalb von `ld-admin-design/`). Mit der
+  nächsten ohnehin anstehenden Admin-Änderung erledigen, kein eigener Build nur dafür.
+- Termine: ACL für Kalender und Produktionsprofile, Oberfläche Kalender/Profile/Simulator.
