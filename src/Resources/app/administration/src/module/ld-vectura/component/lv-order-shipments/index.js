@@ -211,6 +211,11 @@ export default {
             return { ...ORIGINS[origin], label: this.$tc(`ld-vectura.shipments.origins.${origin}`) };
         },
 
+        // Schlüssel aus den Stammdaten, sonst der freie Name aus der Meldung (sendungen.md 1.1)
+        carrierLabel(shipment) {
+            return shipment.carrierKey ? String(shipment.carrierKey).toUpperCase() : (shipment.carrierName ?? '');
+        },
+
         carrierColor(carrierKey) {
             return CARRIER_COLORS[String(carrierKey ?? '').toLowerCase()] ?? 'neutral';
         },

@@ -130,10 +130,11 @@
                     :label="$tc('ld-vectura.shipments.statusDamage')"
                 />
                 <lv-chip
-                    v-if="shipment.carrierKey"
+                    v-if="shipment.carrierKey || shipment.carrierName"
                     :color="carrierColor(shipment.carrierKey)"
                     icon="regular-truck"
-                    :label="shipment.carrierKey.toUpperCase()"
+                    :label="carrierLabel(shipment)"
+                    :title="shipment.carrierName || null"
                 />
                 <span
                     v-if="showGroups"
