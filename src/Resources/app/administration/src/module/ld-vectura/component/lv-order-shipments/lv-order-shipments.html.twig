@@ -9,6 +9,10 @@
     :is-loading="isLoading"
 >
     <template #headerRight>
+        <lv-workplace-jump
+            :order-id="orderId"
+            :order-number="orderNumber"
+        />
         <lv-order-shipping-method :order-id="orderId" />
         <mt-button
             v-if="canEdit && shipments.length > 0"
