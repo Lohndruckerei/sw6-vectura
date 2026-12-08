@@ -304,6 +304,38 @@ final class ShipmentServiceTest extends TestCase
         self::assertNull($this->dispatcher->events[1]->getPayload()['notifyCustomer']);
     }
 
+    public function testCarrierNameIsStoredAndFilledOnRepeat(): void
+    {
+        $service = $this->service();
+        $context = Context::createDefaultContext();
+
+        // sendungen.md 1.1: ohne Namen angelegt, Wiederholung trägt ihn nach, ein vorhandener Name bleibt
+        $first = $service->registerExternal(self::input(), $context);
+        self::assertNull($first['carrierName']);
+        self::assertNull($this->dispatcher->events[0]->getPayload()['carrierName']);
+
+        $second = $service->registerExternal(['carrierName' => '  Spedition   Müller '] + self::input(), $context);
+        self::assertFalse($second['created']);
+        self::assertSame('Spedition Müller', $second['carrierName']);
+        self::assertSame(2, \count($this->dispatcher->events));
+
+        $third = $service->registerExternal(['carrierName' => 'Anderer Name'] + self::input(), $context);
+        self::assertSame('Spedition Müller', $third['carrierName']);
+
+        $other = $service->registerExternal(['carrierName' => 'Kurier Schmidt', 'trackingCodes' => []] + self::input('ordo:4799'), $context);
+        self::assertSame('Kurier Schmidt', $other['carrierName']);
+        self::assertSame('Kurier Schmidt', $this->dispatcher->events[2]->getPayload()['carrierName']);
+    }
+
+    public function testCarrierNameNormalized(): void
+    {
+        self::assertNull(ShipmentService::carrierName(null));
+        self::assertNull(ShipmentService::carrierName('   '));
+        self::assertNull(ShipmentService::carrierName(42));
+        self::assertSame('Spedition Müller', ShipmentService::carrierName(" Spedition\tMüller "));
+        self::assertSame(100, mb_strlen((string) ShipmentService::carrierName(str_repeat('ä', 150))));
+    }
+
     public function testNotifyDefaults(): void
     {
         self::assertTrue(ShipmentService::notifyCustomer(null, 'supplier'));

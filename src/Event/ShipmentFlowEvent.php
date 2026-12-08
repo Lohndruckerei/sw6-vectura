@@ -24,7 +24,7 @@ use Symfony\Contracts\EventDispatcher\Event;
 /**
  * Flow-Ereignis je Sendungs-Schlüssel (`ld_vectura.shipment.shipped`, `ld_vectura.shipment.cancelled`) mit Bestellung,
  * damit Flows und Mails möglich sind. In Mails stehen zusätzlich die Werte `shipment` (Vertrags-Inhalt),
- * `trackingCodes`, `trackingUrls`, `carrierKey` und `positions` (Positionen dieser Sendung mit Name und Menge,
+ * `trackingCodes`, `trackingUrls`, `carrierKey`, `carrierName` (sendungen.md 1.1) und `positions` (Positionen dieser Sendung mit Name und Menge,
  * Vertrag 5.2) bereit. `shipped` kommt nur mit Kundenbenachrichtigung (Vertrag 5.1).
  *
  * Sprache: Die Mail geht in der Sprache der Bestellung, nicht in der des Auslösers (Admin, API). Dafür trägt das
@@ -138,6 +138,7 @@ class ShipmentFlowEvent extends Event implements FlowEventAware, OrderAware, Mai
             'trackingCodes' => $this->payload['trackingCodes'] ?? [],
             'trackingUrls' => $this->payload['trackingUrls'] ?? [],
             'carrierKey' => $this->payload['carrierKey'] ?? null,
+            'carrierName' => $this->payload['carrierName'] ?? null,
             'positions' => $this->positions,
             // Ersatzsendung (sendungen.md 7.5): kurz für den Betreff (VARCHAR 255)
             'complaintId' => $this->payload['complaintId'] ?? null,

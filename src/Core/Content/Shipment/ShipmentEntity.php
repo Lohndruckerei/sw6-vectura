@@ -32,6 +32,8 @@ class ShipmentEntity extends Entity
 
     protected ?string $carrierKey = null;
 
+    protected ?string $carrierName = null;
+
     protected ?string $complaintId = null;
 
     protected ?string $complaintNumber = null;
@@ -176,6 +178,16 @@ class ShipmentEntity extends Entity
     public function setCarrierKey(?string $carrierKey): void
     {
         $this->carrierKey = $carrierKey;
+    }
+
+    public function getCarrierName(): ?string
+    {
+        return $this->carrierName;
+    }
+
+    public function setCarrierName(?string $carrierName): void
+    {
+        $this->carrierName = $carrierName;
     }
 
     public function getTrackingCodes(): ?array

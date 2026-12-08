@@ -42,7 +42,7 @@ class ShipmentController
     }
 
     /**
-     * Sendung von Hand: `{ lineItems[{ orderLineItemId, quantity|null }], trackingCodes[], carrierKey?, externalId?,
+     * Sendung von Hand: `{ lineItems[{ orderLineItemId, quantity|null }], trackingCodes[], carrierKey?, carrierName?, externalId?,
      * notifyCustomer?, complaintId?, complaintNumber? }`. Mail an den Kunden nur mit `notifyCustomer = true` (Häkchen, Vorgabe false; Vertrag 5.1).
      * `externalId` erzeugt der Admin-Client je Formular (z. B. `manual:<uuid>`), damit ein Doppelklick dieselbe Sendung
      * liefert; ohne Angabe gilt eine Zufalls-ID.
@@ -59,6 +59,7 @@ class ShipmentController
             'orderId' => $orderId,
             'lineItems' => $body['lineItems'] ?? [],
             'carrierKey' => $body['carrierKey'] ?? null,
+            'carrierName' => $body['carrierName'] ?? null,
             'trackingCodes' => $body['trackingCodes'] ?? [],
             'source' => ShipmentService::SOURCE_MANUAL,
             'sourceKey' => $body['sourceKey'] ?? null,

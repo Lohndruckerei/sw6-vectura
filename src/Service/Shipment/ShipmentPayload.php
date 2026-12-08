@@ -13,7 +13,7 @@ use Lohndruckerei\Vectura\Event\ShipmentStatusEvent;
  * @phpstan-type ShipmentRow array{
  *     shipmentId: string, orderId: string, orderNumber: ?string, orderDeliveryId: ?string, groupKey: string,
  *     sourceKey: ?string, lineItems: list<array{orderLineItemId: string, quantity: int|null, quantityUnknown?: true}>, carrierKey: ?string,
- *     trackingCodes: list<string>, trackingUrls: list<string>, origin: string, externalId: ?string,
+ *     carrierName?: ?string, trackingCodes: list<string>, trackingUrls: list<string>, origin: string, externalId: ?string,
  *     actor: ?array<string, mixed>, reasonCode?: ?string, reason?: ?string, customerActionRequired?: ?bool,
  *     notifyCustomer?: ?bool, supplement?: bool, complaintId?: ?string, complaintNumber?: ?string
  * }
@@ -42,6 +42,8 @@ final class ShipmentPayload
             'sourceKey' => $row['sourceKey'],
             'lineItems' => array_values($row['lineItems']),
             'carrierKey' => $row['carrierKey'],
+            // sendungen.md 1.1: freier Name, nur Anzeige
+            'carrierName' => $row['carrierName'] ?? null,
             'trackingCodes' => array_values($row['trackingCodes']),
             'trackingUrls' => array_values($row['trackingUrls']),
             'occurredAt' => \DateTimeImmutable::createFromInterface($occurredAt)->format(\DATE_ATOM),

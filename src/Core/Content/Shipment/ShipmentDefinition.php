@@ -71,6 +71,8 @@ class ShipmentDefinition extends EntityDefinition
             (new StringField('status', 'status', 32))->addFlags(new Required()),
             (new JsonField('line_items', 'lineItems'))->addFlags(new Required()),
             new StringField('carrier_key', 'carrierKey', 32),
+            // freier Name, nur Anzeige (sendungen.md 1.1)
+            new StringField('carrier_name', 'carrierName', 100),
             new ListField('tracking_codes', 'trackingCodes', StringField::class),
             (new DateTimeField('shipped_at', 'shippedAt'))->addFlags(new Required()),
             (new IdField('shipped_event_id', 'shippedEventId'))->addFlags(new Required()),
