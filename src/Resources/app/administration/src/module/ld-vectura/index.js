@@ -21,6 +21,10 @@ Shopware.Component.register('lv-source-list', () => import('./page/lv-source-lis
 Shopware.Component.register('lv-source-detail', () => import('./page/lv-source-detail'));
 Shopware.Component.register('lv-tariff-list', () => import('./page/lv-tariff-list'));
 Shopware.Component.register('lv-tariff-detail', () => import('./page/lv-tariff-detail'));
+Shopware.Component.register('lv-calendar-list', () => import('./page/lv-calendar-list'));
+Shopware.Component.register('lv-calendar-detail', () => import('./page/lv-calendar-detail'));
+Shopware.Component.register('lv-schedule-simulator', () => import('./page/lv-schedule-simulator'));
+Shopware.Component.register('lv-source-profiles', () => import('./component/lv-source-profiles'));
 
 const COLOR = '#0B6E79';
 
@@ -68,6 +72,9 @@ Shopware.Module.register('ld-vectura', {
         ...areaRoutes('zone', 'lv-zone-list', 'lv-zone-detail', 'zoneId'),
         ...areaRoutes('source', 'lv-source-list', 'lv-source-detail', 'sourceId'),
         ...areaRoutes('carrier', 'lv-carrier-list', 'lv-carrier-detail', 'carrierId'),
+        ...areaRoutes('calendar', 'lv-calendar-list', 'lv-calendar-detail', 'calendarId'),
+        // Terminrechner (Simulator): Admin-API schedule, Recht ld_vectura_source:read; ?sourceId= wählt die Quelle vor
+        schedule: { component: 'lv-schedule-simulator', path: 'schedule', meta: viewer },
     },
 
     navigation: [

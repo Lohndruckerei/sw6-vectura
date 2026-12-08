@@ -7,6 +7,7 @@ const ENTITIES = {
     zone: 'ld_vectura_zone',
     source: 'ld_vectura_source',
     carrier: 'ld_vectura_carrier',
+    calendar: 'ld_vectura_calendar',
 };
 
 /** Technischer Name der Versandart „Abholung“ (Kern, v0.6.0). */
@@ -79,7 +80,8 @@ export default {
                     </span>
                 </div>
                 <div class="lv-tile__meta">
-                    <span>{{ $tc('ld-vectura.overview.entries', { count: counts[area.name] ?? '–' }, counts[area.name] ?? 0) }}</span>
+                    <span v-if="entityAreas.includes(area.name)">{{ $tc('ld-vectura.overview.entries', { count: counts[area.name] ?? '–' }, counts[area.name] ?? 0) }}</span>
+                    <span v-else>{{ $tc('ld-vectura.overview.tool') }}</span>
                     <span v-if="warnings[area.name]" class="lv-overview__warn">
                         <mt-icon name="regular-exclamation-triangle" size="12px" />
                         {{ $tc('ld-vectura.overview.attention', { count: warnings[area.name] }, warnings[area.name]) }}
@@ -134,6 +136,11 @@ export default {
 
         roadmap() {
             return ROADMAP;
+        },
+
+        // Bereiche mit Einträgen; der Terminrechner ist ein Werkzeug ohne eigene Daten
+        entityAreas() {
+            return Object.keys(ENTITIES);
         },
 
         canSeeOrders() {
@@ -230,7 +237,8 @@ export default {
             const names = Object.keys(ENTITIES);
             const [counts, warnings, activeTariffs, activeSources] = await Promise.all([
                 Promise.all(names.map((name) => this.total(ENTITIES[name]))),
-                Promise.all(names.map((name) => this.total(ENTITIES[name], attention[name]))),
+                // Bereiche ohne Prüfregel (Kalender) haben keine Warnungen
+                Promise.all(names.map((name) => (attention[name] ? this.total(ENTITIES[name], attention[name]) : 0))),
                 this.total(ENTITIES.tariff, [Criteria.equals('active', true)]),
                 this.total(ENTITIES.source, [Criteria.equals('active', true)]),
                 this.loadShipments(),

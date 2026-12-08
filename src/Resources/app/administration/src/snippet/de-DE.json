@@ -39,6 +39,14 @@
             "carrier": {
                 "title": "Carrier",
                 "description": "Paketdienste und Tracking"
+            },
+            "calendar": {
+                "title": "Kalender",
+                "description": "Arbeitstage und Feiertage je Standort"
+            },
+            "schedule": {
+                "title": "Terminrechner",
+                "description": "Termine vorwärts und rückwärts ausprobieren"
             }
         },
         "filter": {
@@ -102,7 +110,8 @@
                     "mailbox": "Sendungsnummern aus Versandmails von GLS, UPS, DHL und DPD mit Prüfliste",
                     "pickupReady": "Mail „Abholbereit“, sobald die Produktion die Fertigstellung einer Abholbestellung meldet"
                 }
-            }
+            },
+            "tool": "Werkzeug, keine eigenen Einträge"
         },
         "tariff": {
             "newTitle": "Neuer Kundentarif",
@@ -330,7 +339,7 @@
             "buttonAdd": "Versandquelle hinzufügen",
             "emptyTitle": "Noch keine Versandquelle",
             "emptySubline": "Eine Versandquelle ist der Ort, von dem eine Sendung abgeht, z. B. „Interne Produktion“ oder ein Lieferant wie Comdatek.",
-            "confirmDelete": "Versandquelle „{name}“ wirklich löschen? Ihre Carrier-Zuordnung und Laufzeiten werden mitgelöscht.",
+            "confirmDelete": "Versandquelle „{name}“ wirklich löschen? Carrier-Zuordnung, Laufzeiten und Produktionszeiten der Quelle werden mitgelöscht.",
             "deleteError": "Die Versandquelle konnte nicht gelöscht werden. Fehlt das Recht „Löschen“?",
             "info": {
                 "title": "Versandquellen: woher geliefert wird",
@@ -347,7 +356,8 @@
             },
             "tabs": {
                 "base": "Stammdaten",
-                "transit": "Laufzeiten"
+                "transit": "Laufzeiten",
+                "schedule": "Termine"
             },
             "labelName": "Name",
             "placeholderName": "z. B. Comdatek",
@@ -394,7 +404,20 @@
             "labelPickupAddress": "Abholadresse",
             "placeholderPickupAddress": "z. B. Lohndruckerei Produktion, Musterstraße 1, 90000 Nürnberg, Mo–Fr 8–16 Uhr",
             "helpPickupAddress": "Wird bei der Versandart „Abholung“ angezeigt, wenn alle Positionen abholbar sind und intern produziert werden. Mehrzeilig mit Abholzeiten. Beispiel: „Lohndruckerei Produktion · Musterstraße 1 · 90000 Nürnberg · Abholung Mo–Fr 8–16 Uhr nach Fertigmeldung“.",
-            "pickupHint": "Die Abholung gilt nur für Versandquellen vom Typ „Interne Produktion“. Angezeigt wird die Adresse der Standardquelle bzw. der ersten internen Quelle."
+            "pickupHint": "Die Abholung gilt nur für Versandquellen vom Typ „Interne Produktion“. Angezeigt wird die Adresse der Standardquelle bzw. der ersten internen Quelle.",
+            "schedule": {
+                "infoTitle": "Termine dieser Versandquelle",
+                "infoText": "Der Kalender legt fest, an welchen Tagen produziert und zugestellt wird; die Produktionszeiten sagen, wie viele Arbeitstage eine Position braucht und bis wann sie da sein muss. Die Laufzeit je Zone steht im Reiter „Laufzeiten“. Ausprobieren kannst du alles im Terminrechner.",
+                "unsaved": "Die Produktionszeiten sind geändert, aber noch nicht gespeichert. Mit „Speichern“ übernehmen.",
+                "calendarTitle": "Kalender",
+                "labelCalendar": "Kalender",
+                "placeholderCalendar": "Kalender wählen …",
+                "helpCalendar": "Arbeitstage und Feiertage am Produktionsort; gilt für Produktion und Laufzeit. Beispiel: „Bayern (Nürnberg)“ für die interne Produktion, „Nordrhein-Westfalen“ für Comdatek.",
+                "noCalendarHint": "Ohne Kalender gelten die Arbeitstage und Feiertage aus den Mensura-Einstellungen, ohne Mensura Mo–Fr ohne Feiertage.",
+                "openCalendar": "Kalender öffnen",
+                "openSimulator": "Im Terminrechner ausprobieren",
+                "warnNoProfile": "Keine aktive Produktionszeit – für diese Quelle gibt es keine Termine."
+            }
         },
         "rule": {
             "pickupAllowed": "Vectura: Abholung möglich (alle Positionen abholbar und intern)"
@@ -444,7 +467,7 @@
             "textExisting": "Keine neue Sendung: Die Sendung war schon vorhanden, der Kunde wurde nicht erneut benachrichtigt.",
             "buttonCancel": "Sendung stornieren",
             "cancelTitle": "Sendung stornieren?",
-            "cancelText": "Die Sendung vom {date} ({codes}) wird storniert. Ihre Sendungsnummern verschwinden aus der Lieferung, die Positionen gelten wieder als offen. Der Kunde bekommt keine Mail.",
+            "cancelText": "Die Sendung vom {date} ({codes}) wird storniert. Die Sendungsnummern verschwinden aus der Lieferung, die Positionen gelten wieder als offen. Der Kunde bekommt keine Mail.",
             "buttonCancelConfirm": "Stornieren",
             "labelReasonCode": "Grund",
             "helpReasonCode": "Warum die Sendung nicht gilt, z. B. „Doppelt erfasst“, wenn dasselbe Paket zweimal eingetragen wurde. Andere Plugins wie Ordo sehen den Grund.",
@@ -491,7 +514,7 @@
             },
             "chipReplacement": "Ersatz",
             "chipReplacementNumber": "Ersatz · {number}",
-            "helpReplacement": "Ersatzsendung zu einer Reklamation. Sie zählt nicht zu den versendeten Mengen und ändert den Lieferstatus nicht.",
+            "helpReplacement": "Ersatzsendung zu einer Reklamation. Die Ersatzsendung zählt nicht zu den versendeten Mengen und ändert den Lieferstatus nicht.",
             "statusDamage": "Transportschaden"
         },
         "shippingMethod": {
@@ -539,8 +562,8 @@
                 "error": "Fehler"
             },
             "warnings": {
-                "had_shipments": "Zu dieser Bestellung gibt es schon Sendungen. Sie bleiben bestehen – bitte prüfen, ob noch etwas verschickt oder storniert werden muss.",
-                "pickup_ready_sent": "Die Mail „Abholbereit“ wurde schon verschickt. Sie wird nicht zurückgenommen – bitte den Kunden bei Bedarf informieren.",
+                "had_shipments": "Zu dieser Bestellung gibt es schon Sendungen. Diese bleiben bestehen – bitte prüfen, ob noch etwas verschickt oder storniert werden muss.",
+                "pickup_ready_sent": "Die Mail „Abholbereit“ wurde schon verschickt. Die Mail wird nicht zurückgenommen – bitte den Kunden bei Bedarf informieren.",
                 "manual_shipping_costs": "Die Versandkosten waren von Hand gesetzt und bleiben unverändert. Bei Bedarf in der Bestellung anpassen.",
                 "shipping_method_blocked": "Die neue Versandart ist für diese Bestellung laut ihrer Verfügbarkeitsregel eigentlich gesperrt (z. B. Abholung, obwohl eine Position nicht abholbar ist). Umgestellt wurde trotzdem – bitte prüfen.",
                 "reason": "Grund: {reason}",
@@ -549,7 +572,7 @@
             },
             "warningsPreview": {
                 "manual_shipping_costs": "Die Versandkosten sind von Hand gesetzt und würden beim Umstellen unverändert bleiben. Bei Bedarf danach in der Bestellung anpassen.",
-                "shipping_method_blocked": "Die neue Versandart ist für diese Bestellung laut ihrer Verfügbarkeitsregel eigentlich gesperrt (z. B. Abholung, obwohl eine Position nicht abholbar ist). Sie würde trotzdem umgestellt – bitte vorher prüfen."
+                "shipping_method_blocked": "Die neue Versandart ist für diese Bestellung laut ihrer Verfügbarkeitsregel eigentlich gesperrt (z. B. Abholung, obwohl eine Position nicht abholbar ist). Umgestellt würde trotzdem – bitte vorher prüfen."
             },
             "errors": {
                 "ORDER_NOT_FOUND": "Die Bestellung wurde nicht gefunden. Seite neu laden.",
@@ -578,7 +601,7 @@
             "reportedBy": "eingetragen von {name}",
             "openForm": "Schadensformular öffnen",
             "noForm": "Kein Schadensformular hinterlegt",
-            "helpNoForm": "Den Link pflegen Sie am Versanddienstleister unter „Schadensmeldung“.",
+            "helpNoForm": "Den Link pflegst du am Versanddienstleister unter „Schadensmeldung“.",
             "buttonCopy": "Kopieren",
             "buttonShowData": "Daten anzeigen",
             "buttonHideData": "Daten ausblenden",
@@ -590,9 +613,9 @@
             "buttonReport": "Als gemeldet markieren",
             "buttonEditReport": "Meldung ändern",
             "reportTitle": "Schadensmeldung eintragen – {number}",
-            "reportIntro": "Tragen Sie ein, wann der Schaden beim Versanddienstleister gemeldet wurde. Ordo erhält die Meldung mit dem Aktenzeichen.",
+            "reportIntro": "Trag ein, wann der Schaden beim Versanddienstleister gemeldet wurde. Ordo erhält die Meldung mit dem Aktenzeichen.",
             "labelReportedAt": "Gemeldet am",
-            "helpReportedAt": "Tag der Meldung beim Versanddienstleister, z. B. heute, wenn Sie das Formular gerade abgeschickt haben.",
+            "helpReportedAt": "Tag der Meldung beim Versanddienstleister, z. B. heute, wenn du das Formular gerade abgeschickt hast.",
             "labelReference": "Aktenzeichen",
             "placeholderReference": "z. B. DHL-123456",
             "helpReference": "Vorgangsnummer, die der Versanddienstleister nach der Meldung vergibt, z. B. „DHL-123456“ aus der Bestätigungsmail.",
@@ -602,6 +625,248 @@
             "deadlineCarrierUnknown": "Versanddienstleister der Sendung unbekannt – Frist und Formular nicht verfügbar.",
             "shipmentCount": "1 Sendung betroffen | {count} Sendungen betroffen",
             "shipmentNoTracking": "Sendung ohne Sendungsnummer"
+        },
+        "calendar": {
+            "newTitle": "Neuer Kalender",
+            "placeholderSearch": "Kalender durchsuchen …",
+            "buttonAdd": "Kalender hinzufügen",
+            "emptyTitle": "Noch kein Kalender",
+            "emptySubline": "Ein Kalender legt Arbeitstage und Feiertage eines Standorts fest, z. B. „Bayern (Nürnberg)“ für die interne Produktion.",
+            "confirmDelete": "Kalender „{name}“ wirklich löschen? Versandquellen mit diesem Kalender rechnen danach mit den Mensura-Einstellungen.",
+            "deleteError": "Der Kalender konnte nicht gelöscht werden. Fehlt das Recht „Löschen“?",
+            "info": {
+                "title": "Kalender: wann gearbeitet wird",
+                "text": "Jede Versandquelle bekommt einen Kalender. Er gilt für Produktion und Laufzeit: Feiertage zählen nur am Produktionsort, Samstag ist weder Produktions- noch Zustelltag. Zuweisen kannst du ihn an der Versandquelle im Reiter „Termine“.",
+                "detail": "Region und Arbeitstage festlegen; Betriebsruhe und Brückentage trägst du im Reiter „Freie Tage“ ein. Die gesetzlichen Feiertage der Region rechnet Vectura für jedes Jahr selbst, auch Ostern und Pfingsten."
+            },
+            "filterUnused": "Nicht zugewiesen",
+            "unused": "Keiner Versandquelle zugewiesen",
+            "usedBy": "Gilt für {names} | Gilt für {names}",
+            "labelName": "Name",
+            "placeholderName": "z. B. Bayern (Nürnberg)",
+            "helpName": "Bezeichnung im Admin, am besten mit Ort. Beispiel: „Bayern (Nürnberg)“ oder „Nordrhein-Westfalen“.",
+            "labelRegion": "Gesetzliche Feiertage",
+            "helpRegion": "Bundesland, dessen gesetzliche Feiertage gelten. Beispiel: „Bayern“ für Nürnberg – dann sind z. B. Heilige Drei Könige und Fronleichnam frei.",
+            "regions": {
+                "none": "Keine",
+                "DE": "Deutschland (bundesweit)",
+                "DE-BY": "Bayern",
+                "DE-NW": "Nordrhein-Westfalen"
+            },
+            "regionHolidays": {
+                "none": "Keine gesetzlichen Feiertage; nur die freien Tage aus dem Reiter „Freie Tage“ zählen.",
+                "DE": "Neujahr, Karfreitag, Ostermontag, Tag der Arbeit, Christi Himmelfahrt, Pfingstmontag, Tag der Deutschen Einheit, 1. und 2. Weihnachtstag.",
+                "DE-BY": "Bundesweite Feiertage plus Heilige Drei Könige, Fronleichnam und Allerheiligen. Mariä Himmelfahrt (15.08.) gilt nicht überall in Bayern (z. B. nicht in Nürnberg) – bei Bedarf als freien Tag eintragen.",
+                "DE-NW": "Bundesweite Feiertage plus Fronleichnam und Allerheiligen."
+            },
+            "labelWorkingDays": "Arbeitstage",
+            "helpWorkingDays": "Tage, an denen produziert, versendet und zugestellt wird. Beispiel: Mo–Fr; Samstag nur anklicken, wenn wirklich gearbeitet und zugestellt wird.",
+            "workingDaysHint": "Mindestens ein Tag bleibt ausgewählt. Ein Klick schaltet den Tag um.",
+            "helpNotes": "Nur intern sichtbar, z. B. „Betriebsurlaub jedes Jahr in KW 52 prüfen“.",
+            "weekdays": {
+                "1": "Montag",
+                "2": "Dienstag",
+                "3": "Mittwoch",
+                "4": "Donnerstag",
+                "5": "Freitag",
+                "6": "Samstag",
+                "7": "Sonntag"
+            },
+            "weekdaysShort": {
+                "1": "Mo",
+                "2": "Di",
+                "3": "Mi",
+                "4": "Do",
+                "5": "Fr",
+                "6": "Sa",
+                "7": "So"
+            },
+            "columnHolidays": "Freie Tage",
+            "columnSources": "Versandquellen",
+            "tabs": {
+                "base": "Stammdaten",
+                "holidays": "Freie Tage"
+            },
+            "holidays": {
+                "infoTitle": "Zusätzliche freie Tage",
+                "infoText": "Tage, an denen zusätzlich zu den gesetzlichen Feiertagen nicht gearbeitet wird, z. B. Betriebsruhe zwischen den Jahren oder ein Brückentag. An diesen Tagen wird weder produziert noch zugestellt.",
+                "title": "Freie Tage",
+                "emptyTitle": "Noch keine freien Tage",
+                "emptyText": "Trag hier Betriebsruhe oder Brückentage ein, z. B. 24.12. „Heiligabend“.",
+                "add": "Freien Tag hinzufügen",
+                "remove": "Freien Tag entfernen",
+                "columnDate": "Datum",
+                "columnName": "Bezeichnung",
+                "helpDate": "Tag, an dem nicht gearbeitet wird. Beispiel: 31.12.2026.",
+                "helpName": "Erscheint im Terminrechner und als Grund im Kalender. Beispiel: „Betriebsruhe“.",
+                "placeholderName": "z. B. Betriebsruhe",
+                "errorDate": "Datum fehlt.",
+                "errorDuplicate": "Dieses Datum steht schon in der Liste."
+            }
+        },
+        "profile": {
+            "title": "Produktionszeiten",
+            "add": "Produktionszeit hinzufügen",
+            "emptyTitle": "Noch keine Produktionszeit",
+            "emptyText": "Eine Produktionszeit sagt, wie viele Arbeitstage eine Position braucht, z. B. „1 Arbeitstag“ mit Annahmeschluss 11:30.",
+            "labelName": "Bezeichnung",
+            "labelKey": "Schlüssel",
+            "labelProductionDays": "Produktionstage",
+            "labelCutoff": "Annahmeschluss",
+            "labelServiceCode": "Lieferanten-Service",
+            "labelDeliveryKeys": "Mensura-Werte",
+            "cutoffInherited": "Kein eigener Annahmeschluss: es gilt der der Versandquelle bzw. 11:30.",
+            "dispatchShort": "Versand bis {time}",
+            "listHint": "* ohne eigenen Annahmeschluss gilt {cutoff} (Versandquelle, sonst Mensura bzw. 11:30). Änderungen hier werden mit „Speichern“ übernommen.",
+            "newTitle": "Neue Produktionszeit",
+            "editTitle": "Produktionszeit „{name}“",
+            "placeholderName": "z. B. 1 Arbeitstag",
+            "helpName": "Anzeige im Admin und im Terminrechner. Beispiel: „1 Arbeitstag“ oder „Express (0,5 AT)“.",
+            "placeholderKey": "z. B. 1 oder 0.5",
+            "helpKey": "Kurzer technischer Schlüssel, je Versandquelle eindeutig, höchstens 8 Zeichen. Beispiel: „0.5“ für den halben Tag, „1“ für einen Arbeitstag.",
+            "helpProductionDays": "0,5 = Versand am Starttag; sonst ganze Arbeitstage von 1 bis 30. Beispiel: 1 – Start Montag, Versand Dienstag.",
+            "labelPosition": "Reihenfolge",
+            "helpPosition": "Kleinere Zahl steht weiter oben, im Shop und im Terminrechner. Beispiel: 10, 20, 30 …",
+            "placeholderCutoff": "leer = {cutoff}",
+            "helpCutoff": "Bis zu dieser Uhrzeit (HH:MM) müssen Bestellung und vollständige Druckdaten da sein, damit der Tag zählt. Leer = Annahmeschluss der Versandquelle. Beispiel: 11:00 beim halben Tag.",
+            "labelDispatchCutoff": "Versandschluss",
+            "placeholderDispatchCutoff": "z. B. 16:00",
+            "helpDispatchCutoff": "Bis wann die Ware am Versandtag fertig sein muss (HH:MM); nur zur Information, die Rechnung nutzt ihn noch nicht. Beispiel: 16:00 – Abholung durch GLS.",
+            "placeholderServiceCode": "z. B. 24h",
+            "helpServiceCode": "Service-Name des Lieferanten für diese Produktionszeit. Beispiel: Comdatek „24h“, „48h“, „Eil“ oder „Standard“.",
+            "placeholderDeliveryKeys": "Wert eingeben und mit Enter übernehmen …",
+            "helpDeliveryKeys": "Technische Namen der Mensura-Werte vom Typ „Lieferzeit“, die zu dieser Produktionszeit gehören. Nur exakte Treffer zählen. Beispiel: „at-1“ für 1 Arbeitstag, „at-3“ und „express“ für 3 Arbeitstage.",
+            "noDeliveryKeysHint": "Ohne Mensura-Wert kann der Konfigurator diese Produktionszeit nicht auswählen; sie erscheint nur in der Liste aller Produktionszeiten.",
+            "limitsTitle": "Grenzen (vorbereitet)",
+            "limitsHint": "Werden gespeichert, aber noch nicht ausgewertet. Leer = keine Grenze.",
+            "limits": {
+                "maxQuantity": "Höchstens Stück",
+                "maxQuantityHelp": "Größte Auflage, die in dieser Zeit möglich ist. Beispiel: 50 Stück beim halben Tag.",
+                "maxAreaM2": "Höchstens m²",
+                "maxAreaM2Help": "Größte Druckfläche je Position in m². Beispiel: 20 m².",
+                "maxLengthMm": "Höchstens Länge (mm)",
+                "maxLengthMmHelp": "Längste Seite einer Platte in mm. Beispiel: 3050 mm."
+            },
+            "labelActive": "Aktiv",
+            "helpActive": "Inaktive Produktionszeiten werden nicht angeboten und nicht gerechnet. Beispiel: den halben Tag in der Urlaubszeit abschalten.",
+            "helpNotes": "Nur intern sichtbar, z. B. „nur für Folie und Papier“.",
+            "apply": "Übernehmen",
+            "confirmDelete": "Produktionszeit „{name}“ entfernen? Gelöscht wird sie mit „Speichern“.",
+            "halfDay": "0,5 Arbeitstage (Versand am Starttag)",
+            "days": "1 Arbeitstag | {days} Arbeitstage",
+            "copy": "Kopieren",
+            "copySuffix": "Kopie",
+            "errorKey": "Schlüssel mit 1–8 Zeichen angeben, nur Ziffern, Buchstaben, Punkt, Strich, z. B. 0.5 oder 1.",
+            "errorKeyDuplicate": "Diesen Schlüssel hat schon eine andere Produktionszeit dieser Versandquelle.",
+            "errorName": "Bezeichnung fehlt, z. B. „1 Arbeitstag“.",
+            "errorProductionDays": "Produktionstage: 0,5 oder eine ganze Zahl von 1 bis 30.",
+            "state": {
+                "noDeliveryKeys": "Ohne Mensura-Wert"
+            }
+        },
+        "simulator": {
+            "calculate": "Termin rechnen",
+            "info": {
+                "title": "Terminrechner: Termine ausprobieren",
+                "text": "Rechnet wie der Shop, mit Kalender, Produktionszeiten und Laufzeiten der Versandquelle. Vorwärts: Wann kommt die Ware an, wenn jetzt bestellt wird? Rückwärts: Bis wann müssen Bestellung und Druckdaten da sein, damit sie zum Wunschtag ankommt? Mit einer anderen Bezugszeit siehst du z. B., was um 11:05 statt um 10:20 passiert."
+            },
+            "inputTitle": "Eingaben",
+            "labelDirection": "Richtung",
+            "helpDirection": "„Vorwärts“ rechnet ab der Bezugszeit den frühesten Liefertag, „Rückwärts“ ab dem Wunschtag die späteste Frist. Beispiel: Montagetag Freitag → rückwärts.",
+            "directions": {
+                "forward": "Vorwärts (ab jetzt)",
+                "backward": "Rückwärts (ab Wunschtag)"
+            },
+            "labelSource": "Versandquelle",
+            "placeholderSource": "Standardquelle",
+            "helpSource": "Woher geliefert wird; leer = Standardquelle. Beispiel: „Comdatek“, um dessen Produktionszeiten zu sehen.",
+            "labelDeliveryKey": "Gewählte Produktionszeit",
+            "helpDeliveryKey": "Mensura-Wert einer Position, z. B. „at-1“. Dann zeigt der Rechner Liefertag und Status für diese Wahl; ohne Auswahl alle Produktionszeiten.",
+            "allProfiles": "Keine Auswahl (alle Produktionszeiten)",
+            "labelCountry": "Lieferland",
+            "placeholderCountry": "Land wählen …",
+            "helpCountry": "Bestimmt mit der PLZ die Zone und damit die Laufzeit. Beispiel: Österreich – 3 Arbeitstage statt 1.",
+            "labelZipcode": "PLZ",
+            "placeholderZipcode": "z. B. 90427",
+            "helpZipcode": "Nur nötig, wenn Zonen nach PLZ unterscheiden. Beispiel: 90427 für Nürnberg.",
+            "labelDesiredDate": "Wunschtag",
+            "helpDesiredDate": "Tag, an dem die Ware spätestens da sein soll, z. B. der Montagetag. Muss ein Arbeitstag sein.",
+            "labelAtDate": "Bezugstag",
+            "helpAtDate": "Tag, an dem „bestellt“ wird; leer = heute. Beispiel: Freitag, um das Wochenende auszuprobieren.",
+            "labelAtTime": "Bezugszeit",
+            "placeholderAtTime": "leer = jetzt",
+            "helpAtTime": "Uhrzeit (HH:MM, deutsche Zeit) der Bestellung; leer = jetzt bzw. 00:00 am Bezugstag. Beispiel: 11:05 – kurz nach dem Annahmeschluss.",
+            "labelSalesChannel": "Verkaufskanal",
+            "placeholderSalesChannel": "alle Verkaufskanäle",
+            "helpSalesChannel": "Nur wichtig, wenn Mensura je Verkaufskanal eigene Arbeitstage oder einen eigenen Annahmeschluss hat (Rückfall ohne Kalender). Beispiel: Storefront.",
+            "emptyTitle": "Noch nichts gerechnet",
+            "emptyText": "Wähle oben Richtung, Versandquelle und Lieferland und rechne dann den Termin.",
+            "reference": "Bezugszeit",
+            "zone": "Zone",
+            "noZone": "Keine Zone gefunden",
+            "nextChange": "Nächste Änderung",
+            "earliest": "frühester sicherer Liefertag",
+            "helpEarliest": "Frühester Tag, an dem die Ware auch bei der längsten Laufzeit da ist, über alle Produktionszeiten.",
+            "orderDate": "Liefertag gesamt",
+            "helpOrderDate": "Spätester Liefertag der Positionen; nur gesetzt, wenn eine Produktionszeit gewählt ist.",
+            "summaryBackward": "Rückwärts ab Wunschtag {date}",
+            "summaryForward": "Vorwärts ab {date}",
+            "selected": "Gewählt: Schlüssel {key}",
+            "deliveryDate": "Liefertag",
+            "noProfilesTitle": "Keine Produktionszeiten",
+            "noProfilesText": "Diese Versandquelle hat keine aktive Produktionszeit. Lege eine im Reiter „Termine“ der Versandquelle an.",
+            "openSource": "Versandquelle öffnen",
+            "columnProfile": "Produktionszeit",
+            "columnDeadline": "Frist Bestellung und Druckdaten",
+            "columnStart": "Produktionsstart",
+            "columnShip": "Versand",
+            "columnDelivery": "Zustellung",
+            "cutoffShort": "bis {time}",
+            "notToday": "heute nicht mehr",
+            "closedTitle": "Gesperrte Tage",
+            "closedText": "Tage ohne Zustellung von heute bis 31 Tage nach dem Wunschtag (Wochenende und Feiertage am Produktionsort). Das Partnerportal sperrt sie im Kalender.",
+            "closedReasons": {
+                "holiday": "Feiertag"
+            },
+            "closedSummary": "{weekend} Wochenendtage und {holidays} Feiertage bzw. freie Tage.",
+            "raw": "Antwort des Servers (für Entwickler)",
+            "errorDesiredDate": "Wunschtag fehlt.",
+            "errorAtTime": "Uhrzeit als HH:MM angeben, z. B. 11:05.",
+            "errorForbidden": "Keine Berechtigung. Für den Terminrechner ist die Rolle „Vectura (Versand) – Ansehen“ nötig.",
+            "errorInvalid": "Der Server hat die Eingabe abgelehnt (Felder: {fields}). Eingaben prüfen, z. B. das Datum.",
+            "errorUnknown": "Der Termin konnte nicht gerechnet werden (HTTP {status}). Seite neu laden und noch einmal versuchen.",
+            "notScheduled": "Ohne Produktion",
+            "unreachable": "Nicht erreichbar",
+            "reachableWithReason": "Mit Hinweis",
+            "reachable": "Erreichbar",
+            "defaultSource": "Standardquelle",
+            "carrierTitle": "Angenommener Carrier: erster aktiver Carrier der Versandquelle",
+            "reasons": {
+                "too_late": "Zu spät",
+                "no_delivery_day": "Kein Liefertag",
+                "holiday": "Feiertag",
+                "past_date": "Datum liegt in der Vergangenheit",
+                "no_zone": "Keine Zone",
+                "no_transit": "Keine Laufzeit",
+                "no_profile": "Keine Produktionszeit",
+                "unknown_line_item": "Position unbekannt",
+                "not_scheduled": "Ohne Produktion",
+                "invalid_input": "Eingabe ungültig",
+                "unknown": "Nicht erreichbar"
+            },
+            "reasonHelp": {
+                "too_late": "Die Frist für den Wunschtag ist vorbei. Einen späteren Wunschtag oder eine schnellere Produktionszeit wählen.",
+                "no_delivery_day": "Am Wunschtag wird nicht zugestellt (Wochenende). Einen Arbeitstag wählen.",
+                "holiday": "Der Wunschtag ist ein Feiertag bzw. freier Tag am Produktionsort. Einen anderen Tag wählen oder den Kalender prüfen.",
+                "past_date": "Der Wunschtag liegt vor der Bezugszeit.",
+                "no_zone": "Für Lieferland und PLZ gibt es keine aktive Zone; ohne Zone keine Laufzeit und kein Liefertag. Zone unter „Zonen“ anlegen.",
+                "no_transit": "Die Versandquelle hat für diese Zone keine Laufzeit. Im Reiter „Laufzeiten“ der Versandquelle eintragen.",
+                "no_profile": "Die Versandquelle hat keine aktive Produktionszeit. Im Reiter „Termine“ anlegen.",
+                "unknown_line_item": "Die Position ist nicht im Warenkorb.",
+                "not_scheduled": "Position ohne Produktion (z. B. Zubehör); sie zählt nicht für den Termin.",
+                "invalid_input": "Eingaben prüfen.",
+                "unknown": "Der Server meldet einen unbekannten Grund."
+            }
         }
     },
     "sw-privileges": {
