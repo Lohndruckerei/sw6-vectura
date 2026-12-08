@@ -94,7 +94,8 @@ Termin. `order` ist nur Gesamtinfo: der späteste Termin aller Positionen.
 `DE-BY` enthält die landesweiten Feiertage Bayerns. Mariä Himmelfahrt (15.08.) und das Augsburger Friedensfest
 gelten nur in einem Teil der Gemeinden (z. B. nicht in Nürnberg) und gehören bei Bedarf in `holidays`.
 
-Startwerte (Beispiele, im Admin änderbar): Kalender „Bayern (Nürnberg)“ `DE-BY` → Quelle „Interne Produktion“;
+Startwerte (Beispiele, im Admin änderbar): Laufzeit (`transitDays` der Quelle) Deutschland 1 Werktag, Österreich 3 Werktage
+(vec-34-1 b) an beiden Startquellen. Kalender „Bayern (Nürnberg)“ `DE-BY` → Quelle „Interne Produktion“;
 Kalender „Nordrhein-Westfalen“ `DE-NW` → neue Quelle „Comdatek“ (Lieferant, mit dem LieferLotse-Lieferanten verknüpft,
 falls vorhanden). Profile intern 0,5 (Annahmeschluss 11:00)/1/2/3/4/5/6/8/10 AT, Comdatek 1/2/3/4/5/6/8 AT (Service
 24h/48h/Eil/Standard bei 1/2/3/5 AT), ohne Grenzen. `deliveryKeys` der Startwerte = technicalNames der Mensura-Werte auf

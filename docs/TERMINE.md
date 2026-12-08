@@ -135,6 +135,7 @@ Zustellung Mi. Zum Vergleich 1 AT, Annahmeschluss 11:30: Bestellung Mo 11:05 →
 | 4 Unterschiedliche Produktionszeiten | **immer getrennt**: jede Position kommt zu ihrem eigenen Termin. Dafür kommt je Position bzw. je Termin eine **eigene Versandpauschale** dazu („soweit die Idee“, Ausgestaltung in den Tarifen noch offen, eigener Schritt mit Rückfrage). Abweichend von Abschnitt 4: „Sendung = späteste Position der Quelle“ entfällt; die Bestellung zeigt nur als Gesamtinfo den spätesten Termin. |
 | 5 Verschiebung nach der Bestellung | Kunde wird nur informiert (Mail mit neuem Termin und Grund), keine Zustimmung; Erstattung eines Express-Aufschlags von Hand über Ordo. |
 | 6 Feiertage | nur am Produktionsort (Kalender der Quelle); Feiertage am Zielort später. |
+| Laufzeit Österreich (vec-34-1 b, Runde 34) | 3 Werktage an „Interne Produktion“ und „Comdatek“ (Startwert per Migration, im Admin an der Versandquelle änderbar); Deutschland bleibt 1 Werktag. |
 
 Zusätzlich (Partnerportal Stufe 3e, 08.12.2026): Rückwärts-Rechnung ab Wunschtag (spätester Bestell- und
 Druckdatenzeitpunkt je Produktionszeit, `reachable`, `reason`), siehe Vertragsentwurf `contract/termine.md`.
