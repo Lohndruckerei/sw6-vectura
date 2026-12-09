@@ -264,7 +264,9 @@ export default {
         },
 
         canShip() {
-            return Shopware.Service('acl').can('order.editor');
+            const acl = Shopware.Service('acl');
+
+            return acl.can('ld_vectura.ship') && acl.can('order:update');
         },
 
         orders() {

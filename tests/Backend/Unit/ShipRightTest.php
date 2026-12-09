@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Lohndruckerei\Vectura\Tests\Backend\Unit;
+
+use Lohndruckerei\Vectura\Controller\DamageReportController;
+use Lohndruckerei\Vectura\Controller\DispatchController;
+use Lohndruckerei\Vectura\Controller\ShipmentController;
+use Lohndruckerei\Vectura\Controller\ShippingMethodController;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * Vertrag sendungen.md 8: Schreibende Routen verlangen `ld_vectura.ship` und `order:update`, lesende bleiben unverändert.
+ */
+final class ShipRightTest extends TestCase
+{
+    /**
+     * @return iterable<string, array{class-string, string, list<string>}>
+     */
+    public static function routes(): iterable
+    {
+        $write = ['ld_vectura.ship', 'order:update'];
+        yield 'Melden aus der Liste' => [DispatchController::class, 'api.action.ld_vectura.dispatch.ship', $write];
+        yield 'Sendung von Hand' => [ShipmentController::class, 'api.action.ld_vectura.shipment.create', $write];
+        yield 'Storno' => [ShipmentController::class, 'api.action.ld_vectura.shipment.cancel', $write];
+        yield 'Versandart umstellen' => [ShippingMethodController::class, 'api.action.ld_vectura.order.shipping_method', $write];
+        yield 'Schaden gemeldet' => [DamageReportController::class, 'api.action.ld_vectura.damage_report.reported', $write];
+        yield 'Sendungen lesen' => [ShipmentController::class, 'api.action.ld_vectura.shipment.list', ['order:read']];
+        yield 'Schadensfälle lesen' => [DamageReportController::class, 'api.action.ld_vectura.damage_report.list', ['order:read']];
+    }
+
+    public function testAcl(): void
+    {
+        foreach (self::routes() as $label => [$class, $name, $expected]) {
+            $this->assertSame($expected, self::aclOf($class, $name), $label);
+        }
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return mixed
+     */
+    private static function aclOf(string $class, string $name): mixed
+    {
+        $found = null;
+        foreach ((new \ReflectionClass($class))->getMethods() as $method) {
+            foreach ($method->getAttributes(Route::class) as $attribute) {
+                $route = $attribute->newInstance();
+                if ($route->getName() === $name) {
+                    $found = $route->getDefaults()['_acl'] ?? null;
+                }
+            }
+        }
+        return $found;
+    }
+}

@@ -496,7 +496,7 @@
                 "DELIVERY_NOT_FOUND": "The order has no delivery. Create a delivery in the order, then record the shipment.",
                 "SHIPMENT_NOT_FOUND": "The shipment was not found. Reload the page.",
                 "INVALID_INPUT": "The input is incomplete:",
-                "FORBIDDEN": "No permission: this requires the right to edit orders.",
+                "FORBIDDEN": "No permission: this requires the right “Report and cancel shipments” (Vectura) and the right to edit orders.",
                 "UNKNOWN": "Shipments could not be loaded or saved (HTTP {status}). Please try again later.",
                 "DAMAGE_REPORT_NOT_FOUND": "The damage case was not found. Reload the page."
             },
@@ -556,7 +556,7 @@
             "success": "Shipping method changed to \"{name}\".",
             "reloadFailed": "The shipping method has been changed, but the order could not be reloaded. Please reload the page.",
             "unknownMethod": "Unknown shipping method",
-            "disabledNoPermission": "No permission: this requires the right to edit orders.",
+            "disabledNoPermission": "No permission: this requires the right “Report and cancel shipments” (Vectura) and the right to edit orders.",
             "disabledLoading": "The order is still loading.",
             "disabledNoDelivery": "The order has no delivery whose shipping method could be changed.",
             "disabledOpenEdits": "Save or discard the open changes to the order first, then change the shipping method.",
@@ -584,7 +584,7 @@
                 "SHIPPING_METHOD_NOT_FOUND": "The selected shipping method no longer exists. Reload the page and select another one.",
                 "UNCHANGED": "The order already has this shipping method. Please select another one.",
                 "INVALID_INPUT": "The input is incomplete:",
-                "FORBIDDEN": "No permission: this requires the right to edit orders.",
+                "FORBIDDEN": "No permission: this requires the right “Report and cancel shipments” (Vectura) and the right to edit orders.",
                 "UNKNOWN": "The shipping method could not be changed (HTTP {status}). The order is unchanged; try again later."
             }
         },
@@ -957,6 +957,7 @@
             "ld_vectura": {
                 "label": "Vectura (Shipping)",
                 "cost": "Purchase costs and coverage",
+                "ship": "Report and cancel shipments",
                 "admin": "Mailbox and settings"
             }
         }

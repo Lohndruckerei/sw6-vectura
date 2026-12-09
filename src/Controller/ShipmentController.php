@@ -47,7 +47,7 @@ class ShipmentController
      * `externalId` erzeugt der Admin-Client je Formular (z. B. `manual:<uuid>`), damit ein Doppelklick dieselbe Sendung
      * liefert; ohne Angabe gilt eine Zufalls-ID.
      */
-    #[Route(path: '/api/_action/ld-vectura/order/{orderId}/shipments', name: 'api.action.ld_vectura.shipment.create', defaults: ['_acl' => ['order:update']], methods: ['POST'])]
+    #[Route(path: '/api/_action/ld-vectura/order/{orderId}/shipments', name: 'api.action.ld_vectura.shipment.create', defaults: ['_acl' => ['ld_vectura.ship', 'order:update']], methods: ['POST'])]
     public function create(string $orderId, Request $request, Context $context): JsonResponse
     {
         $body = $request->request->all();
@@ -76,7 +76,7 @@ class ShipmentController
     /**
      * Storno von Hand: `{ reasonCode?, reason?, customerActionRequired? }`.
      */
-    #[Route(path: '/api/_action/ld-vectura/shipment/{shipmentId}/cancel', name: 'api.action.ld_vectura.shipment.cancel', defaults: ['_acl' => ['order:update']], methods: ['POST'])]
+    #[Route(path: '/api/_action/ld-vectura/shipment/{shipmentId}/cancel', name: 'api.action.ld_vectura.shipment.cancel', defaults: ['_acl' => ['ld_vectura.ship', 'order:update']], methods: ['POST'])]
     public function cancel(string $shipmentId, Request $request, Context $context): JsonResponse
     {
         $body = $request->request->all();
