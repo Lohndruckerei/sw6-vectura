@@ -56,6 +56,9 @@ Die Rechenbausteine müssen sie ohne Shop exakt treffen (PHPUnit), das Frontend 
   gekoppelt) über `DispatchLoader`/`DispatchBoard`, Melden und Sammelmeldung über `registerExternal`. Entscheidungen vec-V1-1 a
   (Mail-Häkchen an, wenn Nummer eingetragen), V1-2 a (Abholung nur Ansicht), V1-3 a (alle versandbereiten zeigen). Rechte: viewer zum Sehen,
   `order:update` zum Melden. Keine Vertragsänderung. Knopf „Abgeholt“ und V2 (Label) später.
+- [x] **Recht `ld_vectura.ship` (vec-V-R, Vertrag sendungen.md 8, freigegeben 09.12.2026, gemergt 16a97eb):** Melden aus der Liste, Sendung von
+  Hand, Storno, Versandart umstellen und „Als gemeldet markieren“ verlangen es zusätzlich zu `order:update`; Knöpfe sonst gesperrt. Auf LD-DEV
+  haben es „Vectura – Versand“ und „Vectura – Chef“. Plugin-Version dazu noch offen (kommt mit Freigabe des Benutzers).
 - [x] **Termine (vec-34-2 a):** erledigt mit `arbeitsplatz/termine` (08.12.2026).
   - Bereich **Kalender** (`ld.vectura.calendar*`): Region (gesetzliche Feiertage), Arbeitstage, Reiter „Freie Tage“.
   - Versandquelle, Reiter **„Termine“**: Kalender der Quelle und **Produktionszeiten** (Liste + Dialog: Schlüssel,
