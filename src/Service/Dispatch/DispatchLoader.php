@@ -123,7 +123,7 @@ class DispatchLoader
              INNER JOIN order_line_item oli ON oli.id = op.order_line_item_id AND oli.version_id = :live
              INNER JOIN `order` o ON o.id = oli.order_id AND o.version_id = oli.order_version_id
              LEFT JOIN order_customer oc ON oc.order_id = o.id AND oc.order_version_id = o.version_id AND oc.version_id = :live
-             LEFT JOIN order_delivery od ON od.id = (
+             LEFT JOIN order_delivery od ON od.version_id = :live AND od.id = (
                  SELECT od2.id FROM order_delivery od2 WHERE od2.order_id = o.id AND od2.order_version_id = o.version_id AND od2.version_id = :live
                  ORDER BY od2.created_at LIMIT 1)
              LEFT JOIN order_address oa ON oa.id = od.shipping_order_address_id AND oa.version_id = od.version_id
