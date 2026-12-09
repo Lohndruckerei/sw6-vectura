@@ -475,3 +475,34 @@ neue Gruppe, ihre `lineItems` enthalten nur Ersatzmengen.
 - „Abholbereit“ (`opus.shipment.pickup_ready`): Vectura liest `shipmentGroup.complaintId` und
   `shipmentGroup.complaintNumber` und gibt sie im Flow-Ereignis `ld_vectura.pickup.ready` als Werte `complaintId` und
   `complaintNumber` weiter (sonst `null`). Die Mail „Abholbereit“ bleibt unverändert.
+
+## 8. Eigenes Recht `ld_vectura.ship` zum Melden von Sendungen (Entwurf 09.12.2026, vec-V-R; wartet auf Freigabe des Benutzers)
+
+**Anlass:** Beim Probedurchlauf der Testphase (09.12.2026) konnte die Buchhaltung Sendungen melden, weil die Admin-API nur das
+Shopware-Recht `order:update` prüfte, das Buchhaltung für Rechnungen und Dokumente hat.
+
+**Neu:** zusätzliches Recht `ld_vectura.ship` („Sendungen melden“; Bereich „Zusätzliche Berechtigungen“, abhängig von
+`ld_vectura.viewer`, ohne eigene Entity-Rechte). Die folgenden Admin-API-Routen verlangen künftig **beides**,
+`ld_vectura.ship` **und** `order:update`; ein fehlendes Recht ergibt 403:
+| Route | bisher |
+|---|---|
+| `POST /api/_action/ld-vectura/dispatch/ship` (Versand-Arbeitsplatz, Melden und Sammelmeldung) | `order:update` |
+| `POST /api/_action/ld-vectura/order/{orderId}/shipments` (Sendung von Hand) | `order:update` |
+| `POST /api/_action/ld-vectura/shipment/{id}/cancel` (Storno) | `order:update` |
+| `POST /api/_action/ld-vectura/order/{orderId}/shipping-method` (Versandart umstellen) | `order:update` |
+| `POST /api/_action/ld-vectura/damage-report/{id}/reported` („Als gemeldet markieren“, 7.3; die Oberfläche verlangt dazu weiter `ld_vectura.editor`) | `order:update` |
+
+Lesende Routen (`order:read`, `ld_vectura_shipment:read`) bleiben unverändert. **Nicht betroffen:** die Dienste für andere
+Plugins (`registerExternal` für Opus und Ordo, Abschnitt 1 und 6): Sie prüfen kein Benutzerrecht, wie bisher.
+**Oberfläche:** Die Knöpfe „Sendung von Hand anlegen“, „Stornieren“, „Versandart umstellen“, „Als versendet melden“ und
+„Gewählte als versendet melden“ sind ohne das Recht gesperrt (Hinweis „Keine Berechtigung …“).
+**Rollen auf LD-DEV:** „Vectura – Versand“ und „Vectura – Chef“ bekommen `ld_vectura.ship` (Handarbeit im Testsystem, Plugin-Rollen
+tragen es nicht von selbst). Kundenservice, Produktion und Buchhaltung bleiben ohne (sehen nur). *Hinweis:* Die Probedurchlauf-Sitzung
+nannte „Versand und Produktion“; Produktion soll nach dem Probedurchlauf (Sepp bekommt 403) bewusst nicht melden dürfen.
+**Rückwärtsverträglichkeit:** Wer bisher `order:update` hatte und nicht `ld_vectura.ship`, verliert die Melderechte; Admin-Benutzer
+(Administrator-Flag) sind nicht betroffen. Keine Änderung an Schema, Diensten oder Ereignissen; nur Rechte der Admin-API.
+Gültig ab der nächsten Plugin-Version (Nummer mit der Freigabe).
+
+### Vorgemerkt (Benutzer 09.12.2026): Versandart → Versanddienstleister
+Eine Zuordnung der Versandart (bzw. der Quelle) zu einem Versanddienstleister, damit interne Sendungen ohne Nummernmuster ihre
+Schadensfrist bekommen (7.1), kommt „später mit den Zugängen“, also mit N6b/V2 nach der Testphase.
