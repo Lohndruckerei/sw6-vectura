@@ -476,7 +476,7 @@ neue Gruppe, ihre `lineItems` enthalten nur Ersatzmengen.
   `shipmentGroup.complaintNumber` und gibt sie im Flow-Ereignis `ld_vectura.pickup.ready` als Werte `complaintId` und
   `complaintNumber` weiter (sonst `null`). Die Mail „Abholbereit“ bleibt unverändert.
 
-## 8. Eigenes Recht `ld_vectura.ship` zum Melden von Sendungen (Entwurf 09.12.2026, vec-V-R; wartet auf Freigabe des Benutzers)
+## 8. Eigenes Recht `ld_vectura.ship` zum Melden von Sendungen (freigegeben vom Benutzer am 09.12.2026, vec-V-R)
 
 **Anlass:** Beim Probedurchlauf der Testphase (09.12.2026) konnte die Buchhaltung Sendungen melden, weil die Admin-API nur das
 Shopware-Recht `order:update` prüfte, das Buchhaltung für Rechnungen und Dokumente hat.
