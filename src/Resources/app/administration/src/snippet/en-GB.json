@@ -47,6 +47,10 @@
             "schedule": {
                 "title": "Date calculator",
                 "description": "Try dates forwards and backwards"
+            },
+            "dispatch": {
+                "title": "Dispatch workspace",
+                "description": "To ship today, bulk reporting"
             }
         },
         "filter": {
@@ -866,6 +870,80 @@
                 "not_scheduled": "Item without production (e.g. accessories); it does not count for the date.",
                 "invalid_input": "Check the input.",
                 "unknown": "The server reports an unknown reason."
+            }
+        },
+        "dispatch": {
+            "title": "Dispatch workspace",
+            "noOrdo": "Ordo is not installed or not active: without Ordo, Vectura cannot tell which items are ready to ship. Keep creating shipments in the order.",
+            "searchPlaceholder": "Search by order number, customer, place or item",
+            "untilTomorrow": "Due by tomorrow only",
+            "reload": "Refresh",
+            "selectAll": "Select all",
+            "selectNone": "Clear selection",
+            "selectOrder": "Select all items of order {number}",
+            "selectPosition": "Select item {number}",
+            "bulkButton": "Mark selected as shipped ({count})",
+            "bulkTitle": "Mark selected orders as shipped",
+            "bulkText": "One shipment is created per order: {count} order with {positions} item(s). | {count} shipments are created (one per order) with {positions} item(s) in total.",
+            "bulkNoTracking": "One order has no tracking number. It is reported without a number. | {count} orders have no tracking number. They are reported without a number.",
+            "bulkConfirm": "Mark as shipped",
+            "dueLabel": "Delivery date",
+            "overdueWarn": "Overdue deliveries",
+            "urgency": {
+                "overdue": "Overdue",
+                "today": "Today",
+                "tomorrow": "Tomorrow",
+                "later": "Later",
+                "none": "No date"
+            },
+            "qtyFull": "{count} pcs",
+            "qtyPartial": "{open} of {total} open",
+            "trackingLabel": "Tracking number(s)",
+            "trackingPlaceholder": "e.g. 01234567890123",
+            "trackingHelp": "Separate several numbers with a comma or line break. The carrier is detected from the number. Without a number the shipment is still reported.",
+            "notifyLabel": "Notify customer",
+            "notifyHelp": "Sends the customer the mail “Your shipment is on its way” with the tracking number. Default: on once a number is entered.",
+            "shipButton": "Mark as shipped",
+            "pickupNote": "Pickup: no parcel is sent. It is completed via Opus and Ordo as before.",
+            "shipped": "Order {number}: reported as shipped.",
+            "shipFailed": "Order {number}: not reported. {detail}",
+            "loadError": "The list could not be loaded. {detail}",
+            "noMatchTitle": "No results",
+            "noMatchText": "No items ready to ship match the search and filter.",
+            "resetFilter": "Reset filter",
+            "areas": {
+                "ship": {
+                    "tab": "To ship",
+                    "title": "To ship today",
+                    "info": "All items that are “Ready to ship” in Ordo, sorted by delivery date: overdue first. Enter the tracking number and mark the order as shipped, or select several orders and report them in one step. Ordo then switches to “Fully shipped” or “Partially shipped” by itself.",
+                    "emptyTitle": "Nothing to ship",
+                    "emptyText": "All items ready to ship are reported. New ones appear here as soon as Ordo sets them to “Ready to ship”."
+                },
+                "pickup": {
+                    "tab": "Pickup",
+                    "title": "Ready for pickup",
+                    "info": "Items with the shipping method pickup. They do not leave by parcel and are therefore listed separately. Here you see what is ready for collection.",
+                    "emptyTitle": "Nothing for pickup",
+                    "emptyText": "No goods ready for pickup."
+                },
+                "done": {
+                    "tab": "Shipped today",
+                    "title": "Shipped today",
+                    "info": "All of today's shipments for checking: time, carrier, numbers and who reported them. Correct a mistake in the order (tab “Shipments”, cancel shipment)."
+                }
+            },
+            "done": {
+                "emptyTitle": "Nothing shipped today yet",
+                "emptyText": "Reported shipments appear here.",
+                "time": "Time",
+                "order": "Order",
+                "carrier": "Carrier",
+                "tracking": "Tracking number(s)",
+                "positions": "Items",
+                "actor": "Reported by",
+                "status": "Status",
+                "status_shipped": "Shipped",
+                "status_cancelled": "Cancelled"
             }
         }
     },

@@ -1,0 +1,164 @@
+// Versand-Arbeitsplatz (V1). Farben aus dem gemeinsamen Admin-Design (Meteor-Tokens), Präfix lv-.
+$lv-text2: var(--color-text-secondary-default, #52667a);
+$lv-border: var(--color-border-primary-default, #d1d9e0);
+$lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
+
+.lv-dispatch {
+    &__banner {
+        margin-bottom: 12px;
+    }
+
+    &__toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    &__search {
+        min-width: 260px;
+        flex: 0 1 360px;
+    }
+
+    &__spacer {
+        flex: 1 1 auto;
+    }
+
+    &__empty {
+        margin-top: 24px;
+    }
+
+    &__order {
+        min-width: 0;
+        margin-bottom: 12px;
+        border: 1px solid $lv-border;
+        border-left-width: 4px;
+        border-radius: 8px;
+        background: var(--color-elevation-surface-raised, #fff);
+
+        &--overdue {
+            border-left-color: var(--lv-status-err, #de294c);
+        }
+
+        &--today,
+        &--tomorrow {
+            border-left-color: var(--lv-status-warn, #ffb75d);
+        }
+    }
+
+    &__order-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 16px;
+        padding: 10px 14px;
+        background: $lv-sunken;
+        border-radius: 8px 8px 0 0;
+    }
+
+    &__number {
+        font-weight: 600;
+    }
+
+    &__place,
+    &__method {
+        color: $lv-text2;
+    }
+
+    &__due {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__check {
+        width: 18px;
+        height: 18px;
+        flex: 0 0 auto;
+    }
+
+    &__positions {
+        list-style: none;
+        margin: 0;
+        padding: 4px 14px;
+    }
+
+    &__position {
+        display: grid;
+        grid-template-columns: auto 110px minmax(0, 1fr) 120px 96px;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 0;
+        border-bottom: 1px solid $lv-border;
+
+        &:last-child {
+            border-bottom: 0;
+        }
+    }
+
+    &__pos-number {
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__pos-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__pos-qty,
+    &__pos-due {
+        color: $lv-text2;
+        text-align: right;
+    }
+
+    &__ship {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 12px 24px;
+        padding: 10px 14px 14px;
+        border-top: 1px solid $lv-border;
+    }
+
+    &__tracking {
+        flex: 1 1 320px;
+    }
+
+    &__pickup-note {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px 12px;
+        color: $lv-text2;
+    }
+
+    &__table {
+        width: 100%;
+        border-collapse: collapse;
+
+        th,
+        td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid $lv-border;
+        }
+
+        th {
+            color: $lv-text2;
+            font-weight: 600;
+        }
+    }
+}
+
+@media (max-width: 1000px) {
+    .lv-dispatch__position {
+        grid-template-columns: auto 90px minmax(0, 1fr);
+
+        .lv-dispatch__pos-qty,
+        .lv-dispatch__pos-due {
+            display: none;
+        }
+    }
+}

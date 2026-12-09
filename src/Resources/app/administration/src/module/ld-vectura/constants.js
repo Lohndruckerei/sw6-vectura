@@ -4,6 +4,7 @@
  */
 export const NAV_ITEMS = [
     { name: 'overview', route: 'ld.vectura.overview', icon: 'regular-dashboard' },
+    { name: 'dispatch', route: 'ld.vectura.dispatch', icon: 'regular-truck' },
     { name: 'tariff', route: 'ld.vectura.tariff', icon: 'regular-euro' },
     { name: 'zone', route: 'ld.vectura.zone', icon: 'regular-map-marker' },
     { name: 'source', route: 'ld.vectura.source', icon: 'regular-warehouse' },
