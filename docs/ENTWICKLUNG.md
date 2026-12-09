@@ -51,6 +51,11 @@ Die Rechenbausteine müssen sie ohne Shop exakt treffen (PHPUnit), das Frontend 
   (08.12.2026). Echte Anreden waren 3 (Schadensmeldung); die übrigen Treffer („Sie“/„Ihre“ als Fürwort für Sendung,
   Quelle, Mail) sind so umformuliert, dass `grep -rnwE 'Sie|Ihr|Ihre|Ihnen|Ihren|Ihrem|Ihrer'` in `de-DE.json` nur noch
   den Kunden-Mailtitel „Ihre Sendung ist unterwegs“ findet (Kundentext, bleibt).
+- [x] **Versand-Arbeitsplatz V1 (umg-30-6 a, gemergt 09.12.2026, aeaf2d1):** Seite `ld.vectura.dispatch` (`/versand/:area?`, Rahmen
+  `lv-workspace-frame`) mit Reitern „Zu versenden“, „Abholung“, „Heute versendet“; Liste aus Ordo (`ready_to_ship`, nur lesend, lose
+  gekoppelt) über `DispatchLoader`/`DispatchBoard`, Melden und Sammelmeldung über `registerExternal`. Entscheidungen vec-V1-1 a
+  (Mail-Häkchen an, wenn Nummer eingetragen), V1-2 a (Abholung nur Ansicht), V1-3 a (alle versandbereiten zeigen). Rechte: viewer zum Sehen,
+  `order:update` zum Melden. Keine Vertragsänderung. Knopf „Abgeholt“ und V2 (Label) später.
 - [x] **Termine (vec-34-2 a):** erledigt mit `arbeitsplatz/termine` (08.12.2026).
   - Bereich **Kalender** (`ld.vectura.calendar*`): Region (gesetzliche Feiertage), Arbeitstage, Reiter „Freie Tage“.
   - Versandquelle, Reiter **„Termine“**: Kalender der Quelle und **Produktionszeiten** (Liste + Dialog: Schlüssel,
