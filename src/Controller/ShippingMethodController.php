@@ -28,7 +28,7 @@ class ShippingMethodController
      * Body `{ shippingMethodId, orderDeliveryId? }`; Antwort `data` = { orderId, orderDeliveryId, shippingMethodId, pickup,
      * previousPickup, shippingCosts{before, after}, amountTotal{before, after}, warnings[] }.
      */
-    #[Route(path: '/api/_action/ld-vectura/order/{orderId}/shipping-method', name: 'api.action.ld_vectura.order.shipping_method', defaults: ['_acl' => ['order:update']], methods: ['POST'])]
+    #[Route(path: '/api/_action/ld-vectura/order/{orderId}/shipping-method', name: 'api.action.ld_vectura.order.shipping_method', defaults: ['_acl' => ['ld_vectura.ship', 'order:update']], methods: ['POST'])]
     public function change(string $orderId, Request $request, Context $context): JsonResponse
     {
         try {

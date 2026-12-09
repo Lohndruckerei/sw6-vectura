@@ -54,7 +54,7 @@ export default {
         },
 
         canReport() {
-            return this.acl.can('ld_vectura.editor') && this.acl.can('order:update');
+            return this.acl.can('ld_vectura.editor') && this.acl.can('ld_vectura.ship') && this.acl.can('order:update');
         },
 
         locale() {

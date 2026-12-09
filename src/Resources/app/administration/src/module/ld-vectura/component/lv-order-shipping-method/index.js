@@ -61,7 +61,7 @@ export default {
 
     computed: {
         canEdit() {
-            return this.acl.can('order:update');
+            return this.acl.can('ld_vectura.ship') && this.acl.can('order:update');
         },
 
         orderStore() {

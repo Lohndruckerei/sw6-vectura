@@ -63,7 +63,7 @@ class DispatchController
      * Bestellung `{ orderId, ok, created?, shipmentId?, warnings?, error? }`; ein Fehler stoppt die anderen nicht.
      * `externalId` erzeugt der Client je Bestellung und Klick, damit ein Doppelklick dieselbe Sendung liefert.
      */
-    #[Route(path: '/api/_action/ld-vectura/dispatch/ship', name: 'api.action.ld_vectura.dispatch.ship', defaults: ['_acl' => ['order:update']], methods: ['POST'])]
+    #[Route(path: '/api/_action/ld-vectura/dispatch/ship', name: 'api.action.ld_vectura.dispatch.ship', defaults: ['_acl' => ['ld_vectura.ship', 'order:update']], methods: ['POST'])]
     public function ship(Request $request, Context $context): JsonResponse
     {
         $orders = $request->request->all()['orders'] ?? null;

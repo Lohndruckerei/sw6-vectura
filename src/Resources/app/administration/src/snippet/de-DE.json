@@ -496,7 +496,7 @@
                 "DELIVERY_NOT_FOUND": "Die Bestellung hat keine Lieferung. Lieferung in der Bestellung anlegen, dann die Sendung erfassen.",
                 "SHIPMENT_NOT_FOUND": "Die Sendung wurde nicht gefunden. Seite neu laden.",
                 "INVALID_INPUT": "Die Eingabe ist unvollständig:",
-                "FORBIDDEN": "Keine Berechtigung: Dafür braucht es das Recht, Bestellungen zu bearbeiten.",
+                "FORBIDDEN": "Keine Berechtigung: Dafür braucht es das Recht „Sendungen melden und stornieren“ (Vectura) und das Recht, Bestellungen zu bearbeiten.",
                 "UNKNOWN": "Die Sendungen konnten nicht geladen bzw. gespeichert werden (HTTP {status}). Später erneut versuchen.",
                 "DAMAGE_REPORT_NOT_FOUND": "Der Schadensfall wurde nicht gefunden. Seite neu laden."
             },
@@ -556,7 +556,7 @@
             "success": "Versandart auf „{name}“ umgestellt.",
             "reloadFailed": "Die Versandart ist umgestellt, die Bestellung konnte aber nicht neu geladen werden. Bitte die Seite neu laden.",
             "unknownMethod": "Unbekannte Versandart",
-            "disabledNoPermission": "Keine Berechtigung: Dafür braucht es das Recht, Bestellungen zu bearbeiten.",
+            "disabledNoPermission": "Keine Berechtigung: Dafür braucht es das Recht „Sendungen melden und stornieren“ (Vectura) und das Recht, Bestellungen zu bearbeiten.",
             "disabledLoading": "Die Bestellung wird noch geladen.",
             "disabledNoDelivery": "Die Bestellung hat keine Lieferung, deren Versandart sich umstellen ließe.",
             "disabledOpenEdits": "Erst die offenen Änderungen an der Bestellung speichern oder verwerfen, dann die Versandart umstellen.",
@@ -584,7 +584,7 @@
                 "SHIPPING_METHOD_NOT_FOUND": "Die gewählte Versandart gibt es nicht mehr. Seite neu laden und eine andere wählen.",
                 "UNCHANGED": "Die Bestellung hat diese Versandart schon. Bitte eine andere wählen.",
                 "INVALID_INPUT": "Die Eingabe ist unvollständig:",
-                "FORBIDDEN": "Keine Berechtigung: Dafür braucht es das Recht, Bestellungen zu bearbeiten.",
+                "FORBIDDEN": "Keine Berechtigung: Dafür braucht es das Recht „Sendungen melden und stornieren“ (Vectura) und das Recht, Bestellungen zu bearbeiten.",
                 "UNKNOWN": "Die Versandart konnte nicht umgestellt werden (HTTP {status}). Die Bestellung ist unverändert; später erneut versuchen."
             }
         },
@@ -957,6 +957,7 @@
             "ld_vectura": {
                 "label": "Vectura (Versand)",
                 "cost": "Einkaufskosten und Deckung (EK)",
+                "ship": "Sendungen melden und stornieren",
                 "admin": "Postfach und Einstellungen"
             }
         }

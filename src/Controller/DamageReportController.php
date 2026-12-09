@@ -42,7 +42,7 @@ class DamageReportController
     /**
      * „Gemeldet am“ und Aktenzeichen: `{ reportedAt?: Y-m-d, carrierReference }`.
      */
-    #[Route(path: '/api/_action/ld-vectura/damage-report/{id}/reported', name: 'api.action.ld_vectura.damage_report.reported', defaults: ['_acl' => ['order:update']], methods: ['POST'])]
+    #[Route(path: '/api/_action/ld-vectura/damage-report/{id}/reported', name: 'api.action.ld_vectura.damage_report.reported', defaults: ['_acl' => ['ld_vectura.ship', 'order:update']], methods: ['POST'])]
     public function reported(string $id, Request $request, Context $context): JsonResponse
     {
         try {
