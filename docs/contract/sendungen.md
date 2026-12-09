@@ -501,7 +501,7 @@ tragen es nicht von selbst). Kundenservice, Produktion und Buchhaltung bleiben o
 nannte „Versand und Produktion“; Produktion soll nach dem Probedurchlauf (Sepp bekommt 403) bewusst nicht melden dürfen.
 **Rückwärtsverträglichkeit:** Wer bisher `order:update` hatte und nicht `ld_vectura.ship`, verliert die Melderechte; Admin-Benutzer
 (Administrator-Flag) sind nicht betroffen. Keine Änderung an Schema, Diensten oder Ereignissen; nur Rechte der Admin-API.
-Gültig ab der nächsten Plugin-Version (Nummer mit der Freigabe).
+Gültig ab v0.20.0 (Version freigegeben vom Benutzer am 09.12.2026).
 
 ### Vorgemerkt (Benutzer 09.12.2026): Versandart → Versanddienstleister
 Eine Zuordnung der Versandart (bzw. der Quelle) zu einem Versanddienstleister, damit interne Sendungen ohne Nummernmuster ihre
