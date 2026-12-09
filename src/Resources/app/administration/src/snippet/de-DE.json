@@ -47,6 +47,10 @@
             "schedule": {
                 "title": "Terminrechner",
                 "description": "Termine vorwärts und rückwärts ausprobieren"
+            },
+            "dispatch": {
+                "title": "Versand-Arbeitsplatz",
+                "description": "Heute zu versenden, Sammelmeldung"
             }
         },
         "filter": {
@@ -866,6 +870,80 @@
                 "not_scheduled": "Position ohne Produktion (z. B. Zubehör); sie zählt nicht für den Termin.",
                 "invalid_input": "Eingaben prüfen.",
                 "unknown": "Der Server meldet einen unbekannten Grund."
+            }
+        },
+        "dispatch": {
+            "title": "Versand-Arbeitsplatz",
+            "noOrdo": "Ordo ist nicht installiert oder nicht aktiv: Ohne Ordo weiß Vectura nicht, welche Positionen versandbereit sind. Sendungen legst du weiter in der Bestellung an.",
+            "searchPlaceholder": "Suche nach Bestellnummer, Kunde, Ort oder Position",
+            "untilTomorrow": "Nur bis morgen fällig",
+            "reload": "Aktualisieren",
+            "selectAll": "Alle wählen",
+            "selectNone": "Auswahl aufheben",
+            "selectOrder": "Alle Positionen von Bestellung {number} wählen",
+            "selectPosition": "Position {number} wählen",
+            "bulkButton": "Gewählte als versendet melden ({count})",
+            "bulkTitle": "Gewählte Bestellungen als versendet melden",
+            "bulkText": "Es wird je Bestellung eine Sendung angelegt: {count} Bestellung mit {positions} Position(en). | Es werden {count} Sendungen angelegt (je Bestellung eine) mit zusammen {positions} Position(en).",
+            "bulkNoTracking": "Bei einer Bestellung fehlt die Sendungsnummer. Sie wird ohne Nummer gemeldet. | Bei {count} Bestellungen fehlt die Sendungsnummer. Sie werden ohne Nummer gemeldet.",
+            "bulkConfirm": "Als versendet melden",
+            "dueLabel": "Liefertermin",
+            "overdueWarn": "Überfällige Lieferungen",
+            "urgency": {
+                "overdue": "Überfällig",
+                "today": "Heute",
+                "tomorrow": "Morgen",
+                "later": "Später",
+                "none": "Ohne Termin"
+            },
+            "qtyFull": "{count} Stück",
+            "qtyPartial": "{open} von {total} offen",
+            "trackingLabel": "Sendungsnummer(n)",
+            "trackingPlaceholder": "z. B. 01234567890123",
+            "trackingHelp": "Mehrere Nummern mit Komma oder Zeilenumbruch trennen. Der Paketdienst wird an der Nummer erkannt. Ohne Nummer wird die Sendung trotzdem gemeldet.",
+            "notifyLabel": "Kunden benachrichtigen",
+            "notifyHelp": "Schickt dem Kunden die Mail „Deine Sendung ist unterwegs“ mit der Sendungsnummer. Vorgabe: an, sobald eine Nummer eingetragen ist.",
+            "shipButton": "Als versendet melden",
+            "pickupNote": "Abholung: Es wird kein Paket versendet. Der Abschluss läuft wie bisher über Opus und Ordo.",
+            "shipped": "Bestellung {number}: als versendet gemeldet.",
+            "shipFailed": "Bestellung {number}: nicht gemeldet. {detail}",
+            "loadError": "Die Liste konnte nicht geladen werden. {detail}",
+            "noMatchTitle": "Keine Treffer",
+            "noMatchText": "Zu Suche und Filter gibt es keine versandbereiten Positionen.",
+            "resetFilter": "Filter zurücksetzen",
+            "areas": {
+                "ship": {
+                    "tab": "Zu versenden",
+                    "title": "Heute zu versenden",
+                    "info": "Hier stehen alle Positionen, die in Ordo „Versandbereit“ sind, nach Liefertermin sortiert: Überfälliges zuerst. Trage die Sendungsnummer ein und melde die Bestellung als versendet, oder wähle mehrere Bestellungen und melde sie in einem Schritt. Ordo schaltet danach selbst auf „Komplett versendet“ bzw. „Teilweise versendet“.",
+                    "emptyTitle": "Nichts zu versenden",
+                    "emptyText": "Alle versandbereiten Positionen sind gemeldet. Neue erscheinen hier, sobald Ordo sie auf „Versandbereit“ setzt."
+                },
+                "pickup": {
+                    "tab": "Abholung",
+                    "title": "Zur Abholung bereit",
+                    "info": "Positionen mit der Versandart Abholung. Sie gehen nicht per Paket raus und stehen deshalb getrennt. Hier siehst du, was abholbereit liegt.",
+                    "emptyTitle": "Nichts zur Abholung",
+                    "emptyText": "Es liegt keine versandbereite Ware zur Abholung."
+                },
+                "done": {
+                    "tab": "Heute versendet",
+                    "title": "Heute versendet",
+                    "info": "Alle Sendungen von heute zur Kontrolle: Zeit, Paketdienst, Nummern und wer sie gemeldet hat. Einen Fehler korrigierst du in der Bestellung (Reiter „Sendungen“, Sendung stornieren)."
+                }
+            },
+            "done": {
+                "emptyTitle": "Heute noch nichts versendet",
+                "emptyText": "Gemeldete Sendungen erscheinen hier.",
+                "time": "Uhrzeit",
+                "order": "Bestellung",
+                "carrier": "Paketdienst",
+                "tracking": "Sendungsnummer(n)",
+                "positions": "Positionen",
+                "actor": "Gemeldet von",
+                "status": "Status",
+                "status_shipped": "Versendet",
+                "status_cancelled": "Storniert"
             }
         }
     },

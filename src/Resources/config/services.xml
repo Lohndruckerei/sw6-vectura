@@ -202,6 +202,14 @@
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentStatusProvider"/>
             <argument type="service" id="user.repository"/>
         </service>
+        <service id="Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Controller\DispatchController" public="true">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentService"/>
+            <argument type="service" id="user.repository"/>
+        </service>
         <service id="Lohndruckerei\Vectura\Controller\DamageReportController" public="true">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Damage\DamageReportService"/>
             <argument type="service" id="user.repository"/>

@@ -1,6 +1,8 @@
 import './acl';
 import './vectura.scss';
 import { NAV_ITEMS } from './constants';
+import { registerWorkspace, workspaceRoutes } from '../../ld-admin-design/workspace';
+import { DISPATCH_ROUTE } from './dispatch';
 
 // Bausteine
 Shopware.Component.register('lv-page', () => import('./component/lv-page'));
@@ -24,6 +26,7 @@ Shopware.Component.register('lv-tariff-detail', () => import('./page/lv-tariff-d
 Shopware.Component.register('lv-calendar-list', () => import('./page/lv-calendar-list'));
 Shopware.Component.register('lv-calendar-detail', () => import('./page/lv-calendar-detail'));
 Shopware.Component.register('lv-schedule-simulator', () => import('./page/lv-schedule-simulator'));
+Shopware.Component.register('lv-dispatch-page', () => import('./page/lv-dispatch-page'));
 Shopware.Component.register('lv-source-profiles', () => import('./component/lv-source-profiles'));
 
 const COLOR = '#0B6E79';
@@ -75,6 +78,8 @@ Shopware.Module.register('ld-vectura', {
         ...areaRoutes('calendar', 'lv-calendar-list', 'lv-calendar-detail', 'calendarId'),
         // Terminrechner (Simulator): Admin-API schedule, Recht ld_vectura_source:read; ?sourceId= wählt die Quelle vor
         schedule: { component: 'lv-schedule-simulator', path: 'schedule', meta: viewer },
+        // Versand-Arbeitsplatz (V1): Vollbild ohne Shopware-Menü, Routen ld.vectura.dispatch und ld.vectura.dispatchFile
+        ...workspaceRoutes({ component: 'lv-dispatch-page', path: '/versand', privilege: 'ld_vectura.viewer', name: 'dispatch' }),
     },
 
     navigation: [
@@ -95,4 +100,15 @@ Shopware.Module.register('ld-vectura', {
             position: (index + 1) * 10,
         })),
     ],
+});
+
+registerWorkspace({
+    route: DISPATCH_ROUTE,
+    privilege: 'ld_vectura.viewer',
+    privilegePrefix: 'ld_vectura.',
+    allowedForeign: [],
+    title: 'ld-vectura.dispatch.title',
+    icon: 'regular-truck',
+    adminRoute: 'ld.vectura.overview',
+    order: 40,
 });
