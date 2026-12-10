@@ -503,7 +503,7 @@ nannte „Versand und Produktion“; Produktion soll nach dem Probedurchlauf (Se
 (Administrator-Flag) sind nicht betroffen. Keine Änderung an Schema, Diensten oder Ereignissen; nur Rechte der Admin-API.
 Gültig ab v0.20.0 (Version freigegeben vom Benutzer am 09.12.2026).
 
-### 8.1 Schmales Recht `ld_vectura.damage` zum Melden von Schadensfällen (freigegeben vom Benutzer am 10.12.2026)
+### 8.1 Schmales Recht `ld_vectura.damage` zum Melden von Schadensfällen (freigegeben vom Benutzer am 10.12.2026; gültig ab v0.21.0)
 Anlass (Testplan Schritt 15): „Als gemeldet markieren“ soll Versand und Kundenservice möglich sein, ohne dass sie Tarife und Zonen
 ändern dürfen (`editor`) oder Sendungen stornieren (`ship`). Neues zusätzliches Recht `ld_vectura.damage` („Schaden als gemeldet
 markieren“, hängt von `ld_vectura.viewer` ab, keine eigenen Entity-Rechte). `POST …/damage-report/{id}/reported` verlangt künftig
