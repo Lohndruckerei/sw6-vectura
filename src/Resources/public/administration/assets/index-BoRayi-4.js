@@ -1,4 +1,4 @@
-import{h as a}from"./ld-vectura-BSR4WWsa.js";const{Criteria:e}=Shopware.Data,c={template:`
+import{h as a}from"./ld-vectura-Csplrumu.js";const{Criteria:e}=Shopware.Data,c={template:`
 <lv-entity-list
     entity="ld_vectura_carrier"
     area="carrier"

@@ -1,4 +1,4 @@
-import{N as u}from"./ld-vectura-BSR4WWsa.js";const{Criteria:t}=Shopware.Data,l={tariff:"ld_vectura_tariff",zone:"ld_vectura_zone",source:"ld_vectura_source",carrier:"ld_vectura_carrier",calendar:"ld_vectura_calendar"},o="ld_vectura_pickup",d=["open","in_progress"],p={done:["tariffs","shipments","shippingMail","pickup","pickupReady","logistics"],planned:["schedule","cost","neutral","labels","mailbox"]},m={template:`
+import{N as u}from"./ld-vectura-Csplrumu.js";const{Criteria:t}=Shopware.Data,l={tariff:"ld_vectura_tariff",zone:"ld_vectura_zone",source:"ld_vectura_source",carrier:"ld_vectura_carrier",calendar:"ld_vectura_calendar"},o="ld_vectura_pickup",d=["open","in_progress"],p={done:["tariffs","shipments","shippingMail","pickup","pickupReady","logistics"],planned:["schedule","cost","neutral","labels","mailbox"]},m={template:`
 <lv-page :title="$tc('ld-vectura.areas.overview.title')" active="overview">
     <div class="lv-overview lv-content">
         <div class="lv-header">
