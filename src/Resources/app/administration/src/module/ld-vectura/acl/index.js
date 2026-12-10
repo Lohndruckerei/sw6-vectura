@@ -38,7 +38,7 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
                 ...privileges([...MASTER_DATA, ...MAPPINGS], 'read'),
                 // Sendungen an der Bestellung (Anlegen und Storno laufen über die Vectura-API mit dem Bestell-Recht)
                 'ld_vectura_shipment:read',
-                // Schadensfälle „Transportschaden“ (sendungen.md 7); „Als gemeldet markieren“ braucht editor + order:update
+                // Schadensfälle „Transportschaden“ (sendungen.md 7); „Als gemeldet markieren“ braucht damage + order:update
                 'ld_vectura_damage_report:read',
                 'country:read',
                 'shipping_method:read',
@@ -76,8 +76,13 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
             privileges: [],
             dependencies: ['ld_vectura.viewer'],
         },
-        // Sendungen melden, stornieren, Versandart umstellen, Schaden als gemeldet markieren (sendungen.md 8); zusätzlich `order:update`
+        // Sendungen melden, stornieren, Versandart umstellen, (sendungen.md 8); zusätzlich `order:update`
         ship: {
+            privileges: [],
+            dependencies: ['ld_vectura.viewer'],
+        },
+        // Schaden als gemeldet markieren, schmaler als `editor` (sendungen.md 8.1); zusätzlich `order:update`
+        damage: {
             privileges: [],
             dependencies: ['ld_vectura.viewer'],
         },
