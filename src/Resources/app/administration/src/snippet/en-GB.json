@@ -958,6 +958,7 @@
                 "label": "Vectura (Shipping)",
                 "cost": "Purchase costs and coverage",
                 "ship": "Report and cancel shipments",
+                "damage": "Mark damage as reported",
                 "admin": "Mailbox and settings"
             }
         }

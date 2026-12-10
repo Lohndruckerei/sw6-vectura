@@ -958,6 +958,7 @@
                 "label": "Vectura (Versand)",
                 "cost": "Einkaufskosten und Deckung (EK)",
                 "ship": "Sendungen melden und stornieren",
+                "damage": "Schaden als gemeldet markieren",
                 "admin": "Postfach und Einstellungen"
             }
         }

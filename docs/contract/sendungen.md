@@ -490,7 +490,7 @@ Shopware-Recht `order:update` prüfte, das Buchhaltung für Rechnungen und Dokum
 | `POST /api/_action/ld-vectura/order/{orderId}/shipments` (Sendung von Hand) | `order:update` |
 | `POST /api/_action/ld-vectura/shipment/{id}/cancel` (Storno) | `order:update` |
 | `POST /api/_action/ld-vectura/order/{orderId}/shipping-method` (Versandart umstellen) | `order:update` |
-| `POST /api/_action/ld-vectura/damage-report/{id}/reported` („Als gemeldet markieren“, 7.3; die Oberfläche verlangt dazu weiter `ld_vectura.editor`) | `order:update` |
+| `POST /api/_action/ld-vectura/damage-report/{id}/reported` („Als gemeldet markieren“, 7.3) | `order:update` (ab v0.20.0 `ld_vectura.ship`, ab 8.1 `ld_vectura.damage`, die Oberfläche verlangte bis dahin zusätzlich `ld_vectura.editor`) |
 
 Lesende Routen (`order:read`, `ld_vectura_shipment:read`) bleiben unverändert. **Nicht betroffen:** die Dienste für andere
 Plugins (`registerExternal` für Opus und Ordo, Abschnitt 1 und 6): Sie prüfen kein Benutzerrecht, wie bisher.
@@ -502,6 +502,15 @@ nannte „Versand und Produktion“; Produktion soll nach dem Probedurchlauf (Se
 **Rückwärtsverträglichkeit:** Wer bisher `order:update` hatte und nicht `ld_vectura.ship`, verliert die Melderechte; Admin-Benutzer
 (Administrator-Flag) sind nicht betroffen. Keine Änderung an Schema, Diensten oder Ereignissen; nur Rechte der Admin-API.
 Gültig ab v0.20.0 (Version freigegeben vom Benutzer am 09.12.2026).
+
+### 8.1 Schmales Recht `ld_vectura.damage` zum Melden von Schadensfällen (freigegeben vom Benutzer am 10.12.2026)
+Anlass (Testplan Schritt 15): „Als gemeldet markieren“ soll Versand und Kundenservice möglich sein, ohne dass sie Tarife und Zonen
+ändern dürfen (`editor`) oder Sendungen stornieren (`ship`). Neues zusätzliches Recht `ld_vectura.damage` („Schaden als gemeldet
+markieren“, hängt von `ld_vectura.viewer` ab, keine eigenen Entity-Rechte). `POST …/damage-report/{id}/reported` verlangt künftig
+**`ld_vectura.damage` und `order:update`** (statt `ld_vectura.ship` und `order:update`); Knopf „Schaden gemeldet“ genau dieses Paar
+(kein `editor` mehr). Lesen unverändert (`order:read`). **Rückwärtsverträglich nur mit Handarbeit:** Rollen mit `ld_vectura.ship`
+verlieren das Melden von Schäden, bis `ld_vectura.damage` dazukommt; auf LD-DEV bekommen „Vectura – Versand“, „Vectura – Chef“ und
+„Vectura – Kundenservice“ beides bzw. `damage`. Keine Änderung an Schema, Diensten oder Ereignissen.
 
 ### Vorgemerkt (Benutzer 09.12.2026): Versandart → Versanddienstleister
 Eine Zuordnung der Versandart (bzw. der Quelle) zu einem Versanddienstleister, damit interne Sendungen ohne Nummernmuster ihre
