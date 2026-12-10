@@ -71,3 +71,5 @@ Die Rechenbausteine müssen sie ohne Shop exakt treffen (PHPUnit), das Frontend 
     an/ändert/löscht); Ansehen zusätzlich `sales_channel:read` für den Terminrechner.
   - Grenzen `limits` schreibt die Oberfläche als `{ "maxQuantity": int, "maxAreaM2": float, "maxLengthMm": int }`
     (nur gesetzte Werte, sonst `null`); der Kern wertet sie noch nicht aus.
+
+- **Recht `ld_vectura.damage` (10.12.2026, Vertrag sendungen.md 8.1):** „Als gemeldet markieren“ beim Schadensfall verlangt `ld_vectura.damage` + `order:update` (Server und Knopf), nicht mehr `editor`/`ship`. Rollen Versand, Chef, Kundenservice auf LD-DEV tragen es. Plugin-Version folgt nach Freigabe.
