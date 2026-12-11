@@ -1,4 +1,4 @@
-import{E as r,t as s,G as n,A as c,B as o,H as u,I as h}from"./ld-vectura-2SH0bUd3.js";import{d as v}from"./detail-page-D2STNz4O.js";const p={template:`
+import{E as r,t as s,G as n,A as c,B as o,H as u,I as h}from"./ld-vectura--X2X8Vrt.js";import{d as v}from"./detail-page-D2STNz4O.js";const p={template:`
 <lv-detail-page
     icon="regular-calendar"
     :title="pageTitle"
