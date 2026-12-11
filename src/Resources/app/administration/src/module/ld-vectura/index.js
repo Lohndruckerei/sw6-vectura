@@ -108,7 +108,8 @@ registerWorkspace({
     privilegePrefix: 'ld_vectura.',
     // Bestellansicht (Karte „Sendungen“, Versandart, Schadensfälle) bleibt für reine Arbeitsplatz-Benutzer erreichbar
     routes: ['sw.order.detail', 'sw.order.detail.general', 'sw.order.detail.details', 'sw.order.detail.documents'],
-    allowedForeign: [],
+    // `order.viewer` öffnet die Bestellansicht (Shopware sperrt die Route sonst selbst); Schreiben bleibt an `order:update`
+    allowedForeign: ['order.viewer'],
     title: 'ld-vectura.dispatch.title',
     icon: 'regular-truck',
     adminRoute: 'ld.vectura.overview',
