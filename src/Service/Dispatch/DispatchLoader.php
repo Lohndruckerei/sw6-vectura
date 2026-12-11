@@ -63,10 +63,11 @@ class DispatchLoader
     {
         $from = (new \DateTimeImmutable(self::today() . ' 00:00:00', new \DateTimeZone(self::TIMEZONE)))->setTimezone(new \DateTimeZone('UTC'));
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT LOWER(HEX(s.id)) AS id, LOWER(HEX(s.order_id)) AS order_id, o.order_number, s.group_key, s.status, s.carrier_name,
+            'SELECT LOWER(HEX(s.id)) AS id, LOWER(HEX(s.order_id)) AS order_id, o.order_number, s.group_key, s.status, COALESCE(s.carrier_name, c.name) AS carrier_name,
                     s.tracking_codes, s.line_items, s.shipped_at, s.actor
              FROM ld_vectura_shipment s
              INNER JOIN `order` o ON o.id = s.order_id AND o.version_id = s.order_version_id
+             LEFT JOIN ld_vectura_carrier c ON c.code = s.carrier_key
              WHERE s.shipped_at >= :from AND s.complaint_id IS NULL
              ORDER BY s.shipped_at DESC LIMIT ' . self::TODAY_LIMIT,
             ['from' => $from->format('Y-m-d H:i:s')]

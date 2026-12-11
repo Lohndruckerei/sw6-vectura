@@ -106,6 +106,8 @@ registerWorkspace({
     route: DISPATCH_ROUTE,
     privilege: 'ld_vectura.viewer',
     privilegePrefix: 'ld_vectura.',
+    // Bestellansicht (Karte „Sendungen“, Versandart, Schadensfälle) bleibt für reine Arbeitsplatz-Benutzer erreichbar
+    routes: ['sw.order.detail', 'sw.order.detail.general', 'sw.order.detail.details', 'sw.order.detail.documents'],
     allowedForeign: [],
     title: 'ld-vectura.dispatch.title',
     icon: 'regular-truck',
