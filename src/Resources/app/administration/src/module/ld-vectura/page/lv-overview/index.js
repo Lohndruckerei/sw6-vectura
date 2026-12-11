@@ -30,23 +30,23 @@ const ROADMAP = {
 export default {
     template: `
 <lv-page :title="$tc('ld-vectura.areas.overview.title')" active="overview">
-    <div class="lv-overview lv-content">
-        <div class="lv-header">
-            <span class="lv-header__icon"><mt-icon name="regular-truck" size="24px" /></span>
-            <div class="lv-header__main">
-                <h3 class="lv-header__title">
+    <div class="lv-overview ldd-content">
+        <div class="ldd-header">
+            <span class="ldd-header__icon"><mt-icon name="regular-truck" size="24px" /></span>
+            <div class="ldd-header__main">
+                <h3 class="ldd-header__title">
                     {{ $tc('ld-vectura.overview.header.title') }}
-                    <lv-status v-if="headerStatus" v-bind="headerStatus" />
+                    <ldd-status v-if="headerStatus" v-bind="headerStatus" />
                 </h3>
-                <div class="lv-header__meta">{{ $tc('ld-vectura.overview.header.subline') }}</div>
+                <div class="ldd-header__meta">{{ $tc('ld-vectura.overview.header.subline') }}</div>
             </div>
-            <div class="lv-header__stats">
+            <div class="ldd-header__stats">
                 <component
                     :is="stat.route ? 'router-link' : 'span'"
                     v-for="stat in stats"
                     :key="stat.key"
                     v-tooltip="$tc('ld-vectura.overview.kpi.' + stat.key + 'Help')"
-                    class="lv-header__stat"
+                    class="ldd-header__stat"
                     :class="{ 'is--warn': stat.warn }"
                     :to="stat.route ? { name: stat.route } : undefined"
                 >
@@ -56,30 +56,30 @@ export default {
             </div>
         </div>
 
-        <lv-info-card name="overview" :title="$tc('ld-vectura.overview.info.title')">
+        <ldd-info-card name="overview" :title="$tc('ld-vectura.overview.info.title')">
             {{ $tc('ld-vectura.overview.info.text') }}
-        </lv-info-card>
+        </ldd-info-card>
 
         <mt-card position-identifier="lv-overview-setup" :title="$tc('ld-vectura.setup.title')">
             <p class="lv-overview__lead">{{ $tc('ld-vectura.setup.text') }}</p>
             <lv-setup-steps />
         </mt-card>
 
-        <div class="lv-tiles lv-overview__tiles">
+        <div class="lv-overview__tiles">
             <router-link
                 v-for="area in areas"
                 :key="area.name"
-                class="lv-tile"
+                class="lv-overview__tile"
                 :to="{ name: area.route }"
             >
-                <div class="lv-tile__top">
-                    <span class="lv-sicon"><mt-icon :name="area.icon" size="18px" /></span>
+                <div class="lv-overview__tile-top">
+                    <span class="ldd-sicon"><mt-icon :name="area.icon" size="18px" /></span>
                     <span>
                         <b>{{ $tc('ld-vectura.areas.' + area.name + '.title') }}</b>
                         <small>{{ $tc('ld-vectura.areas.' + area.name + '.description') }}</small>
                     </span>
                 </div>
-                <div class="lv-tile__meta">
+                <div class="lv-overview__tile-meta">
                     <span v-if="entityAreas.includes(area.name)">{{ $tc('ld-vectura.overview.entries', { count: counts[area.name] ?? '–' }, counts[area.name] ?? 0) }}</span>
                     <span v-else>{{ $tc('ld-vectura.overview.tool') }}</span>
                     <span v-if="warnings[area.name]" class="lv-overview__warn">
@@ -97,7 +97,7 @@ export default {
                     <h4 class="lv-roadmap__heading">{{ $tc('ld-vectura.overview.roadmap.' + group + 'Title') }}</h4>
                     <ul class="lv-roadmap__list">
                         <li v-for="key in keys" :key="key" class="lv-roadmap__item">
-                            <lv-status
+                            <ldd-status
                                 :state="group === 'done' ? 'ok' : 'off'"
                                 :label="$tc('ld-vectura.overview.roadmap.' + group)"
                             />

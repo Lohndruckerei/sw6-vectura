@@ -28,7 +28,7 @@ export default {
 
     inject: ['repositoryFactory', 'acl'],
 
-    mixins: [Shopware.Mixin.getByName('lv-design'), Shopware.Mixin.getByName('notification')],
+    mixins: [Shopware.Mixin.getByName('ldd-design'), Shopware.Mixin.getByName('notification')],
 
     props: {
         orderId: {

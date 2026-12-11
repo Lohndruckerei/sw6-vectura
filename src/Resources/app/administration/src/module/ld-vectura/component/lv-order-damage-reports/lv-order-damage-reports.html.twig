@@ -2,7 +2,7 @@
 <div
     v-if="canRead && (groups.length > 0 || loadError)"
     class="lv-order-damage-reports"
-    :class="lvDesignClass"
+    :class="lddDesignClass"
 >
     <mt-banner
         v-if="loadError"
@@ -27,7 +27,7 @@
             <strong class="lv-order-damage-reports__title">
                 {{ $tc('ld-vectura.damage.title', { number: group.complaintNumber || '–' }, 0) }}
             </strong>
-            <lv-status v-bind="group.status" />
+            <ldd-status v-bind="group.status" />
             <span
                 v-if="group.reports.length > 1"
                 class="lv-order-damage-reports__meta"
@@ -61,7 +61,7 @@
                 </span>
                 <span v-else-if="!report.shipmentId">{{ $tc('ld-vectura.damage.noShipment') }}</span>
                 <span v-else>{{ $tc('ld-vectura.damage.shipmentNoTracking') }}</span>
-                <lv-status v-bind="deadlineStatus(report)" />
+                <ldd-status v-bind="deadlineStatus(report)" />
             </div>
             <div
                 v-else
@@ -175,7 +175,7 @@
     <sw-modal
         v-if="reportItem"
         class="lv-order-damage-reports__modal"
-        :class="lvDesignClass"
+        :class="lddDesignClass"
         :title="$tc('ld-vectura.damage.reportTitle', { number: reportItem.complaintNumber || '–' }, 0)"
         variant="small"
         @modal-close="closeReport"

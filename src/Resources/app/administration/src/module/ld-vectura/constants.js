@@ -68,13 +68,13 @@ export function shippingFor(tariff, { goodsNet = 0, longestPlateMm = 0, weightKg
 
 export function tariffState(tariff) {
     if (!tariff.active) {
-        return { state: 'off', key: 'lv-design.states.off' };
+        return { state: 'off', key: 'ldd-design.states.off' };
     }
     if (!tariff.zoneId || !tariff.shippingMethodId) {
         return { state: 'warn', key: 'ld-vectura.tariff.state.incomplete' };
     }
 
-    return { state: 'ok', key: 'lv-design.states.ok' };
+    return { state: 'ok', key: 'ldd-design.states.ok' };
 }
 
 export function formatMoney(value, locale = 'de-DE') {
@@ -84,34 +84,34 @@ export function formatMoney(value, locale = 'de-DE') {
 export const SOURCE_TYPES = ['internal', 'supplier'];
 
 /**
- * Zustand für lv-status: { state: ok|warn|off, key: Snippet }.
+ * Zustand für ldd-status: { state: ok|warn|off, key: Snippet }.
  * Warnung, wenn etwas fehlt, ohne das Vectura den Eintrag nicht sinnvoll nutzen kann.
  */
 export function zoneState(zone) {
     if (!zone.active) {
-        return { state: 'off', key: 'lv-design.states.off' };
+        return { state: 'off', key: 'ldd-design.states.off' };
     }
     if (!zone.countries || zone.countries.length === 0) {
         return { state: 'warn', key: 'ld-vectura.zone.state.noCountry' };
     }
 
-    return { state: 'ok', key: 'lv-design.states.ok' };
+    return { state: 'ok', key: 'ldd-design.states.ok' };
 }
 
 export function carrierState(carrier) {
     if (!carrier.active) {
-        return { state: 'off', key: 'lv-design.states.off' };
+        return { state: 'off', key: 'ldd-design.states.off' };
     }
     if (!carrier.trackingUrl) {
         return { state: 'warn', key: 'ld-vectura.carrier.state.noTrackingUrl' };
     }
 
-    return { state: 'ok', key: 'lv-design.states.ok' };
+    return { state: 'ok', key: 'ldd-design.states.ok' };
 }
 
 export function sourceState(source) {
     if (!source.active) {
-        return { state: 'off', key: 'lv-design.states.off' };
+        return { state: 'off', key: 'ldd-design.states.off' };
     }
     if (source.type === 'supplier' && !source.supplierId) {
         return { state: 'warn', key: 'ld-vectura.source.state.noSupplier' };
@@ -120,7 +120,7 @@ export function sourceState(source) {
         return { state: 'warn', key: 'ld-vectura.source.state.noCarrier' };
     }
 
-    return { state: 'ok', key: 'lv-design.states.ok' };
+    return { state: 'ok', key: 'ldd-design.states.ok' };
 }
 
 /**
@@ -215,13 +215,13 @@ export function isValidProductionDays(value) {
 
 export function profileState(profile) {
     if (!profile.active) {
-        return { state: 'off', key: 'lv-design.states.off' };
+        return { state: 'off', key: 'ldd-design.states.off' };
     }
     if (!profile.deliveryKeys || profile.deliveryKeys.length === 0) {
         return { state: 'warn', key: 'ld-vectura.profile.state.noDeliveryKeys' };
     }
 
-    return { state: 'ok', key: 'lv-design.states.ok' };
+    return { state: 'ok', key: 'ldd-design.states.ok' };
 }
 
 /** Grenzen eines Profils (vorbereitet, der Kern wertet sie noch nicht aus): Feldnamen im JSON `limits`. */

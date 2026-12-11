@@ -2,14 +2,14 @@
 <mt-card
     v-if="canRead"
     class="lv-order-shipments"
-    :class="lvDesignClass"
+    :class="lddDesignClass"
     position-identifier="lv-order-shipments"
     :title="$tc('ld-vectura.shipments.cardTitle')"
     :subtitle="$tc('ld-vectura.shipments.cardSubtitle')"
     :is-loading="isLoading"
 >
     <template #headerRight>
-        <lv-workplace-jump
+        <ldd-workplace-jump
             :order-id="orderId"
             :order-number="orderNumber"
         />
@@ -112,24 +112,24 @@
             :class="{ 'is--off': shipment.status === 'cancelled' }"
         >
             <div class="lv-order-shipments__head">
-                <lv-status
+                <ldd-status
                     :state="statusState(shipment)"
                     :label="statusLabel(shipment)"
                 />
-                <lv-chip v-bind="originChip(shipment)" />
-                <lv-chip
+                <ldd-chip v-bind="originChip(shipment)" />
+                <ldd-chip
                     v-if="shipment.complaintId"
                     color="neutral"
                     icon="regular-undo"
                     :label="replacementLabel(shipment)"
                     :title="$tc('ld-vectura.shipments.helpReplacement')"
                 />
-                <lv-status
+                <ldd-status
                     v-if="damageCount(shipment) > 0"
                     state="warn"
                     :label="$tc('ld-vectura.shipments.statusDamage')"
                 />
-                <lv-chip
+                <ldd-chip
                     v-if="shipment.carrierKey || shipment.carrierName"
                     :color="carrierColor(shipment.carrierKey)"
                     icon="regular-truck"
@@ -249,7 +249,7 @@
     <sw-modal
         v-if="createForm"
         class="lv-order-shipments__modal"
-        :class="lvDesignClass"
+        :class="lddDesignClass"
         :title="$tc('ld-vectura.shipments.createTitle')"
         variant="large"
         @modal-close="closeCreate"
@@ -383,7 +383,7 @@
     <sw-modal
         v-if="cancelItem"
         class="lv-order-shipments__modal"
-        :class="lvDesignClass"
+        :class="lddDesignClass"
         :title="$tc('ld-vectura.shipments.cancelTitle')"
         variant="small"
         @modal-close="closeCancel"

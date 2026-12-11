@@ -28,17 +28,17 @@ export default {
         </mt-button>
     </template>
 
-    <div class="lv-list lv-content">
-        <lv-info-card :name="area" :title="$tc(snippet + '.info.title')">
+    <div class="lv-list ldd-content">
+        <ldd-info-card :name="area" :title="$tc(snippet + '.info.title')">
             {{ $tc(snippet + '.info.text') }}
-        </lv-info-card>
+        </ldd-info-card>
 
-        <div class="lv-filters" role="group">
+        <div class="ldd-filters" role="group">
             <button
                 v-for="item in filterItems"
                 :key="item.name"
                 type="button"
-                class="lv-filter"
+                class="ldd-filter"
                 :class="{ 'is--active': filter === item.name }"
                 :aria-pressed="filter === item.name ? 'true' : 'false'"
                 @click="setFilter(item.name)"
@@ -68,8 +68,8 @@ export default {
             @column-sort="onSortColumn"
         >
             <template #column-name="{ item }">
-                <div class="lv-namecell">
-                    <span class="lv-sicon" :class="{ 'is--off': item.active === false }"><mt-icon :name="icon" size="16px" /></span>
+                <div class="ldd-namecell">
+                    <span class="ldd-sicon" :class="{ 'is--off': item.active === false }"><mt-icon :name="icon" size="16px" /></span>
                     <span>
                         <router-link :to="{ name: detailRoute, params: { id: item.id } }">{{ item.name }}</router-link>
                         <small>{{ sublineOf(item) }}</small>
@@ -77,7 +77,7 @@ export default {
                 </div>
             </template>
             <template v-if="statusOf" #column-active="{ item }">
-                <lv-status v-bind="statusOf(item)" />
+                <ldd-status v-bind="statusOf(item)" />
             </template>
             <template v-for="name in columnSlots" :key="name" #[name]="scope">
                 <slot :name="name" v-bind="scope" />
@@ -107,7 +107,7 @@ export default {
             </template>
         </sw-empty-state>
 
-        <sw-modal v-if="deleteItem" :class="lvDesignClass" :title="$tc('global.default.warning')" variant="small" @modal-close="deleteItem = null">
+        <sw-modal v-if="deleteItem" :class="lddDesignClass" :title="$tc('global.default.warning')" variant="small" @modal-close="deleteItem = null">
             <p>{{ $tc(snippet + '.confirmDelete', { name: deleteItem.name }, 0) }}</p>
             <template #modal-footer>
                 <mt-button size="small" variant="secondary" @click="deleteItem = null">{{ $tc('global.default.cancel') }}</mt-button>
@@ -119,7 +119,7 @@ export default {
 
     inject: ['repositoryFactory', 'acl'],
 
-    mixins: [Mixin.getByName('listing'), Mixin.getByName('notification'), Mixin.getByName('lv-design')],
+    mixins: [Mixin.getByName('listing'), Mixin.getByName('notification'), Mixin.getByName('ldd-design')],
 
     props: {
         entity: { type: String, required: true },

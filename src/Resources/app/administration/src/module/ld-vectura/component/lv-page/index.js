@@ -8,7 +8,7 @@ import { NAV_ITEMS } from '../../constants';
  */
 export default {
     template: `
-<sw-page class="lv-page" :class="lvDesignClass">
+<sw-page class="lv-page" :class="lddDesignClass">
     <template v-if="$slots['search-bar']" #search-bar>
         <slot name="search-bar" />
     </template>
@@ -21,13 +21,13 @@ export default {
     </template>
 
     <template #smart-bar-actions>
-        <lv-design-switch />
+        <ldd-design-switch />
         <slot name="actions" />
     </template>
 
     <template #content>
-        <div class="lv-page__content" :class="lvDesignClass">
-            <lv-tabs
+        <div class="lv-page__content" :class="lddDesignClass">
+            <ldd-tabs
                 :items="navItems"
                 :active="active"
                 :aria-label="$tc('ld-vectura.general.mainMenuItem')"
@@ -39,7 +39,7 @@ export default {
     </template>
 </sw-page>`,
 
-    mixins: [Shopware.Mixin.getByName('lv-design')],
+    mixins: [Shopware.Mixin.getByName('ldd-design')],
 
     props: {
         title: { type: String, required: true },

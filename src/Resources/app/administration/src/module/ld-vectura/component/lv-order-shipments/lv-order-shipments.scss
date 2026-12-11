@@ -20,7 +20,7 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
     // Leerer Zustand: Icon in Markenfarbe (DESIGN 7.8)
     .lv-order-shipments__empty .sw-empty-state__icon,
     .lv-order-shipments__empty .mt-icon {
-        color: var(--lv-brand-ink);
+        color: var(--ldd-brand-ink);
     }
 }
 
@@ -40,7 +40,7 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 .lv-order-shipments__item {
     padding: 12px 16px;
     border: 1px solid $lv-border;
-    border-left: 3px solid var(--lv-brand);
+    border-left: 3px solid var(--ldd-brand);
     border-radius: 8px;
 
     &.is--off {

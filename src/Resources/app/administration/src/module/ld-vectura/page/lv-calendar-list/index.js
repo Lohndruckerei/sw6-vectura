@@ -23,7 +23,7 @@ export default {
 >
     <template #column-region="{ item }">
         <span v-if="item.region">{{ $tc('ld-vectura.calendar.regions.' + item.region) }}</span>
-        <span v-else class="lv-muted">{{ $tc('ld-vectura.calendar.regions.none') }}</span>
+        <span v-else class="ldd-muted">{{ $tc('ld-vectura.calendar.regions.none') }}</span>
     </template>
     <template #column-workingDays="{ item }">
         {{ daysLabel(item) }}
@@ -35,7 +35,7 @@ export default {
         <span v-if="sourcesOf(item).length" class="lv-calendar-list__sources">
             <router-link v-for="source in sourcesOf(item)" :key="source.id" :to="{ name: 'ld.vectura.sourceDetail', params: { id: source.id, tab: 'schedule' } }">{{ source.name }}</router-link>
         </span>
-        <span v-else class="lv-muted">{{ $tc('ld-vectura.calendar.unused') }}</span>
+        <span v-else class="ldd-muted">{{ $tc('ld-vectura.calendar.unused') }}</span>
     </template>
 </lv-entity-list>`,
 

@@ -34,22 +34,22 @@ export default {
         </mt-button>
     </template>
 
-    <div class="lv-content lv-simulator">
-        <lv-info-card name="schedule-simulator" :title="$tc('ld-vectura.simulator.info.title')">
+    <div class="ldd-content lv-simulator">
+        <ldd-info-card name="schedule-simulator" :title="$tc('ld-vectura.simulator.info.title')">
             {{ $tc('ld-vectura.simulator.info.text') }}
-        </lv-info-card>
+        </ldd-info-card>
 
         <mt-card position-identifier="lv-simulator-input" :title="$tc('ld-vectura.simulator.inputTitle')">
             <div class="lv-simulator__label">
                 {{ $tc('ld-vectura.simulator.labelDirection') }}
                 <sw-help-text :text="$tc('ld-vectura.simulator.helpDirection')" />
             </div>
-            <div class="lv-filters lv-simulator__direction" role="group" :aria-label="$tc('ld-vectura.simulator.labelDirection')">
+            <div class="ldd-filters lv-simulator__direction" role="group" :aria-label="$tc('ld-vectura.simulator.labelDirection')">
                 <button
                     v-for="item in directions"
                     :key="item"
                     type="button"
-                    class="lv-filter"
+                    class="ldd-filter"
                     :class="{ 'is--active': direction === item }"
                     :aria-pressed="direction === item ? 'true' : 'false'"
                     @click="direction = item"
@@ -142,26 +142,26 @@ export default {
         </sw-empty-state>
 
         <template v-if="result">
-            <div class="lv-header lv-simulator__summary">
-                <span class="lv-header__icon"><mt-icon name="regular-clock" size="24px" /></span>
-                <div class="lv-header__main">
-                    <h3 class="lv-header__title">
+            <div class="ldd-header lv-simulator__summary">
+                <span class="ldd-header__icon"><mt-icon name="regular-clock" size="24px" /></span>
+                <div class="ldd-header__main">
+                    <h3 class="ldd-header__title">
                         {{ summaryTitle }}
-                        <lv-status v-bind="reachState(result.reachable, result.reason)" />
+                        <ldd-status v-bind="reachState(result.reachable, result.reason)" />
                     </h3>
-                    <div class="lv-header__meta">
+                    <div class="ldd-header__meta">
                         <span>{{ $tc('ld-vectura.simulator.reference') }}: {{ moment(result.reference) }}</span>
                         <span v-if="result.zone">{{ $tc('ld-vectura.simulator.zone') }}: {{ result.zone.name }}</span>
                         <span v-else>{{ $tc('ld-vectura.simulator.noZone') }}</span>
                         <span v-if="result.deadline">{{ $tc('ld-vectura.simulator.nextChange') }}: {{ moment(result.deadline) }}</span>
                     </div>
                 </div>
-                <div class="lv-header__stats">
-                    <span v-tooltip="$tc('ld-vectura.simulator.helpEarliest')" class="lv-header__stat">
+                <div class="ldd-header__stats">
+                    <span v-tooltip="$tc('ld-vectura.simulator.helpEarliest')" class="ldd-header__stat">
                         <b>{{ day(result.earliestDeliveryDate, true) }}</b>
                         {{ $tc('ld-vectura.simulator.earliest') }}
                     </span>
-                    <span v-if="result.order" v-tooltip="$tc('ld-vectura.simulator.helpOrderDate')" class="lv-header__stat">
+                    <span v-if="result.order" v-tooltip="$tc('ld-vectura.simulator.helpOrderDate')" class="ldd-header__stat">
                         <b>{{ day(result.order.deliveryDate, true) }}</b>
                         {{ $tc('ld-vectura.simulator.orderDate') }}
                     </span>
@@ -179,11 +179,11 @@ export default {
                 :title="positionTitle(position)"
             >
                 <div class="lv-simulator__position-meta">
-                    <lv-status v-bind="reachState(position.reachable, position.reason)" />
-                    <lv-chip v-if="position.carrier" :color="carrierColor(position.carrier.code)" icon="regular-truck" :label="position.carrier.name" :title="$tc('ld-vectura.simulator.carrierTitle')" />
+                    <ldd-status v-bind="reachState(position.reachable, position.reason)" />
+                    <ldd-chip v-if="position.carrier" :color="carrierColor(position.carrier.code)" icon="regular-truck" :label="position.carrier.name" :title="$tc('ld-vectura.simulator.carrierTitle')" />
                     <span v-if="position.selectedKey">{{ $tc('ld-vectura.simulator.selected', { key: position.selectedKey }, 0) }}</span>
                     <span v-if="position.deliveryDate">{{ $tc('ld-vectura.simulator.deliveryDate') }}: <b>{{ day(position.deliveryDate) }}</b></span>
-                    <span v-if="position.reason" class="lv-muted">{{ reasonText(position.reason) }}</span>
+                    <span v-if="position.reason" class="ldd-muted">{{ reasonText(position.reason) }}</span>
                 </div>
 
                 <sw-empty-state
@@ -215,18 +215,18 @@ export default {
                         <tr v-for="profile in position.profiles" :key="profile.key" :class="{ 'is--hit': profile.key === position.selectedKey }">
                             <td>
                                 <b>{{ profile.label }}</b>
-                                <small class="lv-muted"> · {{ $tc('ld-vectura.simulator.cutoffShort', { time: profile.cutoff }, 0) }}</small>
+                                <small class="ldd-muted"> · {{ $tc('ld-vectura.simulator.cutoffShort', { time: profile.cutoff }, 0) }}</small>
                             </td>
                             <td class="lv-num">{{ moment(profile.orderDeadline) }}</td>
                             <td class="lv-num">
                                 {{ day(profile.productionStart, true) }}
-                                <small v-if="direction === 'forward' && !profile.startsToday" class="lv-muted"> · {{ $tc('ld-vectura.simulator.notToday') }}</small>
+                                <small v-if="direction === 'forward' && !profile.startsToday" class="ldd-muted"> · {{ $tc('ld-vectura.simulator.notToday') }}</small>
                             </td>
                             <td class="lv-num">{{ day(profile.shipDate, true) }}</td>
                             <td class="lv-num">{{ deliveryLabel(profile.delivery) }}</td>
                             <td>
-                                <lv-status v-bind="reachState(profile.reachable, profile.reason)" />
-                                <small v-if="profile.reason" class="lv-muted"> {{ reasonText(profile.reason) }}</small>
+                                <ldd-status v-bind="reachState(profile.reachable, profile.reason)" />
+                                <small v-if="profile.reason" class="ldd-muted"> {{ reasonText(profile.reason) }}</small>
                             </td>
                         </tr>
                     </tbody>
@@ -234,7 +234,7 @@ export default {
             </mt-card>
 
             <mt-card v-if="direction === 'backward'" position-identifier="lv-simulator-closed" :title="$tc('ld-vectura.simulator.closedTitle')">
-                <p class="lv-muted">{{ $tc('ld-vectura.simulator.closedText') }}</p>
+                <p class="ldd-muted">{{ $tc('ld-vectura.simulator.closedText') }}</p>
                 <div v-if="holidays.length" class="lv-simulator__closed">
                     <span v-for="entry in holidays" :key="entry.date" class="lv-code">{{ day(entry.date, true) }} · {{ entry.name || $tc('ld-vectura.simulator.closedReasons.holiday') }}</span>
                 </div>
@@ -251,7 +251,7 @@ export default {
 
     inject: ['repositoryFactory'],
 
-    mixins: [Shopware.Mixin.getByName('lv-design')],
+    mixins: [Shopware.Mixin.getByName('ldd-design')],
 
     data() {
         return {

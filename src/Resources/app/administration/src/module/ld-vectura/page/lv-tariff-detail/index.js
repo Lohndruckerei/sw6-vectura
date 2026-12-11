@@ -26,17 +26,17 @@ export default {
         <span>{{ $tc('ld-vectura.tariff.labelBasePrice') }}: {{ money(entity.basePrice) }}</span>
     </template>
     <template #header-chips>
-        <lv-chip color="c1" icon="regular-euro" :label="money(entity.basePrice)" />
-        <lv-chip v-if="entity.freeFrom" color="c3" icon="regular-star" :label="$tc('ld-vectura.tariff.chipFreeFrom', { amount: money(entity.freeFrom) }, 0)" />
-        <lv-chip v-if="entity.oversizeFromMm && entity.oversizePrice" color="c2" icon="regular-crop" :label="$tc('ld-vectura.tariff.chipOversize', { from: mm(entity.oversizeFromMm), amount: money(entity.oversizePrice) }, 0)" />
-        <lv-chip v-if="entity.weightFromKg && entity.weightBasePrice !== null && entity.weightBasePrice !== undefined" color="c4" icon="regular-layer-group" :label="$tc('ld-vectura.tariff.chipWeight', { from: kg(entity.weightFromKg), amount: money(entity.weightBasePrice) }, 0)" />
+        <ldd-chip color="c1" icon="regular-euro" :label="money(entity.basePrice)" />
+        <ldd-chip v-if="entity.freeFrom" color="c3" icon="regular-star" :label="$tc('ld-vectura.tariff.chipFreeFrom', { amount: money(entity.freeFrom) }, 0)" />
+        <ldd-chip v-if="entity.oversizeFromMm && entity.oversizePrice" color="c2" icon="regular-crop" :label="$tc('ld-vectura.tariff.chipOversize', { from: mm(entity.oversizeFromMm), amount: money(entity.oversizePrice) }, 0)" />
+        <ldd-chip v-if="entity.weightFromKg && entity.weightBasePrice !== null && entity.weightBasePrice !== undefined" color="c4" icon="regular-layer-group" :label="$tc('ld-vectura.tariff.chipWeight', { from: kg(entity.weightFromKg), amount: money(entity.weightBasePrice) }, 0)" />
     </template>
 
     <template #default="{ active }">
         <template v-if="active === 'base'">
-            <lv-info-card name="tariff-detail" :title="$tc('ld-vectura.tariff.info.title')">
+            <ldd-info-card name="tariff-detail" :title="$tc('ld-vectura.tariff.info.title')">
                 {{ $tc('ld-vectura.tariff.info.detail') }}
-            </lv-info-card>
+            </ldd-info-card>
 
             <mt-card position-identifier="lv-tariff-detail-base" :title="$tc('ld-vectura.general.cardBase')">
                 <sw-container columns="repeat(auto-fit, minmax(250px, 1fr))" gap="0 30px">
@@ -241,9 +241,9 @@ export default {
         </template>
 
         <template v-else-if="active === 'tiers'">
-            <lv-info-card name="tariff-tiers" :title="$tc('ld-vectura.tariff.tiers.infoTitle')">
+            <ldd-info-card name="tariff-tiers" :title="$tc('ld-vectura.tariff.tiers.infoTitle')">
                 {{ $tc('ld-vectura.tariff.tiers.infoText') }}
-            </lv-info-card>
+            </ldd-info-card>
 
             <mt-card position-identifier="lv-tariff-detail-preview" :title="$tc('ld-vectura.tariff.preview.title')">
                 <sw-container columns="minmax(200px, 260px) 1fr" gap="0 30px" align="center">
@@ -282,7 +282,7 @@ export default {
                                 <th class="is--number">{{ $tc('ld-vectura.tariff.tiers.columnPrice') }}</th>
                                 <th>{{ $tc('ld-vectura.tariff.tiers.columnLabel') }}</th>
                                 <th>{{ $tc('ld-vectura.tariff.tiers.columnRange') }}</th>
-                                <th class="is--action"><span class="lv-muted">{{ $tc('ld-vectura.source.transit.columnAction') }}</span></th>
+                                <th class="is--action"><span class="ldd-muted">{{ $tc('ld-vectura.source.transit.columnAction') }}</span></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -315,7 +315,7 @@ export default {
                                         :disabled="!canEdit || undefined"
                                     />
                                 </td>
-                                <td class="lv-muted">{{ rangeText(index) }}</td>
+                                <td class="ldd-muted">{{ rangeText(index) }}</td>
                                 <td class="is--action">
                                     <button
                                         v-if="canEdit"

@@ -20,11 +20,11 @@ export default {
 >
     <template #column-countries="{ item }">
         <span v-if="item.countries && item.countries.length">{{ countryNames(item) }}</span>
-        <span v-else class="lv-muted">–</span>
+        <span v-else class="ldd-muted">–</span>
     </template>
     <template #column-zipPatterns="{ item }">
         <span v-if="item.zipPatterns && item.zipPatterns.length">{{ $tc('ld-vectura.zone.zipCount', { count: item.zipPatterns.length }, item.zipPatterns.length) }}</span>
-        <span v-else class="lv-muted">{{ $tc('ld-vectura.zone.wholeCountry') }}</span>
+        <span v-else class="ldd-muted">{{ $tc('ld-vectura.zone.wholeCountry') }}</span>
     </template>
 </lv-entity-list>`,
 

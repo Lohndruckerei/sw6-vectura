@@ -6,13 +6,13 @@ const { Criteria } = Shopware.Data;
  */
 export default {
     template: `
-<div class="lv-empty-steps lv-setup-steps" role="list" :aria-label="$tc('ld-vectura.setup.title')">
+<div class="ldd-empty-steps lv-setup-steps" role="list" :aria-label="$tc('ld-vectura.setup.title')">
     <component
         :is="step.route ? 'router-link' : 'span'"
         v-for="(step, index) in steps"
         :key="step.name"
         role="listitem"
-        class="lv-empty-step lv-setup-steps__step"
+        class="ldd-empty-step lv-setup-steps__step"
         :class="{ 'is--done': step.done, 'is--next': step.name === nextStep, 'is--current': step.name === current }"
         :to="step.route ? { name: step.route } : undefined"
     >

@@ -15,7 +15,7 @@ export default function detailPage(options) {
     return {
         inject: ['repositoryFactory', 'acl'],
 
-        mixins: [Mixin.getByName('notification'), Mixin.getByName('lv-design')],
+        mixins: [Mixin.getByName('notification'), Mixin.getByName('ldd-design')],
 
         shortcuts: {
             'SYSTEMKEY+S': 'onSave',

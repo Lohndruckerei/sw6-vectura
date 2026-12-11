@@ -19,17 +19,17 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 .lv-order-damage-reports__item {
     padding: 12px 16px;
     border: 1px solid $lv-border;
-    border-left: 3px solid var(--lv-warn-dot);
+    border-left: 3px solid var(--ldd-warn-dot);
     border-radius: 8px;
-    background: var(--lv-warn-bg);
+    background: var(--ldd-warn-bg);
 
     &.is--err {
-        border-left-color: var(--lv-err-dot);
-        background: var(--lv-err-bg);
+        border-left-color: var(--ldd-err-dot);
+        background: var(--ldd-err-bg);
     }
 
     &.is--ok {
-        border-left-color: var(--lv-ok-dot);
+        border-left-color: var(--ldd-ok-dot);
         background: transparent;
     }
 }
@@ -42,14 +42,14 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 }
 
 .lv-order-damage-reports__icon {
-    color: var(--lv-warn);
+    color: var(--ldd-warn);
 
     .is--err > .lv-order-damage-reports__head & {
-        color: var(--lv-err);
+        color: var(--ldd-err);
     }
 
     .is--ok > .lv-order-damage-reports__head & {
-        color: var(--lv-ok);
+        color: var(--ldd-ok);
     }
 }
 
@@ -97,11 +97,11 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
     &.is--err {
         font-weight: 600;
-        color: var(--lv-err);
+        color: var(--ldd-err);
     }
 
     &.is--ok {
-        color: var(--lv-ok);
+        color: var(--ldd-ok);
     }
 }
 

@@ -7,20 +7,20 @@ $lv-border: var(--color-border-primary-default, #d1d9e0);
 $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
 // ---------- Seitenrahmen ----------
-.lv-page__content > .lv-tabs {
+.lv-page__content > .ldd-tabs {
     margin-left: 24px;
     margin-right: 24px;
 }
 
 // Liste und Übersicht: Erklärkarte und Karten mit Seitenrand, Liste selbst randlos
-.lv-content > .lv-info-card,
-.lv-content > .mt-card,
-.lv-content > .sw-empty-state {
+.ldd-content > .ldd-info-card,
+.ldd-content > .mt-card,
+.ldd-content > .sw-empty-state {
     margin-left: 24px;
     margin-right: 24px;
 }
 
-.lv-content > .lv-info-card {
+.ldd-content > .ldd-info-card {
     margin-top: 16px;
 }
 
@@ -49,13 +49,13 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
     &.is--done {
         border-style: solid;
-        border-color: var(--lv-ok);
-        color: var(--lv-ok);
+        border-color: var(--ldd-ok);
+        color: var(--ldd-ok);
     }
 
     &.is--next {
-        border-color: var(--lv-brand);
-        color: var(--lv-brand-ink);
+        border-color: var(--ldd-brand);
+        color: var(--ldd-brand-ink);
         font-weight: 600;
     }
 }
@@ -71,32 +71,78 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 }
 
 .lv-overview__tiles {
-    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+    margin: 0 24px 24px;
+}
+
+.lv-overview__tile {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid $lv-border;
+    border-radius: 8px;
+    background: var(--color-background-primary-default, #fff);
+    color: $lv-text;
+    text-align: left;
+    text-decoration: none;
+
+    &:hover {
+        border-color: var(--ldd-accent, var(--color-border-brand-default, #0b5cad));
+    }
+}
+
+.lv-overview__tile-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    b {
+        display: block;
+        font-size: 14.5px;
+    }
+
+    small {
+        color: $lv-text2;
+        font-size: 12px;
+    }
+}
+
+.lv-overview__tile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    padding-top: 10px;
+    border-top: 1px solid $lv-border;
+    color: $lv-text2;
+    font-size: 12.5px;
 }
 
 .lv-overview__warn {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: var(--lv-warn);
+    color: var(--ldd-warn);
 }
 
 // Kopfkarte der Übersicht (DESIGN 7.5) mit Seitenrand wie die Karten darunter
-.lv-content > .lv-header {
+.ldd-content > .ldd-header {
     margin: 24px 24px 0;
 }
 
-.lv-header__stat {
+.ldd-header__stat {
     cursor: help;
 }
 
-a.lv-header__stat {
+a.ldd-header__stat {
     cursor: pointer;
     text-decoration: none;
 
     &:hover b,
     &:focus-visible b {
-        color: var(--lv-brand-ink);
+        color: var(--ldd-brand-ink);
     }
 }
 
@@ -131,7 +177,7 @@ a.lv-header__stat {
     gap: 10px;
     color: $lv-text;
 
-    .lv-status {
+    .ldd-status {
         flex: none;
     }
 }
@@ -180,8 +226,8 @@ a.lv-header__stat {
 
     &:hover,
     &:focus-visible {
-        border-color: var(--lv-err);
-        color: var(--lv-err);
+        border-color: var(--ldd-err);
+        color: var(--ldd-err);
     }
 }
 
@@ -193,16 +239,16 @@ a.lv-header__stat {
 .lv-tariff-preview {
     margin: 0;
     padding: 10px 14px;
-    border-left: 3px solid var(--lv-brand);
+    border-left: 3px solid var(--ldd-brand);
     border-radius: 4px;
-    background: color-mix(in srgb, var(--lv-brand) 8%, transparent);
+    background: color-mix(in srgb, var(--ldd-brand) 8%, transparent);
     color: $lv-text;
     font-variant-numeric: tabular-nums;
 }
 
 .lv-tiers {
     tr.is--hit td {
-        background: color-mix(in srgb, var(--lv-brand) 10%, transparent);
+        background: color-mix(in srgb, var(--ldd-brand) 10%, transparent);
     }
 }
 
@@ -281,7 +327,7 @@ a.lv-header__stat {
 .lv-simulator__direction {
     margin-bottom: 12px;
 
-    .lv-filter {
+    .ldd-filter {
         display: inline-flex;
         align-items: center;
         gap: 4px;
@@ -347,7 +393,7 @@ a.lv-header__stat {
 
 .lv-simulator__profiles {
     tr.is--hit td {
-        background: color-mix(in srgb, var(--lv-brand) 10%, transparent);
+        background: color-mix(in srgb, var(--ldd-brand) 10%, transparent);
     }
 }
 

@@ -20,15 +20,15 @@ export default {
 >
     <template #column-type="{ item }">
         {{ $tc('ld-vectura.source.types.' + item.type) }}
-        <lv-chip v-if="item.isDefault" class="lv-source-list__default" color="c3" icon="regular-star" :label="$tc('ld-vectura.source.labelIsDefault')" />
+        <ldd-chip v-if="item.isDefault" class="lv-source-list__default" color="c3" icon="regular-star" :label="$tc('ld-vectura.source.labelIsDefault')" />
     </template>
     <template #column-carriers="{ item }">
-        <lv-chip v-for="carrier in carriersOf(item)" :key="carrier.id" :color="carrier.color" icon="regular-truck" :label="carrier.name" />
-        <span v-if="!carriersOf(item).length" class="lv-muted">–</span>
+        <ldd-chip v-for="carrier in carriersOf(item)" :key="carrier.id" :color="carrier.color" icon="regular-truck" :label="carrier.name" />
+        <span v-if="!carriersOf(item).length" class="ldd-muted">–</span>
     </template>
     <template #column-cutoff="{ item }">
         <span v-if="item.cutoff">{{ item.cutoff }}</span>
-        <span v-else class="lv-muted">–</span>
+        <span v-else class="ldd-muted">–</span>
     </template>
 </lv-entity-list>`,
 

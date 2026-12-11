@@ -22,12 +22,12 @@ export default {
         <span v-if="entity.trackingUrl">{{ entity.trackingUrl }}</span>
     </template>
     <template #header-chips>
-        <lv-chip :color="entity.color || 'c1'" icon="regular-truck" :label="entity.name || entity.code || '–'" />
+        <ldd-chip :color="entity.color || 'c1'" icon="regular-truck" :label="entity.name || entity.code || '–'" />
     </template>
 
-    <lv-info-card name="carrier-detail" :title="$tc('ld-vectura.carrier.info.title')">
+    <ldd-info-card name="carrier-detail" :title="$tc('ld-vectura.carrier.info.title')">
         {{ $tc('ld-vectura.carrier.info.detail') }}
-    </lv-info-card>
+    </ldd-info-card>
 
     <mt-card position-identifier="lv-carrier-detail-base" :title="$tc('ld-vectura.general.cardBase')">
         <sw-container columns="repeat(auto-fit, minmax(250px, 1fr))" gap="0 30px">
@@ -99,7 +99,7 @@ export default {
             />
             <div class="lv-carrier-detail__test" aria-live="polite">
                 <template v-if="testCode">
-                    <lv-status v-if="entity.trackingPattern" v-bind="testStatus" />
+                    <ldd-status v-if="entity.trackingPattern" v-bind="testStatus" />
                     <a v-if="testLink" :href="testLink" target="_blank" rel="noopener noreferrer">
                         <mt-icon name="regular-external-link" size="12px" />
                         {{ $tc('ld-vectura.carrier.openTracking') }}

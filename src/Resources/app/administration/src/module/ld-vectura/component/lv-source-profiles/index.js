@@ -51,29 +51,29 @@ export default {
                 <th>{{ $tc('ld-vectura.profile.labelCutoff') }}</th>
                 <th>{{ $tc('ld-vectura.profile.labelServiceCode') }}</th>
                 <th>{{ $tc('ld-vectura.profile.labelDeliveryKeys') }}</th>
-                <th class="is--action"><span class="lv-muted">{{ $tc('ld-vectura.source.transit.columnAction') }}</span></th>
+                <th class="is--action"><span class="ldd-muted">{{ $tc('ld-vectura.source.transit.columnAction') }}</span></th>
             </tr>
         </thead>
         <tbody>
             <tr v-for="profile in profiles" :key="profile.id" :class="{ 'is--inactive': !profile.active }">
                 <td>
                     <a href="#" class="lv-profiles__name" @click.prevent="openEdit(profile)"><b>{{ profile.name }}</b></a>
-                    <small class="lv-muted"> · {{ $tc('ld-vectura.profile.labelKey') }} {{ profile.key }}</small>
+                    <small class="ldd-muted"> · {{ $tc('ld-vectura.profile.labelKey') }} {{ profile.key }}</small>
                 </td>
-                <td><lv-status v-bind="status(profile)" /></td>
+                <td><ldd-status v-bind="status(profile)" /></td>
                 <td class="is--number">{{ daysLabel(profile.productionDays) }}</td>
                 <td class="lv-num">
                     <span v-if="profile.cutoff">{{ profile.cutoff }}</span>
-                    <span v-else class="lv-muted" :title="$tc('ld-vectura.profile.cutoffInherited')">{{ fallbackCutoff }}*</span>
-                    <small v-if="profile.dispatchCutoff" class="lv-muted"> · {{ $tc('ld-vectura.profile.dispatchShort', { time: profile.dispatchCutoff }, 0) }}</small>
+                    <span v-else class="ldd-muted" :title="$tc('ld-vectura.profile.cutoffInherited')">{{ fallbackCutoff }}*</span>
+                    <small v-if="profile.dispatchCutoff" class="ldd-muted"> · {{ $tc('ld-vectura.profile.dispatchShort', { time: profile.dispatchCutoff }, 0) }}</small>
                 </td>
                 <td>
                     <span v-if="profile.serviceCode">{{ profile.serviceCode }}</span>
-                    <span v-else class="lv-muted">–</span>
+                    <span v-else class="ldd-muted">–</span>
                 </td>
                 <td>
                     <span v-for="key in profile.deliveryKeys ?? []" :key="key" class="lv-code">{{ key }}</span>
-                    <span v-if="!(profile.deliveryKeys ?? []).length" class="lv-muted">–</span>
+                    <span v-if="!(profile.deliveryKeys ?? []).length" class="ldd-muted">–</span>
                 </td>
                 <td class="is--action lv-profiles__actions">
                     <sw-context-button>
@@ -92,11 +92,11 @@ export default {
             </tr>
         </tbody>
     </table>
-    <p v-if="profiles.length" class="lv-muted lv-profiles__hint">{{ $tc('ld-vectura.profile.listHint', { cutoff: fallbackCutoff }, 0) }}</p>
+    <p v-if="profiles.length" class="ldd-muted lv-profiles__hint">{{ $tc('ld-vectura.profile.listHint', { cutoff: fallbackCutoff }, 0) }}</p>
 
     <sw-modal
         v-if="form"
-        :class="lvDesignClass"
+        :class="lddDesignClass"
         :title="form.isNew ? $tc('ld-vectura.profile.newTitle') : $tc('ld-vectura.profile.editTitle', { name: form.name }, 0)"
         variant="large"
         @modal-close="form = null"
@@ -183,10 +183,10 @@ export default {
             :disabled="!canEdit || undefined"
             @update:value="form.deliveryKeys = cleanKeys($event)"
         />
-        <p v-if="!form.deliveryKeys.length" class="lv-muted">{{ $tc('ld-vectura.profile.noDeliveryKeysHint') }}</p>
+        <p v-if="!form.deliveryKeys.length" class="ldd-muted">{{ $tc('ld-vectura.profile.noDeliveryKeysHint') }}</p>
 
         <h4 class="lv-profiles__subtitle">{{ $tc('ld-vectura.profile.limitsTitle') }}</h4>
-        <p class="lv-muted">{{ $tc('ld-vectura.profile.limitsHint') }}</p>
+        <p class="ldd-muted">{{ $tc('ld-vectura.profile.limitsHint') }}</p>
         <sw-container columns="repeat(auto-fit, minmax(200px, 1fr))" gap="0 24px">
             <mt-number-field
                 v-for="limit in limitFields"
@@ -223,7 +223,7 @@ export default {
         </template>
     </sw-modal>
 
-    <sw-modal v-if="deleteProfile" :class="lvDesignClass" :title="$tc('global.default.warning')" variant="small" @modal-close="deleteProfile = null">
+    <sw-modal v-if="deleteProfile" :class="lddDesignClass" :title="$tc('global.default.warning')" variant="small" @modal-close="deleteProfile = null">
         <p>{{ $tc('ld-vectura.profile.confirmDelete', { name: deleteProfile.name }, 0) }}</p>
         <template #modal-footer>
             <mt-button size="small" variant="secondary" @click="deleteProfile = null">{{ $tc('global.default.cancel') }}</mt-button>
@@ -234,7 +234,7 @@ export default {
 
     inject: ['repositoryFactory'],
 
-    mixins: [Shopware.Mixin.getByName('lv-design')],
+    mixins: [Shopware.Mixin.getByName('ldd-design')],
 
     emits: ['changed'],
 

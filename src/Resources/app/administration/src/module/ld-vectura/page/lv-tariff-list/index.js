@@ -23,11 +23,11 @@ export default {
     </template>
     <template #column-freeFrom="{ item }">
         <span v-if="item.freeFrom" class="lv-num">{{ money(item.freeFrom) }}</span>
-        <span v-else class="lv-muted">–</span>
+        <span v-else class="ldd-muted">–</span>
     </template>
     <template #column-formatTiers="{ item }">
         <span v-if="item.formatTiers && item.formatTiers.length">{{ $tc('ld-vectura.tariff.tierCount', { count: item.formatTiers.length }, item.formatTiers.length) }}</span>
-        <span v-else class="lv-muted">{{ $tc('ld-vectura.tariff.noTiers') }}</span>
+        <span v-else class="ldd-muted">{{ $tc('ld-vectura.tariff.noTiers') }}</span>
     </template>
 </lv-entity-list>`,
 

@@ -23,12 +23,12 @@ export default {
         <span v-else>{{ $tc('ld-vectura.zone.wholeCountry') }}</span>
     </template>
     <template #header-chips>
-        <lv-chip v-for="country in countries" :key="country.id" color="c1" icon="regular-globe" :label="country.translated?.name || country.name" />
+        <ldd-chip v-for="country in countries" :key="country.id" color="c1" icon="regular-globe" :label="country.translated?.name || country.name" />
     </template>
 
-    <lv-info-card name="zone-detail" :title="$tc('ld-vectura.zone.info.title')">
+    <ldd-info-card name="zone-detail" :title="$tc('ld-vectura.zone.info.title')">
         {{ $tc('ld-vectura.zone.info.detail') }}
-    </lv-info-card>
+    </ldd-info-card>
 
     <mt-card position-identifier="lv-zone-detail-base" :title="$tc('ld-vectura.general.cardBase')">
         <sw-container columns="repeat(auto-fit, minmax(250px, 1fr))" gap="0 30px">

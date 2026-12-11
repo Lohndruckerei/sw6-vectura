@@ -18,11 +18,11 @@ export default {
     :status-of="status"
 >
     <template #column-color="{ item }">
-        <lv-chip :color="item.color" icon="regular-truck" :label="item.name" />
+        <ldd-chip :color="item.color" icon="regular-truck" :label="item.name" />
     </template>
     <template #column-trackingUrl="{ item }">
         <span v-if="item.trackingUrl" class="lv-carrier-list__url">{{ item.trackingUrl }}</span>
-        <span v-else class="lv-muted">–</span>
+        <span v-else class="ldd-muted">–</span>
     </template>
 </lv-entity-list>`,
 

@@ -36,9 +36,9 @@ export default {
 
     <template #default="{ active }">
         <template v-if="active === 'base'">
-            <lv-info-card name="calendar-detail" :title="$tc('ld-vectura.calendar.info.title')">
+            <ldd-info-card name="calendar-detail" :title="$tc('ld-vectura.calendar.info.title')">
                 {{ $tc('ld-vectura.calendar.info.detail') }}
-            </lv-info-card>
+            </ldd-info-card>
 
             <mt-card position-identifier="lv-calendar-detail-base" :title="$tc('ld-vectura.general.cardBase')">
                 <sw-container columns="repeat(auto-fit, minmax(250px, 1fr))" gap="0 30px">
@@ -61,7 +61,7 @@ export default {
                         :disabled="!canEdit || undefined"
                     />
                 </sw-container>
-                <p class="lv-muted lv-calendar-detail__region-hint">{{ $tc('ld-vectura.calendar.regionHolidays.' + (region || 'none')) }}</p>
+                <p class="ldd-muted lv-calendar-detail__region-hint">{{ $tc('ld-vectura.calendar.regionHolidays.' + (region || 'none')) }}</p>
             </mt-card>
 
             <mt-card position-identifier="lv-calendar-detail-days" :title="$tc('ld-vectura.calendar.labelWorkingDays')">
@@ -69,12 +69,12 @@ export default {
                     {{ $tc('ld-vectura.calendar.labelWorkingDays') }}
                     <sw-help-text :text="$tc('ld-vectura.calendar.helpWorkingDays')" />
                 </div>
-                <div class="lv-filters lv-weekdays" role="group" :aria-label="$tc('ld-vectura.calendar.labelWorkingDays')">
+                <div class="ldd-filters lv-weekdays" role="group" :aria-label="$tc('ld-vectura.calendar.labelWorkingDays')">
                     <button
                         v-for="day in weekdays"
                         :key="day"
                         type="button"
-                        class="lv-filter"
+                        class="ldd-filter"
                         :class="{ 'is--active': workingDays.includes(day) }"
                         :aria-pressed="workingDays.includes(day) ? 'true' : 'false'"
                         :disabled="!canEdit || undefined"
@@ -84,7 +84,7 @@ export default {
                         {{ $tc('ld-vectura.calendar.weekdays.' + day) }}
                     </button>
                 </div>
-                <p class="lv-muted">{{ $tc('ld-vectura.calendar.workingDaysHint') }}</p>
+                <p class="ldd-muted">{{ $tc('ld-vectura.calendar.workingDaysHint') }}</p>
                 <mt-textarea
                     v-model="entity.notes"
                     name="notes"
@@ -96,9 +96,9 @@ export default {
         </template>
 
         <template v-else-if="active === 'holidays'">
-            <lv-info-card name="calendar-holidays" :title="$tc('ld-vectura.calendar.holidays.infoTitle')">
+            <ldd-info-card name="calendar-holidays" :title="$tc('ld-vectura.calendar.holidays.infoTitle')">
                 {{ $tc('ld-vectura.calendar.holidays.infoText') }}
-            </lv-info-card>
+            </ldd-info-card>
 
             <mt-card position-identifier="lv-calendar-detail-holidays" :title="$tc('ld-vectura.calendar.holidays.title')">
                 <sw-empty-state
@@ -121,7 +121,7 @@ export default {
                             <tr>
                                 <th>{{ $tc('ld-vectura.calendar.holidays.columnDate') }} <sw-help-text :text="$tc('ld-vectura.calendar.holidays.helpDate')" /></th>
                                 <th>{{ $tc('ld-vectura.calendar.holidays.columnName') }} <sw-help-text :text="$tc('ld-vectura.calendar.holidays.helpName')" /></th>
-                                <th class="is--action"><span class="lv-muted">{{ $tc('ld-vectura.source.transit.columnAction') }}</span></th>
+                                <th class="is--action"><span class="ldd-muted">{{ $tc('ld-vectura.source.transit.columnAction') }}</span></th>
                             </tr>
                         </thead>
                         <tbody>

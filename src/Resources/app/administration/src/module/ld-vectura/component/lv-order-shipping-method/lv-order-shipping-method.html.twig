@@ -1,7 +1,7 @@
 {% block lv_order_shipping_method %}
 <span
     class="lv-order-shipping-method"
-    :class="lvDesignClass"
+    :class="lddDesignClass"
 >
     <span
         v-tooltip="{ message: disabledReason, disabled: !disabledReason }"
@@ -24,7 +24,7 @@
     <sw-modal
         v-if="isOpen"
         class="lv-order-shipping-method__modal"
-        :class="lvDesignClass"
+        :class="lddDesignClass"
         :title="$tc('ld-vectura.shippingMethod.title')"
         variant="default"
         :is-loading="isLoadingMethods"

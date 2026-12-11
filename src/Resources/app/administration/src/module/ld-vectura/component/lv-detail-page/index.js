@@ -1,18 +1,18 @@
 /**
  * Gemeinsamer Rahmen der Detailseiten (Muster Mensura lm-detail-page / LieferLotse ld-supplier-detail): Smart-Bar mit
- * Design-Schalter („Markieren“), Abbrechen/Speichern, Kopfkarte und Reiter (lv-tabs, Design B).
+ * Design-Schalter („Markieren“), Abbrechen/Speichern, Kopfkarte und Reiter (ldd-tabs, Design B).
  *
  * Slots: default (Inhalt des aktiven Reiters, Prop `active`), header-chips, header-meta.
  */
 export default {
     template: `
-<sw-page class="lv-detail" :class="lvDesignClass">
+<sw-page class="lv-detail" :class="lddDesignClass">
     <template #smart-bar-header>
         <h2>{{ title }}</h2>
     </template>
 
     <template #smart-bar-actions>
-        <lv-design-switch />
+        <ldd-design-switch />
         <mt-button v-tooltip.bottom="{ message: 'ESC', appearance: 'light' }" variant="secondary" size="default" :disabled="isLoading || undefined" @click="$emit('cancel')">
             {{ $tc('global.default.cancel') }}
         </mt-button>
@@ -30,25 +30,25 @@ export default {
     </template>
 
     <template #content>
-        <sw-card-view :class="lvDesignClass">
+        <sw-card-view :class="lddDesignClass">
             <template v-if="!ready">
                 <sw-skeleton variant="detail-bold" />
                 <sw-skeleton />
             </template>
             <template v-else>
-                <div class="lv-header">
-                    <span class="lv-header__icon"><mt-icon :name="icon" size="24px" /></span>
-                    <div class="lv-header__main">
-                        <h3 class="lv-header__title">
+                <div class="ldd-header">
+                    <span class="ldd-header__icon"><mt-icon :name="icon" size="24px" /></span>
+                    <div class="ldd-header__main">
+                        <h3 class="ldd-header__title">
                             {{ title }}
-                            <lv-status v-if="status" v-bind="status" />
+                            <ldd-status v-if="status" v-bind="status" />
                         </h3>
-                        <div class="lv-header__meta"><slot name="header-meta" /></div>
+                        <div class="ldd-header__meta"><slot name="header-meta" /></div>
                     </div>
-                    <div class="lv-header__chips"><slot name="header-chips" /></div>
+                    <div class="ldd-header__chips"><slot name="header-chips" /></div>
                 </div>
 
-                <lv-tabs v-if="tabs.length > 1" :items="tabs" :active="active" :aria-label="title" @select="select" />
+                <ldd-tabs v-if="tabs.length > 1" :items="tabs" :active="active" :aria-label="title" @select="select" />
 
                 <div class="lv-detail__panels">
                     <slot :active="active" />
@@ -58,7 +58,7 @@ export default {
     </template>
 </sw-page>`,
 
-    mixins: [Shopware.Mixin.getByName('lv-design')],
+    mixins: [Shopware.Mixin.getByName('ldd-design')],
 
     emits: ['save', 'cancel', 'update:active', 'update:saveSuccess'],
 

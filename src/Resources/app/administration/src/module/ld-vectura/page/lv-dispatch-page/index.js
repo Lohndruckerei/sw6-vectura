@@ -6,7 +6,7 @@ import {
 } from '../../dispatch';
 
 /**
- * Versand-Arbeitsplatz „Heute zu versenden“ (V1) im gemeinsamen Rahmen lv-workspace-frame (DESIGN 7.12).
+ * Versand-Arbeitsplatz „Heute zu versenden“ (V1) im gemeinsamen Rahmen ldd-workspace-frame (DESIGN 7.12).
  *
  * Bereiche: „Zu versenden“ (in Ordo „Versandbereit“, ohne Abholung), „Abholung“ (nur Anzeige), „Heute versendet“.
  * Je Bestellung eine Karte mit den versandbereiten Positionen, Liefertermin mit Dringlichkeit, Sendungsnummer(n) und
@@ -15,7 +15,7 @@ import {
  */
 export default {
     template: `
-<lv-workspace-frame
+<ldd-workspace-frame
     class="lv-dispatch"
     route="${DISPATCH_ROUTE}"
     icon="regular-truck"
@@ -76,7 +76,7 @@ export default {
                     <td>{{ shipment.positions }}</td>
                     <td>{{ shipment.actor || '–' }}</td>
                     <td>
-                        <lv-status
+                        <ldd-status
                             :state="shipment.status === 'shipped' ? 'ok' : 'off'"
                             :label="$tc('ld-vectura.dispatch.done.status_' + shipment.status)"
                         />
@@ -155,9 +155,9 @@ export default {
                 <span class="lv-dispatch__spacer"></span>
                 <span class="lv-dispatch__due">
                     {{ $tc('ld-vectura.dispatch.dueLabel') }} {{ dateLabel(order.deliveryDate) }}
-                    <lv-status :state="urgencyState(order.urgency)" :label="$tc('ld-vectura.dispatch.urgency.' + order.urgency)" />
+                    <ldd-status :state="urgencyState(order.urgency)" :label="$tc('ld-vectura.dispatch.urgency.' + order.urgency)" />
                 </span>
-                <lv-workplace-jump :order-id="order.orderId" :order-number="order.orderNumber" />
+                <ldd-workplace-jump :order-id="order.orderId" :order-number="order.orderNumber" />
             </header>
 
             <ul class="lv-dispatch__positions">
@@ -218,7 +218,7 @@ export default {
     <!-- Sammelaktion bestätigen -->
     <sw-modal
         v-if="bulkOpen"
-        :class="['lv-dispatch__modal', lvDesignClass]"
+        :class="['lv-dispatch__modal', lddDesignClass]"
         :title="$tc('ld-vectura.dispatch.bulkTitle')"
         variant="small"
         @modal-close="bulkOpen = false"
@@ -234,7 +234,7 @@ export default {
             </mt-button>
         </template>
     </sw-modal>
-</lv-workspace-frame>`,
+</ldd-workspace-frame>`,
 
     props: {
         area: { type: String, default: null },

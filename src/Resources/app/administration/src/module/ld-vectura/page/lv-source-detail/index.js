@@ -29,14 +29,14 @@ export default {
         <span v-if="entity.isDefault">{{ $tc('ld-vectura.source.labelIsDefault') }}</span>
     </template>
     <template #header-chips>
-        <lv-chip v-for="carrier in carriers" :key="carrier.id" :color="carrier.color" icon="regular-truck" :label="carrier.name" />
+        <ldd-chip v-for="carrier in carriers" :key="carrier.id" :color="carrier.color" icon="regular-truck" :label="carrier.name" />
     </template>
 
     <template #default="{ active }">
         <template v-if="active === 'base'">
-            <lv-info-card name="source-detail" :title="$tc('ld-vectura.source.info.title')">
+            <ldd-info-card name="source-detail" :title="$tc('ld-vectura.source.info.title')">
                 {{ $tc('ld-vectura.source.info.detail') }}
-            </lv-info-card>
+            </ldd-info-card>
 
             <mt-card position-identifier="lv-source-detail-base" :title="$tc('ld-vectura.general.cardBase')">
                 <sw-container columns="repeat(auto-fit, minmax(250px, 1fr))" gap="0 30px">
@@ -95,7 +95,7 @@ export default {
                     :help-text="$tc('ld-vectura.source.helpPickupAddress')"
                     :disabled="!canEdit || undefined"
                 />
-                <p class="lv-muted">{{ $tc('ld-vectura.source.pickupHint') }}</p>
+                <p class="ldd-muted">{{ $tc('ld-vectura.source.pickupHint') }}</p>
             </mt-card>
 
             <mt-card v-if="entity.type === 'supplier'" position-identifier="lv-source-detail-supplier" :title="$tc('ld-vectura.source.cardSupplier')">
@@ -135,9 +135,9 @@ export default {
         </template>
 
         <template v-else-if="active === 'transit'">
-            <lv-info-card name="source-transit" :title="$tc('ld-vectura.source.transit.infoTitle')">
+            <ldd-info-card name="source-transit" :title="$tc('ld-vectura.source.transit.infoTitle')">
                 {{ $tc('ld-vectura.source.transit.infoText') }}
-            </lv-info-card>
+            </ldd-info-card>
 
             <mt-card position-identifier="lv-source-detail-transit" :title="$tc('ld-vectura.source.transit.title')">
                 <sw-empty-state
@@ -161,14 +161,14 @@ export default {
                             <th class="is--number">{{ $tc('ld-vectura.source.transit.columnMin') }}</th>
                             <th class="is--number">{{ $tc('ld-vectura.source.transit.columnMax') }}</th>
                             <th>{{ $tc('ld-vectura.source.transit.columnPreview') }}</th>
-                            <th class="is--action"><span class="lv-muted">{{ $tc('ld-vectura.source.transit.columnAction') }}</span></th>
+                            <th class="is--action"><span class="ldd-muted">{{ $tc('ld-vectura.source.transit.columnAction') }}</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr v-for="row in transitRows" :key="row.zoneId" :class="{ 'is--inactive': !row.active }">
                             <td>
                                 <b>{{ row.name }}</b>
-                                <small v-if="!row.active" class="lv-muted"> · {{ $tc('lv-design.states.off') }}</small>
+                                <small v-if="!row.active" class="ldd-muted"> · {{ $tc('ldd-design.states.off') }}</small>
                             </td>
                             <td class="is--number">
                                 <mt-number-field
@@ -191,7 +191,7 @@ export default {
                                     :disabled="!canEdit || undefined"
                                 />
                             </td>
-                            <td class="lv-muted">{{ preview(row) }}</td>
+                            <td class="ldd-muted">{{ preview(row) }}</td>
                             <td class="is--action">
                                 <button
                                     v-if="canEdit && (row.min !== null || row.max !== null)"
@@ -211,9 +211,9 @@ export default {
         </template>
 
         <template v-else-if="active === 'schedule'">
-            <lv-info-card name="source-schedule" :title="$tc('ld-vectura.source.schedule.infoTitle')">
+            <ldd-info-card name="source-schedule" :title="$tc('ld-vectura.source.schedule.infoTitle')">
                 {{ $tc('ld-vectura.source.schedule.infoText') }}
-            </lv-info-card>
+            </ldd-info-card>
 
             <mt-banner v-if="profilesChanged" variant="attention" icon="regular-exclamation-triangle">
                 {{ $tc('ld-vectura.source.schedule.unsaved') }}
@@ -229,7 +229,7 @@ export default {
                     :help-text="$tc('ld-vectura.source.schedule.helpCalendar')"
                     :disabled="!canEdit || undefined"
                 />
-                <p v-if="!entity.calendarId" class="lv-muted">{{ $tc('ld-vectura.source.schedule.noCalendarHint') }}</p>
+                <p v-if="!entity.calendarId" class="ldd-muted">{{ $tc('ld-vectura.source.schedule.noCalendarHint') }}</p>
                 <div class="lv-source-detail__links">
                     <router-link v-if="entity.calendarId" :to="{ name: 'ld.vectura.calendarDetail', params: { id: entity.calendarId } }">
                         <mt-icon name="regular-calendar" size="14px" /> {{ $tc('ld-vectura.source.schedule.openCalendar') }}
