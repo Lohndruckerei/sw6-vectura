@@ -218,7 +218,7 @@ export default {
     <!-- Sammelaktion bestätigen -->
     <sw-modal
         v-if="bulkOpen"
-        class="lv-dispatch__modal"
+        :class="['lv-dispatch__modal', lvDesignClass]"
         :title="$tc('ld-vectura.dispatch.bulkTitle')"
         variant="small"
         @modal-close="bulkOpen = false"
