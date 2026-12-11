@@ -50,6 +50,7 @@ export default {
             createErrors: [],
             isSaving: false,
             result: null,
+            carriers: [],
             // Storno
             cancelItem: null,
             cancelForm: { reasonCode: 'manual', reason: '', customerActionRequired: false },
@@ -125,7 +126,7 @@ export default {
         },
 
         selectedCount() {
-            return this.createForm?.rows.filter((row) => row.selected && row.quantity > 0).length ?? 0;
+            return this.createForm?.rows.filter((row) => row.selected && (this.createForm.quantityUnknown || row.quantity > 0)).length ?? 0;
         },
     },
 
@@ -283,11 +284,14 @@ export default {
         // ---------- Anlegen ----------
         openCreate() {
             this.result = null;
+            this.loadCarriers();
             this.createErrors = [];
             this.createForm = {
                 // Ein Schlüssel je Formular: Doppelklick liefert dieselbe Sendung (Vertrag 1, externalId).
                 externalId: `manual:${Shopware.Utils.createId()}`,
                 trackingText: '',
+                carrierKey: null,
+                quantityUnknown: false,
                 notifyCustomer: true,
                 rows: this.shippableItems.map((item) => {
                     const open = this.open[item.id] ?? item.quantity;
@@ -306,15 +310,31 @@ export default {
             };
         },
 
+        async loadCarriers() {
+            if (this.carriers.length > 0) {
+                return;
+            }
+            try {
+                const criteria = new Shopware.Data.Criteria(1, 50);
+                criteria.addFilter(Shopware.Data.Criteria.equals('active', true));
+                criteria.addSorting(Shopware.Data.Criteria.sort('name', 'ASC'));
+                const result = await this.repositoryFactory.create('ld_vectura_carrier').search(criteria);
+                this.carriers = result.map((carrier) => ({ value: carrier.code, label: carrier.name }));
+            } catch {
+                this.carriers = [];
+            }
+        },
+
         closeCreate() {
             this.createForm = null;
         },
 
         async submitCreate() {
             const form = this.createForm;
+            // „Menge unbekannt“ = weiteres Paket ohne Stückzahl (Vertrag sendungen.md 5.2): `quantity: null`
             const lineItems = form.rows
-                .filter((row) => row.selected && row.quantity > 0)
-                .map((row) => ({ orderLineItemId: row.id, quantity: Math.round(row.quantity) }));
+                .filter((row) => row.selected && (form.quantityUnknown || row.quantity > 0))
+                .map((row) => ({ orderLineItemId: row.id, quantity: form.quantityUnknown ? null : Math.round(row.quantity) }));
 
             this.createErrors = [];
             if (lineItems.length === 0) {
@@ -328,6 +348,7 @@ export default {
                 this.result = await request('post', `/_action/ld-vectura/order/${this.orderId}/shipments`, {
                     lineItems,
                     trackingCodes: splitTrackingCodes(form.trackingText),
+                    ...(form.carrierKey ? { carrierKey: form.carrierKey } : {}),
                     notifyCustomer: !!form.notifyCustomer,
                     externalId: form.externalId,
                 });
