@@ -1,4 +1,4 @@
-import{m as a}from"./ld-vectura-BDUE5HsN.js";const{Criteria:e}=Shopware.Data,i={template:`
+import{m as a}from"./ld-vectura-2SH0bUd3.js";const{Criteria:e}=Shopware.Data,i={template:`
 <lv-entity-list
     entity="ld_vectura_source"
     area="source"
