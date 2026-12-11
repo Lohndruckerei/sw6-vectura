@@ -1,4 +1,4 @@
-import{J as l,K as n,L as s,M as o,b as d,O as h,P as u,Q as c,U as p,R as m,V as v}from"./ld-vectura-Csplrumu.js";const f={template:`
+import{J as l,K as n,L as s,M as o,b as d,O as h,P as u,Q as c,U as p,R as m,V as v}from"./ld-vectura-BDUE5HsN.js";const f={template:`
 <lv-workspace-frame
     class="lv-dispatch"
     route="${s}"

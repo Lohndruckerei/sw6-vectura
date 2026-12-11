@@ -1,4 +1,4 @@
-import{o as a,w as i,i as s}from"./ld-vectura-Csplrumu.js";const l={template:`
+import{o as a,w as i,i as s}from"./ld-vectura-BDUE5HsN.js";const l={template:`
 <div class="lv-workspace-frame" :class="lvDesignClass">
     <header class="lv-workspace-frame__bar">
         <slot name="brand">
