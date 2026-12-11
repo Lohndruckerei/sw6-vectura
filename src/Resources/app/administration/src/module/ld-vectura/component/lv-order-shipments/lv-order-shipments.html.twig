@@ -316,13 +316,31 @@
                             number-type="int"
                             :min="1"
                             size="small"
-                            :disabled="!row.selected || undefined"
+                            :disabled="!row.selected || createForm.quantityUnknown || undefined"
                             :aria-label="$tc('ld-vectura.shipments.columnQuantity')"
                         />
                     </td>
                 </tr>
             </tbody>
         </table>
+
+        <mt-switch
+            v-model="createForm.quantityUnknown"
+            name="quantityUnknown"
+            bordered
+            :label="$tc('ld-vectura.shipments.labelQuantityUnknown')"
+            :help-text="$tc('ld-vectura.shipments.helpQuantityUnknown')"
+        />
+
+        <mt-select
+            v-model="createForm.carrierKey"
+            name="carrierKey"
+            :options="carriers"
+            clearable
+            :label="$tc('ld-vectura.shipments.labelCarrier')"
+            :placeholder="$tc('ld-vectura.shipments.placeholderCarrier')"
+            :help-text="$tc('ld-vectura.shipments.helpCarrier')"
+        />
 
         <mt-textarea
             v-model="createForm.trackingText"
