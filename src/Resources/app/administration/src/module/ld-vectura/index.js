@@ -2,7 +2,7 @@ import './acl';
 import './vectura.scss';
 import { NAV_ITEMS } from './constants';
 import { registerWorkspace, workspaceRoutes } from '../../ld-admin-design/workspace';
-import { DISPATCH_ROUTE } from './dispatch';
+import { DISPATCH_ROUTE, fetchList } from './dispatch';
 
 // Bausteine
 Shopware.Component.register('lv-page', () => import('./component/lv-page'));
@@ -114,4 +114,13 @@ registerWorkspace({
     icon: 'regular-truck',
     adminRoute: 'ld.vectura.overview',
     order: 40,
+    // Zähler der Arbeitsplatz-Leiste: versandbereite Bestellungen, Warnung bei Überfälligem (DESIGN 7.12)
+    count: async () => {
+        const data = await fetchList({ area: 'ship', term: '', untilTomorrow: false });
+
+        return {
+            count: data?.counts?.ship ?? 0,
+            warn: (data?.orders ?? []).some((order) => order.urgency === 'overdue'),
+        };
+    },
 });
