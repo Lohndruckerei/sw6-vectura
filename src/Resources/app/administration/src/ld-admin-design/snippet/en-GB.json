@@ -32,6 +32,10 @@
             "show": "Show explanation"
         },
         "workspace": {
+            "sideLabel": "More details",
+            "railLabel": "Workplaces",
+            "menu": "Workplace menu",
+            "railToggle": "Expand or collapse the bar",
             "areasLabel": "Work areas",
             "switchLabel": "Other workspaces",
             "openWindow": "Open in own window",

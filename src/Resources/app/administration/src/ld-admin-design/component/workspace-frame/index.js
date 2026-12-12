@@ -1,11 +1,13 @@
-/* GENERIERT aus ld-admin-design 2.0.0 (0668499) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
+/* GENERIERT aus ld-admin-design 2.2.0 (940ef14) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
 import { isWorkspaceWindow, openWorkspaceWindow, workspaces } from '../../workspace';
 
 /**
  * Rahmen für Vollbild-Arbeitsplätze (DESIGN.md 7.12): eigene Route ohne Shopware-Menü.
  *
+ * Linke Leiste „Arbeitsplätze“ (ab zwei erlaubten Arbeitsplätzen; DESIGN.md 7.12): alle Arbeitsplätze des Benutzers mit Icon,
+ * Name und optionalem Zähler (`count` aus registerWorkspace); unter 1000 px nur Icons, unter 700 px als Menü.
  * Kopfleiste (sticky, Markenbalken) mit Titel, Reitern der Bereiche (ldd-tabs, mit Zähler und Warnung je
- * Bereich), Umschalter zu den anderen erlaubten Arbeitsplätzen, Benutzer, „In eigenem Fenster öffnen“,
+ * Bereich), Benutzer, „In eigenem Fenster öffnen“,
  * „Zurück zur Administration“ und „Abmelden“. Darunter ein eigener Scroll-Bereich mit Erklärkarte je Bereich
  * und dem Inhalt (Slot). Ist eine Akte offen (`fileTitle`), zeigt der Rahmen „Zurück“ und die Überschrift.
  *
@@ -21,13 +23,25 @@ import { isWorkspaceWindow, openWorkspaceWindow, workspaces } from '../../worksp
  *   >…</ldd-workspace-frame>
  *
  * Slots: default (Inhalt), brand (ersetzt Icon + Titel), tabs (ersetzt die Reiter), actions (plugin-eigene
- * Bedienelemente rechts in der Kopfleiste, z. B. Suche), heading-actions (neben der Überschrift).
+ * Bedienelemente rechts in der Kopfleiste, z. B. Suche), heading-actions (neben der Überschrift),
+ * side (Einschub eines anderen Plugins neben der Akte, z. B. die Seitenleiste „Auftrag“ von Ordo; DESIGN.md 7.17):
+ * rechte Spalte, bei schmalem Fenster (unter 1100 px) eingeklappt unter dem Inhalt. `side-title` benennt sie.
  * Beim Wechsel von Bereich oder Akte springt der Scroll-Bereich nach oben.
  */
 export default {
     template: `
 <div class="ldd-workspace-frame" :class="lddDesignClass">
     <header class="ldd-workspace-frame__bar">
+        <button
+            v-if="showRail"
+            type="button"
+            class="ldd-workspace-frame__menu"
+            :aria-expanded="railOpen ? 'true' : 'false'"
+            :aria-label="$tc('ldd-design.workspace.menu')"
+            @click="railOpen = !railOpen"
+        >
+            <mt-icon name="regular-bars-s" size="16px" />
+        </button>
         <slot name="brand">
             <a href="#" class="ldd-workspace-frame__brand" @click.prevent="toHome">
                 <mt-icon :name="icon" size="20px" />
@@ -52,22 +66,6 @@ export default {
 
         <ldd-design-switch v-if="designSwitch" />
 
-        <nav
-            v-if="others.length"
-            class="ldd-workspace-frame__switch"
-            :aria-label="$tc('ldd-design.workspace.switchLabel')"
-        >
-            <mt-button
-                v-for="workspace in others"
-                :key="workspace.route"
-                variant="secondary"
-                size="small"
-                @click="switchTo(workspace)"
-            >
-                <mt-icon :name="workspace.icon" size="14px" />
-                {{ $tc(workspace.title) }}
-            </mt-button>
-        </nav>
 
         <span v-if="userName" class="ldd-workspace-frame__user">{{ userName }}</span>
 
@@ -90,7 +88,44 @@ export default {
         </mt-button>
     </header>
 
-    <main class="ldd-workspace-frame__main">
+    <div class="ldd-workspace-frame__layout" :class="{ 'has--rail': showRail, 'is--collapsed': railCollapsed }">
+    <nav
+        v-if="showRail"
+        class="ldd-workspace-frame__rail"
+        :class="{ 'is--open': railOpen }"
+        :aria-label="$tc('ldd-design.workspace.railLabel')"
+    >
+        <a
+            v-for="workspace in railItems"
+            :key="workspace.route"
+            href="#"
+            class="ldd-workspace-frame__rail-item"
+            :class="{ 'is--active': workspace.route === route }"
+            :aria-current="workspace.route === route ? 'page' : null"
+            :title="$tc(workspace.title)"
+            @click.prevent="switchTo(workspace)"
+        >
+            <mt-icon :name="workspace.icon" size="16px" />
+            <span class="ldd-workspace-frame__rail-text">{{ $tc(workspace.title) }}</span>
+            <b
+                v-if="counts[workspace.route]"
+                class="ldd-workspace-frame__rail-count"
+                :class="{ 'is--warn': counts[workspace.route].warn }"
+            >{{ counts[workspace.route].count }}</b>
+        </a>
+        <button
+            type="button"
+            class="ldd-workspace-frame__rail-toggle"
+            :aria-label="$tc('ldd-design.workspace.railToggle')"
+            :aria-pressed="railCollapsed ? 'true' : 'false'"
+            @click="toggleRail"
+        >
+            <mt-icon :name="railCollapsed ? 'regular-chevron-right-xs' : 'regular-chevron-left-xs'" size="12px" />
+        </button>
+    </nav>
+
+    <main class="ldd-workspace-frame__main" :class="{ 'has--side': hasSide }">
+        <div class="ldd-workspace-frame__content">
         <template v-if="fileTitle !== null">
             <mt-button class="ldd-workspace-frame__back" variant="secondary" @click="$emit('close-file')">
                 <mt-icon name="regular-chevron-left-xs" size="12px" />
@@ -125,7 +160,17 @@ export default {
         />
 
         <slot />
+        </div>
+
+        <aside v-if="hasSide" class="ldd-workspace-frame__side" :class="{ 'is--open': sideOpen }" :aria-label="sideTitle || $tc('ldd-design.workspace.sideLabel')">
+            <button type="button" class="ldd-workspace-frame__side-toggle" :aria-expanded="sideOpen ? 'true' : 'false'" @click="sideOpen = !sideOpen">
+                <mt-icon :name="sideOpen ? 'regular-chevron-down-xs' : 'regular-chevron-right-xs'" size="12px" />
+                {{ sideTitle || $tc('ldd-design.workspace.sideLabel') }}
+            </button>
+            <div v-show="sideOpen" class="ldd-workspace-frame__side-body"><slot name="side" /></div>
+        </aside>
     </main>
+    </div>
 </div>`,
 
     inject: ['loginService'],
@@ -137,6 +182,8 @@ export default {
     props: {
         /** Routenname dieses Arbeitsplatzes (wie bei registerWorkspace). */
         route: { type: String, required: true },
+        /** Überschrift des Einschubs (Slot side); Vorgabe „Weitere Angaben“. */
+        sideTitle: { type: String, default: '' },
         title: { type: String, required: true },
         icon: { type: String, required: false, default: 'regular-clipboard' },
         /** Bereiche als Reiter: [{ name, label, icon, count?, warn?, warnText? }] */
@@ -172,10 +219,23 @@ export default {
     },
 
     data() {
-        return { inWindow: isWorkspaceWindow() };
+        const wide = (px) => (window.matchMedia ? window.matchMedia(`(min-width: ${px}px)`).matches : true);
+
+        return {
+            inWindow: isWorkspaceWindow(),
+            sideOpen: wide(1100),
+            railCollapsed: !wide(1000),
+            railOpen: false,
+            counts: {},
+            countTimer: null,
+        };
     },
 
     computed: {
+        hasSide() {
+            return !!this.$slots.side;
+        },
+
         registry() {
             return workspaces();
         },
@@ -184,8 +244,13 @@ export default {
             return this.registry?.workspaces.find((workspace) => workspace.route === this.route) || null;
         },
 
-        others() {
-            return (this.registry?.allowed() || []).filter((workspace) => workspace.route !== this.route);
+        /** Alle Arbeitsplätze, die der Benutzer darf (Reihenfolge `order`), für die linke Leiste. */
+        railItems() {
+            return this.registry?.allowed() || [];
+        },
+
+        showRail() {
+            return this.railItems.length > 1;
         },
 
         administrationRoute() {
@@ -203,7 +268,28 @@ export default {
         },
     },
 
+    created() {
+        // Zuletzt benutzten Arbeitsplatz merken (Startziel, Urlaubsvertretung) und Zähler der Leiste laden.
+        this.registry?.remember(this.route);
+        this.loadCounts();
+        this.countTimer = window.setInterval(() => this.loadCounts(), 60000);
+    },
+
+    beforeUnmount() {
+        window.clearInterval(this.countTimer);
+    },
+
     methods: {
+        loadCounts() {
+            this.registry?.loadCounts().then((counts) => {
+                this.counts = counts;
+            });
+        },
+
+        toggleRail() {
+            this.railCollapsed = !this.railCollapsed;
+        },
+
         scrollTop() {
             this.$el?.scrollTo?.({ top: 0 });
         },
@@ -213,6 +299,7 @@ export default {
         },
 
         switchTo(workspace) {
+            this.railOpen = false;
             this.$router.push({ name: workspace.route });
         },
 
