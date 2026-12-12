@@ -162,3 +162,27 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
         }
     }
 }
+
+.lv-dispatch__hidden {
+    margin: 0 0 12px;
+    color: var(--color-text-secondary-default, #52667a);
+    font-size: 13px;
+}
+
+.lv-dispatch__panel-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: 1px solid var(--color-border-primary-default, #d1d9e0);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.lv-dispatch__panel {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-border-primary-default, #d1d9e0);
+}

@@ -97,7 +97,14 @@ export default {
                 @update:model-value="onTerm"
             />
             <mt-switch
-                v-if="activeArea === 'ship'"
+                name="showAll"
+                :model-value="showAll"
+                :label="$tc('ld-vectura.dispatch.showAll')"
+                :help-text="$tc('ld-vectura.dispatch.showAllHelp')"
+                @update:model-value="onShowAll"
+            />
+            <mt-switch
+                v-if="activeArea === 'ship' && !showAll"
                 name="untilTomorrow"
                 :model-value="untilTomorrow"
                 :label="$tc('ld-vectura.dispatch.untilTomorrow')"
@@ -123,6 +130,11 @@ export default {
                 </mt-button>
             </template>
         </div>
+
+        <p v-if="data && hiddenLater > 0" class="lv-dispatch__hidden">
+            {{ $tc('ld-vectura.dispatch.hiddenLater', hiddenLater, { count: hiddenLater }) }}
+            <a href="#" @click.prevent="onShowAll(true)">{{ $tc('ld-vectura.dispatch.showAllLink') }}</a>
+        </p>
 
         <mt-loader v-if="loading && !data" />
         <mt-empty-state
@@ -158,7 +170,21 @@ export default {
                     <ldd-status :state="urgencyState(order.urgency)" :label="$tc('ld-vectura.dispatch.urgency.' + order.urgency)" />
                 </span>
                 <ldd-workplace-jump :order-id="order.orderId" :order-number="order.orderNumber" />
+                <button
+                    v-if="ordoPanel"
+                    type="button"
+                    class="lv-dispatch__panel-toggle"
+                    :aria-expanded="!!panelOpen[order.orderId]"
+                    @click="panelOpen[order.orderId] = !panelOpen[order.orderId]"
+                >
+                    <mt-icon :name="panelOpen[order.orderId] ? 'regular-chevron-up-s' : 'regular-chevron-down-s'" size="14px" />
+                    {{ $tc('ld-vectura.dispatch.orderPanel') }}
+                </button>
             </header>
+
+            <div v-if="ordoPanel && panelOpen[order.orderId]" class="lv-dispatch__panel">
+                <component :is="ordoPanel" :order-id="order.orderId" />
+            </div>
 
             <ul class="lv-dispatch__positions">
                 <li v-for="position in order.positions" :key="position.orderLineItemId" class="lv-dispatch__position">
@@ -253,6 +279,9 @@ export default {
             bulkOpen: false,
             term: this.$route.query.term ?? '',
             untilTomorrow: this.$route.query.until === '1',
+            // Standard: überfällig und heute fällig (B4); „Alle“ zeigt auch später Fälliges
+            showAll: this.$route.query.all === '1',
+            panelOpen: {},
             termTimer: null,
             requestId: 0,
         };
@@ -269,8 +298,27 @@ export default {
             return acl.can('ld_vectura.ship') && acl.can('order:update');
         },
 
-        orders() {
+        allOrders() {
             return this.data?.orders ?? [];
+        },
+
+        // Standardfilter „Heute fällig“: überfällig, heute und ohne Termin; Reihenfolge liefert der Server nach Dringlichkeit
+        orders() {
+            if (this.showAll || this.activeArea === 'done') {
+                return this.allOrders;
+            }
+            const visible = this.untilTomorrow ? ['overdue', 'today', 'tomorrow', 'none'] : ['overdue', 'today', 'none'];
+
+            return this.allOrders.filter((order) => visible.includes(order.urgency));
+        },
+
+        hiddenLater() {
+            return this.allOrders.length - this.orders.length;
+        },
+
+        // Ordos Seitenleiste „Auftrag“, nur wenn Ordo sie registriert hat (A3)
+        ordoPanel() {
+            return Shopware.Component.getComponentRegistry().has('lo-order-panel') ? 'lo-order-panel' : null;
         },
 
         filtered() {
@@ -360,7 +408,11 @@ export default {
         },
 
         query() {
-            return { ...(this.term ? { term: this.term } : {}), ...(this.untilTomorrow ? { until: '1' } : {}) };
+            return {
+                ...(this.term ? { term: this.term } : {}),
+                ...(this.untilTomorrow ? { until: '1' } : {}),
+                ...(this.showAll ? { all: '1' } : {}),
+            };
         },
 
         async load() {
@@ -407,6 +459,11 @@ export default {
             }, 300);
         },
 
+        onShowAll(value) {
+            this.showAll = !!value;
+            this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: this.query() });
+        },
+
         onUntilTomorrow(value) {
             this.untilTomorrow = !!value;
             this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: this.query() });
@@ -416,6 +473,7 @@ export default {
         resetFilter() {
             this.term = '';
             this.untilTomorrow = false;
+            this.showAll = false;
             this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: {} });
             this.load();
         },
