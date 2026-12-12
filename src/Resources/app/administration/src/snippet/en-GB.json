@@ -898,6 +898,7 @@
             "bulkNoTracking": "One order has no tracking number. It is reported without a number. | {count} orders have no tracking number. They are reported without a number.",
             "bulkConfirm": "Mark as shipped",
             "dueLabel": "Delivery date",
+            "setupEntry": "Setup",
             "overdueWarn": "Overdue deliveries",
             "urgency": {
                 "overdue": "Overdue",

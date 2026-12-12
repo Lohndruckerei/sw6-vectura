@@ -63,3 +63,26 @@ export function timeLabel(value) {
 
     return Number.isNaN(date.getTime()) ? '–' : date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 }
+
+let summary = null;
+
+/**
+ * Eine leichte Abfrage für Zähler und Hinweise der Leiste (Liste „Zu versenden“); kurz zwischengespeichert,
+ * damit `counts` und `notices` im selben Takt nur einmal fragen.
+ */
+export function dispatchSummary() {
+    const now = Date.now();
+    if (!summary || now - summary.at > 5000) {
+        const promise = fetchList({ area: 'ship', term: '', untilTomorrow: false });
+        summary = { at: now, promise };
+        promise.catch(() => {
+            summary = null;
+        });
+    }
+
+    return summary.promise;
+}
+
+export function hasOverdue(data) {
+    return (data?.orders ?? []).some((order) => order.urgency === 'overdue');
+}

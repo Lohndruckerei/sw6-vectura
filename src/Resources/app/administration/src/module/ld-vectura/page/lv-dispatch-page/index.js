@@ -20,12 +20,20 @@ export default {
     route="${DISPATCH_ROUTE}"
     icon="regular-truck"
     :title="$tc('ld-vectura.dispatch.title')"
-    :areas="areaItems"
     :active="activeArea"
     :heading="$tc('ld-vectura.dispatch.areas.' + activeArea + '.title')"
     :info="$tc('ld-vectura.dispatch.areas.' + activeArea + '.info')"
-    @select="selectArea"
 >
+    <template #search>
+        <mt-text-field
+            class="lv-dispatch__search"
+            name="term"
+            :model-value="term"
+            :placeholder="$tc('ld-vectura.dispatch.searchPlaceholder')"
+            @update:model-value="onTerm"
+        />
+    </template>
+
     <mt-banner v-if="loadError" variant="critical" class="lv-dispatch__banner">{{ loadError }}</mt-banner>
     <mt-banner v-if="data && !data.ordo && activeArea !== 'done'" variant="attention" class="lv-dispatch__banner">
         {{ $tc('ld-vectura.dispatch.noOrdo') }}
@@ -89,13 +97,6 @@ export default {
     <!-- Bereiche „Zu versenden“ und „Abholung“ -->
     <template v-else>
         <div class="lv-dispatch__toolbar">
-            <mt-text-field
-                class="lv-dispatch__search"
-                name="term"
-                :model-value="term"
-                :placeholder="$tc('ld-vectura.dispatch.searchPlaceholder')"
-                @update:model-value="onTerm"
-            />
             <mt-switch
                 name="showAll"
                 :model-value="showAll"
@@ -328,34 +329,6 @@ export default {
             return this.term !== '' || this.untilTomorrow;
         },
 
-        areaItems() {
-            const counts = this.data?.counts ?? {};
-            const overdue = this.activeArea === 'ship' && this.orders.some((order) => order.urgency === 'overdue');
-
-            return [
-                {
-                    name: 'ship',
-                    label: this.$tc('ld-vectura.dispatch.areas.ship.tab'),
-                    icon: 'regular-truck',
-                    count: counts.ship ?? undefined,
-                    warn: overdue,
-                    warnText: overdue ? this.$tc('ld-vectura.dispatch.overdueWarn') : undefined,
-                },
-                {
-                    name: 'pickup',
-                    label: this.$tc('ld-vectura.dispatch.areas.pickup.tab'),
-                    icon: 'regular-shopping-bag',
-                    count: counts.pickup ?? undefined,
-                },
-                {
-                    name: 'done',
-                    label: this.$tc('ld-vectura.dispatch.areas.done.tab'),
-                    icon: 'regular-checkmark',
-                    count: this.data?.shippedToday ?? undefined,
-                },
-            ];
-        },
-
         checkedOrders() {
             return this.orders.filter((order) => order.positions.some((position) => this.checked[position.orderLineItemId]));
         },
@@ -404,10 +377,6 @@ export default {
 
         placeLabel(order) {
             return [[order.zipcode, order.city].filter(Boolean).join(' '), order.country].filter(Boolean).join(', ');
-        },
-
-        selectArea(name) {
-            this.$router.push({ name: DISPATCH_ROUTE, params: { area: name }, query: this.query() });
         },
 
         query() {
@@ -583,6 +552,8 @@ export default {
                     delete this.entries[result.orderId];
                 });
                 await this.load();
+                // Zähler der Leiste und Hinweise sofort neu laden
+                window.ldAdminWorkspaces?.refresh?.();
             } catch (error) {
                 this.loadError = apiErrorMessage(error, this.$tc);
             } finally {

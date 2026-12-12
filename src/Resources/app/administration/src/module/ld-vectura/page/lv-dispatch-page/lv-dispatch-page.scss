@@ -38,12 +38,12 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
         background: var(--color-elevation-surface-raised, #fff);
 
         &--overdue {
-            border-left-color: var(--lv-status-err, #de294c);
+            border-left-color: var(--ldd-err-dot);
         }
 
         &--today,
         &--tomorrow {
-            border-left-color: var(--lv-status-warn, #ffb75d);
+            border-left-color: var(--ldd-warn-dot);
         }
     }
 

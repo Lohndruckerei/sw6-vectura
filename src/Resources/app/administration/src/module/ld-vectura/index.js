@@ -2,7 +2,7 @@ import './acl';
 import './vectura.scss';
 import { NAV_ITEMS } from './constants';
 import { registerWorkspace, workspaceRoutes } from '../../ld-admin-design/workspace';
-import { DISPATCH_ROUTE, fetchList } from './dispatch';
+import { DISPATCH_ROUTE, dispatchSummary, hasOverdue } from './dispatch';
 
 // Bausteine
 Shopware.Component.register('lv-page', () => import('./component/lv-page'));
@@ -102,6 +102,17 @@ Shopware.Module.register('ld-vectura', {
     ],
 });
 
+// Hinweistexte sind fertige Texte (kein Snippet-Schlüssel): außerhalb einer Komponente über das globale i18n übersetzen
+function translate(key, fallback) {
+    try {
+        const text = Shopware.Application.view?.i18n?.global?.t?.(key);
+
+        return text && text !== key ? text : fallback;
+    } catch {
+        return fallback;
+    }
+}
+
 registerWorkspace({
     route: DISPATCH_ROUTE,
     privilege: 'ld_vectura.viewer',
@@ -116,9 +127,43 @@ registerWorkspace({
     icon: 'regular-truck',
     adminRoute: 'ld.vectura.overview',
     order: 40,
-    // Zähler der Arbeitsplatz-Leiste: versandbereite Bestellungen, Warnung bei Überfälligem (DESIGN 7.12)
-    count: async () => {
-        const data = await fetchList({ area: 'ship', term: '', untilTomorrow: false });
+    // Einträge der Leiste (DESIGN 7.18): die früheren Reiter; Einrichtung unter „Einrichtung“
+    entries: [
+        { name: 'ship', label: 'ld-vectura.dispatch.areas.ship.tab', icon: 'regular-truck' },
+        { name: 'pickup', label: 'ld-vectura.dispatch.areas.pickup.tab', icon: 'regular-shopping-bag' },
+        { name: 'done', label: 'ld-vectura.dispatch.areas.done.tab', icon: 'regular-checkmark' },
+        {
+            name: 'setup',
+            label: 'ld-vectura.dispatch.setupEntry',
+            icon: 'regular-cog',
+            setup: true,
+            to: { name: 'ld.vectura.overview' },
+        },
+    ],
+    // Zähler und Warnton aller Einträge in einer Abfrage (Liste „Zu versenden“; die Zahlen liefert der Server mit)
+    counts: async () => {
+        const data = await dispatchSummary();
+
+        return {
+            ship: { count: data?.counts?.ship ?? 0, warn: hasOverdue(data) },
+            pickup: { count: data?.counts?.pickup ?? 0 },
+            done: { count: data?.shippedToday ?? 0 },
+        };
+    },
+    // Hinweise für Streifen und Glocke (Text ohne Zahl, damit der Streifen nicht ständig zurückkehrt)
+    notices: async () => {
+        const data = await dispatchSummary();
+
+        return hasOverdue(data)
+            ? [{
+                key: 'vectura.overdue',
+                level: 'warn',
+                text: translate('ld-vectura.dispatch.overdueWarn', 'Überfällige Lieferungen'),
+                to: { name: DISPATCH_ROUTE, params: { area: 'ship' } },
+            }]
+            : [];
+    },
+});
 
         return {
             count: data?.counts?.ship ?? 0,
