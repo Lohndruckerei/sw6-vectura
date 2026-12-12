@@ -262,6 +262,9 @@ export default {
     </sw-modal>
 </ldd-workspace-frame>`,
 
+    // Rahmen des Arbeitsplatzes: `canEdit` ist falsch im reinen Ansehen-Modus (DESIGN 7.12)
+    inject: { lddWorkspace: { default: null } },
+
     props: {
         area: { type: String, default: null },
     },
@@ -295,7 +298,7 @@ export default {
         canShip() {
             const acl = Shopware.Service('acl');
 
-            return acl.can('ld_vectura.ship') && acl.can('order:update');
+            return (this.lddWorkspace?.canEdit ?? true) && acl.can('ld_vectura.ship') && acl.can('order:update');
         },
 
         allOrders() {

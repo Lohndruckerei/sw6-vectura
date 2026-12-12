@@ -106,6 +106,8 @@ registerWorkspace({
     route: DISPATCH_ROUTE,
     privilege: 'ld_vectura.viewer',
     privilegePrefix: 'ld_vectura.',
+    // Ohne Recht „Versenden“ nur Ansehen: Aktionen sind ausgeblendet (Vertrag 8, kein neues Recht)
+    editPrivilege: 'ld_vectura.ship',
     // Bestellansicht (Karte „Sendungen“, Versandart, Schadensfälle) bleibt für reine Arbeitsplatz-Benutzer erreichbar
     routes: ['sw.order.detail', 'sw.order.detail.general', 'sw.order.detail.details', 'sw.order.detail.documents'],
     // `order.viewer` öffnet die Bestellansicht (Shopware sperrt die Route sonst selbst); Schreiben bleibt an `order:update`
