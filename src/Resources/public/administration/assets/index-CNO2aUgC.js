@@ -1,4 +1,4 @@
-import{T as r}from"./ld-vectura-OJZ4Znb0.js";const o={template:`
+import{T as r}from"./ld-vectura-B3e_641S.js";const o={template:`
 <ldd-chip
     :label="label"
     :color="config.color"
