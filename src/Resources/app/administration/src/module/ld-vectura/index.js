@@ -164,10 +164,3 @@ registerWorkspace({
             : [];
     },
 });
-
-        return {
-            count: data?.counts?.ship ?? 0,
-            warn: (data?.orders ?? []).some((order) => order.urgency === 'overdue'),
-        };
-    },
-});
