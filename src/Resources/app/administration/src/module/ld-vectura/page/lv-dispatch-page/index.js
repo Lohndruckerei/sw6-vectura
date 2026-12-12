@@ -20,12 +20,20 @@ export default {
     route="${DISPATCH_ROUTE}"
     icon="regular-truck"
     :title="$tc('ld-vectura.dispatch.title')"
-    :areas="areaItems"
     :active="activeArea"
     :heading="$tc('ld-vectura.dispatch.areas.' + activeArea + '.title')"
     :info="$tc('ld-vectura.dispatch.areas.' + activeArea + '.info')"
-    @select="selectArea"
 >
+    <template #search>
+        <mt-text-field
+            class="lv-dispatch__search"
+            name="term"
+            :model-value="term"
+            :placeholder="$tc('ld-vectura.dispatch.searchPlaceholder')"
+            @update:model-value="onTerm"
+        />
+    </template>
+
     <mt-banner v-if="loadError" variant="critical" class="lv-dispatch__banner">{{ loadError }}</mt-banner>
     <mt-banner v-if="data && !data.ordo && activeArea !== 'done'" variant="attention" class="lv-dispatch__banner">
         {{ $tc('ld-vectura.dispatch.noOrdo') }}
@@ -89,15 +97,15 @@ export default {
     <!-- Bereiche „Zu versenden“ und „Abholung“ -->
     <template v-else>
         <div class="lv-dispatch__toolbar">
-            <mt-text-field
-                class="lv-dispatch__search"
-                name="term"
-                :model-value="term"
-                :placeholder="$tc('ld-vectura.dispatch.searchPlaceholder')"
-                @update:model-value="onTerm"
+            <mt-switch
+                name="showAll"
+                :model-value="showAll"
+                :label="$tc('ld-vectura.dispatch.showAll')"
+                :help-text="$tc('ld-vectura.dispatch.showAllHelp')"
+                @update:model-value="onShowAll"
             />
             <mt-switch
-                v-if="activeArea === 'ship'"
+                v-if="activeArea === 'ship' && !showAll"
                 name="untilTomorrow"
                 :model-value="untilTomorrow"
                 :label="$tc('ld-vectura.dispatch.untilTomorrow')"
@@ -123,6 +131,11 @@ export default {
                 </mt-button>
             </template>
         </div>
+
+        <p v-if="data && hiddenLater > 0" class="lv-dispatch__hidden">
+            {{ $tc('ld-vectura.dispatch.hiddenLater', hiddenLater, { count: hiddenLater }) }}
+            <a href="#" @click.prevent="onShowAll(true)">{{ $tc('ld-vectura.dispatch.showAllLink') }}</a>
+        </p>
 
         <mt-loader v-if="loading && !data" />
         <mt-empty-state
@@ -158,7 +171,21 @@ export default {
                     <ldd-status :state="urgencyState(order.urgency)" :label="$tc('ld-vectura.dispatch.urgency.' + order.urgency)" />
                 </span>
                 <ldd-workplace-jump :order-id="order.orderId" :order-number="order.orderNumber" />
+                <button
+                    v-if="ordoPanel"
+                    type="button"
+                    class="lv-dispatch__panel-toggle"
+                    :aria-expanded="!!panelOpen[order.orderId]"
+                    @click="panelOpen[order.orderId] = !panelOpen[order.orderId]"
+                >
+                    <mt-icon :name="panelOpen[order.orderId] ? 'regular-chevron-up-s' : 'regular-chevron-down-s'" size="14px" />
+                    {{ $tc('ld-vectura.dispatch.orderPanel') }}
+                </button>
             </header>
+
+            <div v-if="ordoPanel && panelOpen[order.orderId]" class="lv-dispatch__panel">
+                <component :is="ordoPanel" :order-id="order.orderId" />
+            </div>
 
             <ul class="lv-dispatch__positions">
                 <li v-for="position in order.positions" :key="position.orderLineItemId" class="lv-dispatch__position">
@@ -236,6 +263,9 @@ export default {
     </sw-modal>
 </ldd-workspace-frame>`,
 
+    // Rahmen des Arbeitsplatzes: `canEdit` ist falsch im reinen Ansehen-Modus (DESIGN 7.12)
+    inject: { lddWorkspace: { default: null } },
+
     props: {
         area: { type: String, default: null },
     },
@@ -253,6 +283,9 @@ export default {
             bulkOpen: false,
             term: this.$route.query.term ?? '',
             untilTomorrow: this.$route.query.until === '1',
+            // Standard: überfällig und heute fällig (B4); „Alle“ zeigt auch später Fälliges
+            showAll: this.$route.query.all === '1',
+            panelOpen: {},
             termTimer: null,
             requestId: 0,
         };
@@ -266,43 +299,34 @@ export default {
         canShip() {
             const acl = Shopware.Service('acl');
 
-            return acl.can('ld_vectura.ship') && acl.can('order:update');
+            return (this.lddWorkspace?.canEdit ?? true) && acl.can('ld_vectura.ship') && acl.can('order:update');
         },
 
-        orders() {
+        allOrders() {
             return this.data?.orders ?? [];
+        },
+
+        // Standardfilter „Heute fällig“: überfällig, heute und ohne Termin; Reihenfolge liefert der Server nach Dringlichkeit
+        orders() {
+            if (this.showAll || this.activeArea === 'done') {
+                return this.allOrders;
+            }
+            const visible = this.untilTomorrow ? ['overdue', 'today', 'tomorrow', 'none'] : ['overdue', 'today', 'none'];
+
+            return this.allOrders.filter((order) => visible.includes(order.urgency));
+        },
+
+        hiddenLater() {
+            return this.allOrders.length - this.orders.length;
+        },
+
+        // Ordos Seitenleiste „Auftrag“, nur wenn Ordo sie registriert hat (A3)
+        ordoPanel() {
+            return Shopware.Component.getComponentRegistry().has('lo-order-panel') ? 'lo-order-panel' : null;
         },
 
         filtered() {
             return this.term !== '' || this.untilTomorrow;
-        },
-
-        areaItems() {
-            const counts = this.data?.counts ?? {};
-            const overdue = this.activeArea === 'ship' && this.orders.some((order) => order.urgency === 'overdue');
-
-            return [
-                {
-                    name: 'ship',
-                    label: this.$tc('ld-vectura.dispatch.areas.ship.tab'),
-                    icon: 'regular-truck',
-                    count: counts.ship ?? undefined,
-                    warn: overdue,
-                    warnText: overdue ? this.$tc('ld-vectura.dispatch.overdueWarn') : undefined,
-                },
-                {
-                    name: 'pickup',
-                    label: this.$tc('ld-vectura.dispatch.areas.pickup.tab'),
-                    icon: 'regular-shopping-bag',
-                    count: counts.pickup ?? undefined,
-                },
-                {
-                    name: 'done',
-                    label: this.$tc('ld-vectura.dispatch.areas.done.tab'),
-                    icon: 'regular-checkmark',
-                    count: this.data?.shippedToday ?? undefined,
-                },
-            ];
         },
 
         checkedOrders() {
@@ -355,12 +379,12 @@ export default {
             return [[order.zipcode, order.city].filter(Boolean).join(' '), order.country].filter(Boolean).join(', ');
         },
 
-        selectArea(name) {
-            this.$router.push({ name: DISPATCH_ROUTE, params: { area: name }, query: this.query() });
-        },
-
         query() {
-            return { ...(this.term ? { term: this.term } : {}), ...(this.untilTomorrow ? { until: '1' } : {}) };
+            return {
+                ...(this.term ? { term: this.term } : {}),
+                ...(this.untilTomorrow ? { until: '1' } : {}),
+                ...(this.showAll ? { all: '1' } : {}),
+            };
         },
 
         async load() {
@@ -407,6 +431,11 @@ export default {
             }, 300);
         },
 
+        onShowAll(value) {
+            this.showAll = !!value;
+            this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: this.query() });
+        },
+
         onUntilTomorrow(value) {
             this.untilTomorrow = !!value;
             this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: this.query() });
@@ -416,6 +445,7 @@ export default {
         resetFilter() {
             this.term = '';
             this.untilTomorrow = false;
+            this.showAll = false;
             this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: {} });
             this.load();
         },
@@ -522,6 +552,8 @@ export default {
                     delete this.entries[result.orderId];
                 });
                 await this.load();
+                // Zähler der Leiste und Hinweise sofort neu laden
+                window.ldAdminWorkspaces?.refresh?.();
             } catch (error) {
                 this.loadError = apiErrorMessage(error, this.$tc);
             } finally {
