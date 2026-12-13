@@ -77,14 +77,40 @@ final class PickupReadySubscriber implements EventSubscriberInterface
     }
 
     /**
+     * „Abholbereit melden“ im Ausgangskorb (Stationen Stufe 4, Vectura selbst statt Opus): Merker mit den Positionen setzen und
+     * mit `notifyCustomer` die Mail „Abholbereit“ (Flow-Ereignis `ld_vectura.pickup.ready`, `source = vectura`) auslösen.
+     *
+     * @param list<string> $lineItemIds
+     *
+     * @return bool false = keine Abholbestellung
+     */
+    public function report(string $orderId, array $lineItemIds, bool $notifyCustomer, Context $context): bool
+    {
+        $order = $this->loadOrder(strtolower($orderId), $context);
+        $flowEvent = self::flowEvent($order, ['lineItemIds' => $lineItemIds], $context, 'vectura');
+        if ($order === null || $flowEvent === null) {
+            return false;
+        }
+        if ($notifyCustomer) {
+            $this->eventDispatcher->dispatch($flowEvent, PickupReadyFlowEvent::NAME);
+        }
+        $this->markReady($order, null, $context, $lineItemIds);
+
+        return true;
+    }
+
+    /**
      * Merker `order.customFields.ld_vectura_pickup_ready` {at, groupKeys}: „Abholbereit“ wurde ausgelöst. Grundlage des
      * Vermerks beim späteren Wechsel der Versandart (PickupChangeSubscriber); Fehler hier verhindern die Mail nicht.
      */
-    private function markReady(OrderEntity $order, ?string $groupKey, Context $context): void
+    /**
+     * @param list<string>|null $lineItemIds gemeldete Positionen (nur aus dem Ausgangskorb), null = ganze Gruppe aus Opus
+     */
+    private function markReady(OrderEntity $order, ?string $groupKey, Context $context, ?array $lineItemIds = null): void
     {
         try {
             $current = $order->getCustomFields()[PickupChange::READY_FIELD] ?? null;
-            $marker = PickupChange::readyMarker(\is_array($current) ? $current : null, $groupKey, new \DateTimeImmutable());
+            $marker = PickupChange::readyMarker(\is_array($current) ? $current : null, $groupKey, new \DateTimeImmutable(), $lineItemIds);
             $context->scope(Context::SYSTEM_SCOPE, function (Context $system) use ($order, $marker): void {
                 $this->orderRepository->update([['id' => $order->getId(), 'customFields' => [PickupChange::READY_FIELD => $marker]]], $system);
             });
@@ -98,7 +124,7 @@ final class PickupReadySubscriber implements EventSubscriberInterface
      *
      * @param array<string, mixed> $group `shipmentGroup` aus Opus (lineItems ab 0.13, lineItemIds, groupKey, label)
      */
-    public static function flowEvent(?OrderEntity $order, array $group, Context $context): ?PickupReadyFlowEvent
+    public static function flowEvent(?OrderEntity $order, array $group, Context $context, string $source = 'opus'): ?PickupReadyFlowEvent
     {
         $pickup = $order?->getCustomFields()[PickupSnapshot::CUSTOM_FIELD] ?? null;
         if ($order === null || !\is_array($pickup) || (int) ($pickup['schema'] ?? 0) !== PickupSnapshot::SCHEMA) {
@@ -115,7 +141,7 @@ final class PickupReadySubscriber implements EventSubscriberInterface
                 ],
                 'groupKey' => \is_string($group['groupKey'] ?? null) ? $group['groupKey'] : null,
                 'groupLabel' => \is_string($group['label'] ?? null) ? $group['label'] : null,
-                'source' => 'opus',
+                'source' => $source,
                 // Ersatzgruppe zu einer Reklamation (Opus 0.14, sendungen.md 7.5), sonst null
                 'complaintId' => self::text($group['complaintId'] ?? null, 64),
                 'complaintNumber' => self::text($group['complaintNumber'] ?? null, 100),

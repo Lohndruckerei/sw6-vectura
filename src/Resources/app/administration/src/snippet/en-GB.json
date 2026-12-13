@@ -448,7 +448,7 @@
             "labelActor": "reported by {name}",
             "labelLineItems": "Line items",
             "labelQuantityUnknown": "Quantity unknown (additional parcel)",
-            "helpQuantityUnknown": "For an extra parcel whose quantity nobody knows (e.g. a follow-up shipment). The shipped quantity and delivery status do not change; the mail says ‘additional parcel for …’.",
+            "helpQuantityUnknown": "Additional parcel without quantity, e.g. a second parcel of the same line item whose content the supplier did not report.",
             "labelCarrier": "Carrier",
             "placeholderCarrier": "No selection",
             "helpCarrier": "Sets the tracking link and the deadline for transport damage. Example: DHL.",
@@ -514,7 +514,6 @@
                 "other": "Note from the interface: {code}"
             },
             "textQuantityUnknown": "Quantity unknown",
-            "helpQuantityUnknown": "Additional parcel without quantity, e.g. a second parcel of the same line item whose content the supplier did not report.",
             "note": {
                 "toPickup": "Shipping method changed to \"Pickup\" on {date} – please check:",
                 "toShipping": "Shipping method changed from \"Pickup\" to shipping on {date} – please check:",
@@ -915,7 +914,6 @@
             "notifyLabel": "Notify customer",
             "notifyHelp": "Sends the customer the mail “Your shipment is on its way” with the tracking number. Default: on once a number is entered.",
             "shipButton": "Mark as shipped",
-            "pickupNote": "Pickup: no parcel is sent. It is completed via Opus and Ordo as before.",
             "shipped": "Order {number}: reported as shipped.",
             "shipFailed": "Order {number}: not reported. {detail}",
             "loadError": "The list could not be loaded. {detail}",
@@ -926,14 +924,14 @@
                 "ship": {
                     "tab": "To ship",
                     "title": "To ship today",
-                    "info": "All items that are “Ready to ship” in Ordo, sorted by delivery date: overdue first. Enter the tracking number and mark the order as shipped, or select several orders and report them in one step. Ordo then switches to “Fully shipped” or “Partially shipped” by itself.",
+                    "info": "The outbox: one card per order with all positions, sorted by delivery date, overdue first. Whatever has been signed off at packing is in the outbox; anything still missing is shown in grey with its status. The shipping label (enter and report the tracking number) is only available once everything is here – or for a released partial delivery. Ordo then switches to “Shipped” or “Partially shipped” by itself.",
                     "emptyTitle": "Nothing to ship",
                     "emptyText": "All items ready to ship are reported. New ones appear here as soon as Ordo sets them to “Ready to ship”."
                 },
                 "pickup": {
                     "tab": "Pickup",
                     "title": "Ready for pickup",
-                    "info": "Items with the shipping method pickup. They do not leave by parcel and are therefore listed separately. Here you see what is ready for collection.",
+                    "info": "Orders with the shipping method pickup, also as an outbox: only once all positions are here (or a partial delivery is released) do you report “Ready for pickup”. When the customer collects, click “Picked up”.",
                     "emptyTitle": "Nothing for pickup",
                     "emptyText": "No goods ready for pickup."
                 },
@@ -955,6 +953,69 @@
                 "status": "Status",
                 "status_shipped": "Shipped",
                 "status_cancelled": "Cancelled"
+            },
+            "outbox": {
+                "complete": "Complete",
+                "inBox": "{ready} of {total} in the outbox",
+                "releaseChip": "Partial delivery released",
+                "releaseTitle": "Partial delivery: {reason} (by {user}, {date})",
+                "pickupReadyChip": "Ready for pickup since {date}",
+                "pickupReady": "reported ready for pickup",
+                "related": "Customer has another order ready in the outbox – ship together? | Customer has {count} more orders ready in the outbox – ship together?",
+                "relatedComplete": "complete",
+                "relatedIncomplete": "incomplete",
+                "missing": "missing · {stage}",
+                "status": {
+                    "ready": "in the outbox",
+                    "missing": "missing",
+                    "direct": "ships directly from the supplier",
+                    "shipped": "already shipped"
+                },
+                "state": {
+                    "new": "New",
+                    "awaiting_info": "Awaiting information",
+                    "awaiting_artwork": "Awaiting artwork",
+                    "artwork_check": "Artwork check",
+                    "artwork_rejected": "Artwork rejected",
+                    "awaiting_approval": "Awaiting approval",
+                    "awaiting_payment": "Awaiting payment",
+                    "released": "Released",
+                    "supplier_ordered": "Ordered from supplier",
+                    "in_production": "In production",
+                    "ready_to_ship": "Ready to ship",
+                    "shipped": "Shipped",
+                    "delivered": "Delivered",
+                    "on_hold": "On hold",
+                    "cancelled": "Cancelled"
+                },
+                "locked": {
+                    "ship": "Shipping label only once all positions are in the outbox. To send a part ahead, release a partial delivery.",
+                    "pickup": "Ready for pickup only once all positions are in the outbox. To hand over a part ahead, release a partial delivery."
+                },
+                "partialButton": "Partial delivery …",
+                "partialTitle": "Partial delivery for order {number}",
+                "partialText": "Choose the positions that go out now. The rest stays in the outbox and follows later. The invoice is created once everything has shipped. Customer service decides case by case whether the customer pays shipping for the second parcel.",
+                "partialReason": "Reason",
+                "partialReasonPlaceholder": "e.g. customer needs it urgently, rest follows",
+                "partialReasonHelp": "Required. Shown in the order log (Ordo) and on the card so everyone knows why the order was split.",
+                "partialConfirm": "Release partial delivery",
+                "partialDone": "Partial delivery for {number} released. Now enter the tracking number and report it.",
+                "shipPartialButton": "Report partial delivery",
+                "onlyComplete": "Ready to go only",
+                "onlyCompleteHelp": "Shows only orders that may go out now: complete or with a released partial delivery.",
+                "pickupNotifyLabel": "Notify customer",
+                "pickupNotifyHelp": "Sends the “ready for pickup” email with pickup address and note.",
+                "pickupReadyButton": "Report ready for pickup",
+                "pickupReadyDone": "Order {number} reported ready for pickup.",
+                "pickupWaiting": "Reported ready for pickup. Click “Picked up” when the customer collects the goods.",
+                "pickedUpButton": "Picked up",
+                "pickupCarrier": "Pickup",
+                "helpTitle": "How it works",
+                "help": {
+                    "ship": "1. Positions arrive here once they are signed off at packing. · 2. Anything still missing is shown in grey with its status. · 3. Once everything is here: enter the tracking number, “Report as shipped”. · 4. To send a part ahead: “Partial delivery …”, choose positions, give a reason.",
+                    "pickup": "1. Positions arrive here once they are signed off at packing. · 2. Once everything is here: “Report ready for pickup” (email to the customer). · 3. When the customer collects: “Picked up”."
+                },
+                "partialRequested": "You may not release partial deliveries yourself: customer service received a request for {number} and decides."
             }
         }
     },

@@ -48,5 +48,19 @@ namespace PHPUnit\Framework {
         {
             self::assertSame(null, $actual, $message);
         }
+
+        public static function assertNotNull(mixed $actual, string $message = ''): void
+        {
+            if ($actual === null) {
+                throw new AssertionFailedError(trim($message . ' erwartet nicht null'));
+            }
+        }
+
+        public static function assertStringContainsString(string $needle, string $haystack, string $message = ''): void
+        {
+            if (!str_contains($haystack, $needle)) {
+                throw new AssertionFailedError(trim($message . ' erwartet „' . $needle . '“ in „' . $haystack . '“'));
+            }
+        }
     }
 }
