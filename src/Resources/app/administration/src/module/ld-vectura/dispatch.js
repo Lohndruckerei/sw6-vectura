@@ -53,14 +53,27 @@ export function reportPickupReady(orderId, lineItemIds, notifyCustomer) {
 }
 
 /**
- * Teillieferung freigeben: Knopf und Vertrag führt Ordo (Konzept 4.7, Ordo-Vertrag 1.24). Ordo prüft, protokolliert und meldet
- * die Freigabe an Vectura (Ereignis), danach liegen die gewählten Positionen versandbereit im Korb.
+ * Teillieferung freigeben: Knopf und Vertrag führt Ordo (Konzept 4.7, Ordo-Vertrag 1.24, 5.15.3). Ordo prüft, protokolliert und führt
+ * die Freigabe; Vectura liest sie über `ordo.shipping_overview`. Wer im Kundenservice nicht bearbeiten darf (403), stellt stattdessen
+ * eine **Anfrage** an den Kundenservice (Recht `ld_vectura.ship`). Versandkosten entscheidet der Kundenservice (hier: keine).
+ *
+ * @returns {Promise<'released'|'requested'>}
  */
-export function releasePartial(order, positions, reason) {
-    return request('post', `/_action/ld-ordo/order/${order.ordoOrderId}/partial-delivery`, {
-        positionIds: positions.map((position) => position.ordoPositionId),
-        reason,
-    });
+export async function releasePartial(order, positions, reason) {
+    const base = `/_action/ld-ordo/order/${order.ordoOrderId}/partial-delivery`;
+    const positionIds = positions.map((position) => position.ordoPositionId);
+    try {
+        await request('post', base, { positionIds, reason, shippingCost: { mode: 'none' } });
+
+        return 'released';
+    } catch (error) {
+        if (error?.response?.status !== 403) {
+            throw error;
+        }
+        await request('post', `${base}/request`, { positionIds, text: reason });
+
+        return 'requested';
+    }
 }
 
 /** Positionen, die gerade versendet werden dürfen (vollständig oder Teillieferung), als Menge. */

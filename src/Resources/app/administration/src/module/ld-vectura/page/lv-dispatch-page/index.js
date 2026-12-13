@@ -819,9 +819,10 @@ export default {
             this.busy = true;
             this.partial.error = null;
             try {
-                await releasePartial(order, positions, this.partial.reason.trim());
+                const how = await releasePartial(order, positions, this.partial.reason.trim());
                 this.partial = null;
-                this.results = [{ orderId: order.orderId, ok: true, text: this.$tc('ld-vectura.dispatch.outbox.partialDone', 0, { number: order.orderNumber }) }];
+                const key = how === 'requested' ? 'partialRequested' : 'partialDone';
+                this.results = [{ orderId: order.orderId, ok: true, text: this.$tc(`ld-vectura.dispatch.outbox.${key}`, 0, { number: order.orderNumber }) }];
                 await this.load();
             } catch (error) {
                 if (this.partial) {

@@ -220,9 +220,15 @@ final class DispatchBoard
         foreach ($shipments as $shipment) {
             $shippedByOrder[strtolower((string) ($shipment['orderId'] ?? ''))][] = $shipment;
         }
+        // mehrere offene Teillieferungen einer Bestellung: Positionen zusammen, Angaben der ersten
         $releaseByOrder = [];
         foreach ($releases as $release) {
-            $releaseByOrder[strtolower((string) $release['orderId'])] ??= $release;
+            $key = strtolower((string) $release['orderId']);
+            if (isset($releaseByOrder[$key])) {
+                $releaseByOrder[$key]['lineItemIds'] = array_values(array_unique(array_merge($releaseByOrder[$key]['lineItemIds'], $release['lineItemIds'])));
+                continue;
+            }
+            $releaseByOrder[$key] = $release;
         }
 
         /** @var array<string, array<string, mixed>> $orders */

@@ -8,6 +8,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Lohndruckerei\Vectura\Service\Pickup\PickupChange;
 use Lohndruckerei\Vectura\Service\Pickup\PickupSnapshot;
+use Psr\Log\LoggerInterface;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Uuid\Uuid;
 
@@ -22,8 +23,14 @@ class DispatchLoader
     public const TIMEZONE = 'Europe/Berlin';
     private const TODAY_LIMIT = 300;
 
-    public function __construct(private readonly Connection $connection)
-    {
+    /**
+     * @param object|null $ordoOverview Ordos Dienst `ordo.shipping_overview` (`forOrders(array $orderIds): array`), null ohne Ordo 1.24
+     */
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly ?object $ordoOverview = null,
+        private readonly ?LoggerInterface $logger = null,
+    ) {
     }
 
     public static function today(): string
@@ -51,7 +58,7 @@ class DispatchLoader
         $rows = $ordo ? $this->outboxRows(null, $languageId) : [];
         $orderIds = array_values(array_unique(array_column($rows, 'orderId')));
         $shipments = $orderIds === [] ? [] : $this->shipmentsOf($orderIds);
-        $releases = $orderIds === [] ? [] : $this->releasesOf($orderIds);
+        [$rows, $releases] = $this->withOverview($rows, $orderIds);
         $board = DispatchBoard::build($rows, $shipments, $today, $area, $term, $untilTomorrow, $releases, $lock);
 
         return ['ordo' => $ordo, 'outbox' => $ordo && $lock, 'today' => $today, 'area' => $area] + $board + ['shippedToday' => $this->shippedTodayCount($today)];
@@ -73,7 +80,32 @@ class DispatchLoader
             return ['ordo' => true, 'order' => null];
         }
 
-        return ['ordo' => true, 'order' => DispatchBoard::order($rows, $this->shipmentsOf([strtolower($orderId)]), $this->releasesOf([strtolower($orderId)]), self::today())];
+        [$rows, $releases] = $this->withOverview($rows, [strtolower($orderId)]);
+
+        return ['ordo' => true, 'order' => DispatchBoard::order($rows, $this->shipmentsOf([strtolower($orderId)]), $releases, self::today())];
+    }
+
+    /**
+     * Abholung? Versandart „Abholung“ oder Feld `ld_vectura_pickup` an der Bestellung (wie die Liste).
+     */
+    public function isPickupOrder(string $orderId): bool
+    {
+        if (!Uuid::isValid($orderId)) {
+            return false;
+        }
+        $row = $this->connection->fetchAssociative(
+            'SELECT o.custom_fields AS customFields, LOWER(HEX((SELECT od.shipping_method_id FROM order_delivery od
+                 WHERE od.order_id = o.id AND od.order_version_id = o.version_id ORDER BY od.created_at LIMIT 1))) AS shippingMethodId
+             FROM `order` o WHERE o.id = :id AND o.version_id = :live',
+            ['id' => Uuid::fromHexToBytes(strtolower($orderId)), 'live' => Uuid::fromHexToBytes(Defaults::LIVE_VERSION)]
+        );
+        if ($row === false) {
+            return false;
+        }
+        $custom = json_decode((string) ($row['customFields'] ?? ''), true);
+
+        return PickupSnapshot::isPickupMethod($row['shippingMethodId'] ?? null)
+            || (\is_array($custom) && isset($custom[PickupSnapshot::CUSTOM_FIELD]));
     }
 
     /**
@@ -209,38 +241,80 @@ class DispatchLoader
     }
 
     /**
-     * Offene Teillieferungen (Freigabe von Ordo, noch ohne Sendung), älteste zuerst.
+     * Ergänzt die Zeilen aus Ordos Lesedienst `ordo.shipping_overview` (Ordo-Vertrag 1.24, 5.15.7): aktueller Schritt als Stand
+     * (`stepLabel`) und offene Teillieferungen. Ohne Dienst oder bei Fehlern bleibt es beim Stand aus der Tabelle, ohne Teillieferungen.
      *
+     * @param list<array<string, mixed>> $rows
      * @param list<string> $orderIds
      *
-     * @return list<array{releaseId: string, orderId: string, lineItemIds: list<string>, reason: string, at: ?string, userName: ?string}>
+     * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>}
      */
-    private function releasesOf(array $orderIds): array
+    private function withOverview(array $rows, array $orderIds): array
     {
-        $result = [];
-        foreach (array_chunk($orderIds, 500) as $chunk) {
-            $rows = $this->connection->fetchAllAssociative(
-                'SELECT release_id, LOWER(HEX(order_id)) AS orderId, line_item_ids, reason, actor, created_at
-                 FROM ld_vectura_partial_release
-                 WHERE order_id IN (:ids) AND shipment_id IS NULL AND cancelled_at IS NULL ORDER BY created_at',
-                ['ids' => Uuid::fromHexToBytesList($chunk)],
-                ['ids' => ArrayParameterType::BINARY]
-            );
-            foreach ($rows as $row) {
-                $ids = json_decode((string) $row['line_item_ids'], true);
-                $actor = json_decode((string) ($row['actor'] ?? ''), true);
-                $result[] = [
-                    'releaseId' => (string) $row['release_id'],
-                    'orderId' => (string) $row['orderId'],
-                    'lineItemIds' => \is_array($ids) ? array_values(array_filter($ids, 'is_string')) : [],
-                    'reason' => (string) $row['reason'],
-                    'at' => (new \DateTimeImmutable((string) $row['created_at'], new \DateTimeZone('UTC')))->format(\DATE_ATOM),
-                    'userName' => \is_array($actor) && \is_string($actor['name'] ?? null) ? $actor['name'] : null,
+        if ($this->ordoOverview === null || $orderIds === [] || !method_exists($this->ordoOverview, 'forOrders')) {
+            return [$rows, []];
+        }
+        try {
+            $overview = $this->ordoOverview->forOrders($orderIds);
+        } catch (\Throwable $e) {
+            $this->logger?->warning('LdVectura: ordo.shipping_overview nicht lesbar: ' . $e->getMessage());
+
+            return [$rows, []];
+        }
+
+        return self::mergeOverview($rows, \is_array($overview) ? $overview : []);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     * @param array<string, mixed> $overview `{<orderId>: {positions[] {orderLineItemId, stepLabel}, partialDeliveries[] {id, lineItems[], reason, userName, at, status?}}}`
+     *
+     * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>}
+     */
+    public static function mergeOverview(array $rows, array $overview): array
+    {
+        $steps = [];
+        $releases = [];
+        foreach ($overview as $orderId => $order) {
+            if (!\is_array($order)) {
+                continue;
+            }
+            foreach (\is_array($order['positions'] ?? null) ? $order['positions'] : [] as $position) {
+                if (\is_array($position) && \is_string($position['orderLineItemId'] ?? null) && \is_string($position['stepLabel'] ?? null) && $position['stepLabel'] !== '') {
+                    $steps[strtolower($position['orderLineItemId'])] = $position['stepLabel'];
+                }
+            }
+            foreach (\is_array($order['partialDeliveries'] ?? null) ? $order['partialDeliveries'] : [] as $delivery) {
+                if (!\is_array($delivery) || (isset($delivery['status']) && $delivery['status'] !== 'released')) {
+                    continue;
+                }
+                $ids = [];
+                foreach (\is_array($delivery['lineItems'] ?? null) ? $delivery['lineItems'] : [] as $item) {
+                    if (\is_array($item) && \is_string($item['orderLineItemId'] ?? null)) {
+                        $ids[] = strtolower($item['orderLineItemId']);
+                    }
+                }
+                if ($ids === []) {
+                    continue;
+                }
+                $releases[] = [
+                    'releaseId' => (string) ($delivery['id'] ?? ''),
+                    'orderId' => strtolower((string) $orderId),
+                    'lineItemIds' => $ids,
+                    'reason' => \is_string($delivery['reason'] ?? null) ? $delivery['reason'] : '',
+                    'at' => \is_string($delivery['at'] ?? null) ? $delivery['at'] : null,
+                    'userName' => \is_string($delivery['userName'] ?? null) ? $delivery['userName'] : null,
                 ];
             }
         }
+        foreach ($rows as $i => $row) {
+            $step = $steps[strtolower((string) $row['orderLineItemId'])] ?? null;
+            if ($step !== null) {
+                $rows[$i]['stage'] = $step;
+            }
+        }
 
-        return $result;
+        return [$rows, $releases];
     }
 
     /**

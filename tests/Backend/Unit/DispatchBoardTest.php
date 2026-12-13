@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Lohndruckerei\Vectura\Tests\Backend\Unit;
 
 use Lohndruckerei\Vectura\Service\Dispatch\DispatchBoard;
+use Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader;
+use Lohndruckerei\Vectura\Service\Dispatch\OrdoPathSubscriber;
 use PHPUnit\Framework\TestCase;
 
 final class DispatchBoardTest extends TestCase
@@ -224,5 +226,37 @@ final class DispatchBoardTest extends TestCase
         $rows[0]['pickupReady'] = $rows[1]['pickupReady'] = ['at' => '2026-12-09T10:00:00+00:00'];
         $order = DispatchBoard::build($rows, [], self::TODAY, DispatchBoard::AREA_PICKUP)['orders'][0];
         $this->assertSame([true, true], array_column($order['positions'], 'pickupReady'));
+    }
+
+    public function testMergeOverviewFromOrdo(): void
+    {
+        $rows = [self::pos('1', 'a', 1, 'ready_to_ship'), self::pos('1', 'd', 2, 'in_production', ['stage' => 'Production'])];
+        $overview = ['1' => [
+            'positions' => [['orderLineItemId' => 'D', 'stepLabel' => 'Laminieren'], ['orderLineItemId' => 'a', 'stepLabel' => '']],
+            'partialDeliveries' => [
+                ['id' => 'pd1', 'lineItems' => [['orderLineItemId' => 'A', 'quantity' => 1]], 'reason' => 'Kunde wartet', 'userName' => 'Max', 'at' => '2026-12-13T10:00:00+00:00'],
+                ['id' => 'pd0', 'status' => 'shipped', 'lineItems' => [['orderLineItemId' => 'd']], 'reason' => 'alt'],
+            ],
+        ]];
+        [$merged, $releases] = DispatchLoader::mergeOverview($rows, $overview);
+
+        $this->assertSame('Laminieren', $merged[1]['stage']);
+        $this->assertSame(1, \count($releases));
+        $this->assertSame(['a'], $releases[0]['lineItemIds']);
+        $card = DispatchBoard::order($merged, [], $releases, self::TODAY);
+        $this->assertSame(['a'], $card['shippable']);
+        $this->assertSame('Kunde wartet', $card['release']['reason']);
+        $this->assertSame([$rows, []], DispatchLoader::mergeOverview($rows, []));
+    }
+
+    public function testPathStep(): void
+    {
+        $this->assertSame('current', OrdoPathSubscriber::step(['positionId' => 'p', 'state' => 'ready_to_ship'], false, ['s1'])['state']);
+        $this->assertSame('done', OrdoPathSubscriber::step(['positionId' => 'p', 'state' => 'shipped'], false, [])['state']);
+        $this->assertSame('planned', OrdoPathSubscriber::step(['positionId' => 'p', 'state' => 'in_production'], false, [])['state']);
+        $this->assertNull(OrdoPathSubscriber::step(['positionId' => 'p', 'state' => 'cancelled'], false, []));
+        $pickup = OrdoPathSubscriber::step(['positionId' => 'p', 'state' => 'ready_to_ship'], true, ['s2']);
+        $this->assertSame('vectura:pickup', $pickup['key']);
+        $this->assertSame(['s2'], $pickup['stationIds']);
     }
 }

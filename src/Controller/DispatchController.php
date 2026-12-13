@@ -7,7 +7,6 @@ namespace Lohndruckerei\Vectura\Controller;
 use Lohndruckerei\Vectura\Service\Dispatch\DispatchBoard;
 use Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader;
 use Lohndruckerei\Vectura\Service\Dispatch\OutboxService;
-use Lohndruckerei\Vectura\Service\Dispatch\PartialReleaseStore;
 use Lohndruckerei\Vectura\Service\Pickup\PickupReadySubscriber;
 use Lohndruckerei\Vectura\Service\ShipmentException;
 use Lohndruckerei\Vectura\Service\ShipmentService;
@@ -44,7 +43,6 @@ class DispatchController
         private readonly DispatchLoader $loader,
         private readonly ShipmentService $shipmentService,
         private readonly EntityRepository $userRepository,
-        private readonly PartialReleaseStore $releases,
         private readonly PickupReadySubscriber $pickupReady,
         private readonly OutboxService $outbox,
     ) {
@@ -97,7 +95,7 @@ class DispatchController
                 if (!\is_array($order)) {
                     throw ShipmentException::invalidInput('Eintrag ist keine Bestellung.');
                 }
-                $card = $this->guard($orderId, $order['lineItems'] ?? [], $context);
+                $this->guard($orderId, $order['lineItems'] ?? [], $context);
                 $externalId = \is_string($order['externalId'] ?? null) && trim($order['externalId']) !== ''
                     ? trim($order['externalId'])
                     : 'manual:' . Uuid::randomHex();
@@ -112,10 +110,7 @@ class DispatchController
                     'actor' => $actor,
                     'notifyCustomer' => ShipmentService::notifyCustomer($order['notifyCustomer'] ?? false, ShipmentService::SOURCE_MANUAL),
                 ], $context);
-                // Teillieferung verbraucht: der Rest bleibt im Korb und wartet wieder auf Vollständigkeit
-                if ($card !== null && !$card['complete'] && $card['release'] !== null) {
-                    $this->releases->markUsed($card['release']['releaseId'], $result['shipmentId']);
-                }
+                // Teillieferung: Ordo erkennt sie an den Positionen der Sendung und setzt sie auf versendet (Ordo-Vertrag 1.24, 5.15.3)
                 $results[] = [
                     'orderId' => $orderId,
                     'ok' => true,
@@ -135,7 +130,7 @@ class DispatchController
      * „Abholbereit melden“ (Station Abholung, Stufe 4): `{ orderId, lineItemIds[], notifyCustomer? }`. Gleiche Sperre wie beim
      * Paketschein. Setzt den Merker `ld_vectura_pickup_ready` (mit Positionen) und löst mit `notifyCustomer` (Vorgabe an) die Mail
      * „Abholbereit“ aus (Flow `ld_vectura.pickup.ready`, `source = vectura`). Danach bleibt die Bestellung in „Abholung“, bis
-     * „Abgeholt“ (= `ship` ohne Sendungsnummer) sie als versendet meldet; erst das verbraucht eine Teillieferung.
+     * „Abgeholt“ (= `ship` ohne Sendungsnummer) sie als versendet meldet; erst das erledigt eine Teillieferung.
      */
     #[Route(path: '/api/_action/ld-vectura/dispatch/pickup-ready', name: 'api.action.ld_vectura.dispatch.pickup_ready', defaults: ['_acl' => ['ld_vectura.ship', 'order:update']], methods: ['POST'])]
     public function pickupReady(Request $request, Context $context): JsonResponse

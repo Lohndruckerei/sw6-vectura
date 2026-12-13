@@ -1014,7 +1014,8 @@
                 "help": {
                     "ship": "1. Positionen kommen hierher, sobald sie an der Verpackung quittiert sind. · 2. Fehlt noch etwas, steht es grau mit seinem Stand da. · 3. Ist alles da: Sendungsnummer eintragen, „Als versendet melden“. · 4. Soll ein Teil vorab raus: „Teillieferung …“, Positionen wählen, Grund angeben.",
                     "pickup": "1. Positionen kommen hierher, sobald sie an der Verpackung quittiert sind. · 2. Ist alles da: „Abholbereit melden“ (Mail an den Kunden). · 3. Holt der Kunde ab: „Abgeholt“."
-                }
+                },
+                "partialRequested": "Du darfst Teillieferungen nicht selbst freigeben: Der Kundenservice hat eine Anfrage zu {number} bekommen und entscheidet."
             }
         }
     },

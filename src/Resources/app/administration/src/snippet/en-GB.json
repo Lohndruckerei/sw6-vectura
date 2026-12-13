@@ -1014,7 +1014,8 @@
                 "help": {
                     "ship": "1. Positions arrive here once they are signed off at packing. · 2. Anything still missing is shown in grey with its status. · 3. Once everything is here: enter the tracking number, “Report as shipped”. · 4. To send a part ahead: “Partial delivery …”, choose positions, give a reason.",
                     "pickup": "1. Positions arrive here once they are signed off at packing. · 2. Once everything is here: “Report ready for pickup” (email to the customer). · 3. When the customer collects: “Picked up”."
-                }
+                },
+                "partialRequested": "You may not release partial deliveries yourself: customer service received a request for {number} and decides."
             }
         }
     },
