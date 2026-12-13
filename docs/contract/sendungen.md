@@ -528,12 +528,14 @@ bleiben; neu ist eine Sperre an der Route des Versand-Arbeitsplatzes und das Les
 | **vollständig** | keine Position fehlt mehr. Fehlend ist jede Warenposition (`good`), die nicht storniert, nicht versendet und nicht im Korb ist – außer Lieferantenware, die direkt zum Kunden geht (Ordo `target = supplier` ohne `goodsIn`; Anzeige „kommt direkt vom Lieferanten“) |
 | **Teillieferung** | von Ordo freigegebene Auswahl von Positionen mit Grund (Knopf und Vertrag bei Ordo, 9.4); gilt für genau eine Sendung |
 
-### 9.2 Schalter und Dienst für Opus
+### 9.2 Schalter und Dienst für Opus (Opus-Vertrag 0.19)
 - Plugin-Einstellung `LdVectura.config.outboxActive` („Bestellungen im Ausgangskorb sammeln“, Vorgabe an).
-- Öffentlicher Dienst `Lohndruckerei\Vectura\Service\Dispatch\OutboxService::isActive(?string $salesChannelId = null): bool` (Dienst-ID =
-  Klassenname). `true` nur, wenn die Einstellung an ist **und** Ordo vorhanden ist. Opus fragt ihn (`container->has()`): bei `true` endet der
-  Job mit dem Quittieren an der Verpackung (kein Sammeln, kein „Versand fertig“, kein `opus.shipment.pickup_ready`); sonst N6a wie bisher
-  (Abschnitt 6).
+- Öffentlicher Dienst `Lohndruckerei\Vectura\Service\Dispatch\OutboxService` (Dienst-ID = Klassenname; registriert nur, wenn Vectura aktiv
+  ist) mit `isEnabled(): bool` (für Opus) und `isActive(?string $salesChannelId = null): bool` (gleich, je Verkaufskanal). `true` nur, wenn die
+  Einstellung an ist **und** Ordo vorhanden ist. Opus prüft `container->has()` und ruft `isEnabled()`: bei `true` endet der Job mit dem
+  Quittieren an der Verpackung (kein Sammeln, kein „Versand fertig“, kein `opus.shipment.pickup_ready`); sonst N6a wie bisher (Abschnitt 6).
+- **Umstellung:** Sendungsgruppen, die beim Einschalten schon sammeln (`collecting`/`ready`), laufen nach dem alten Weg zu Ende; Vectura nimmt
+  ihr `registerExternal` weiter an (ohne Sperre, 9.3). Neue Jobs gehen in den Korb.
 
 ### 9.3 Sperre beim Versenden (nur Station Versand)
 `POST /api/_action/ld-vectura/dispatch/ship` (Rechte unverändert, Abschnitt 8): Ist der Korb aktiv und hat die Bestellung Positionen in Ordo,
@@ -543,16 +545,19 @@ Benutzer), die anderen Bestellungen der Sammelmeldung laufen weiter. Intern `Shi
 **Nicht gesperrt:** `registerExternal` (Lieferant, Opus, Ordo; Abschnitte 1, 6, 7.5) und die Sendung von Hand in der Bestellung
 (`POST …/order/{orderId}/shipments`, Korrekturen). Ohne Ordo oder bei abgeschaltetem Korb keine Sperre (wie bis v0.21).
 
-### 9.4 Teillieferung (Freigabe von Ordo)
-- Der Knopf „Teillieferung …“ steht an der Karte im Ausgangskorb (und nach Ordos Wahl in der Akte); er ruft Ordos Route (Ordo-Vertrag 1.24) mit
-  Positionen und **Grund (Pflicht)**. Ordo prüft, protokolliert und meldet die Freigabe mit einem Ereignis (Name und Werte: Ordo-Vertrag 1.24).
-- Vectura hört nur auf den Ereignisnamen (keine Ordo-Klassen) und speichert die Freigabe in `ld_vectura_partial_release` (`releaseId` eindeutig,
-  Bestellung, Positionen, Grund, Auslöser). Eine Wiederholung derselben `releaseId` ändert nichts; eine Rücknahme (falls Ordo sie meldet) gilt,
-  solange noch nichts versendet ist.
-- Versendbar sind die freigegebenen Positionen, die im Korb liegen. Mit der **ersten Sendung** (bzw. „Abgeholt“) ist die Freigabe verbraucht;
-  der Rest bleibt im Korb und wartet wieder auf Vollständigkeit (oder eine neue Freigabe).
-- **Rechnung:** Vectura erzeugt keine Belege. Bei Teillieferung gibt es **eine Rechnung am Ende**, wenn alles versendet ist (§11.4; Ordo/Pecunia).
-  Den Lieferstatus setzt Vectura wie bisher (`ship_partially`, dann `ship`, Abschnitt 1).
+### 9.4 Teillieferung (Knopf und Vertrag bei Ordo, Ordo-Vertrag 1.24, 5.15.3)
+- Der Knopf „Teillieferung …“ an der Karte im Ausgangskorb ruft Ordos Route `POST /api/_action/ld-ordo/order/{ordoOrderId}/partial-delivery`
+  (bzw. Ordos Dialog `lo-partial-delivery-modal`, wenn registriert) mit Positionen und **Grund (Pflicht)**; die Versandkosten entscheidet der
+  Kundenservice (Ordo). Ohne Ordo-Recht dazu (403) stellt Vectura stattdessen eine **Anfrage** an den Kundenservice
+  (`…/partial-delivery/request`, Recht `ld_vectura.ship`).
+- Vectura speichert keine Freigabe selbst. Es liest die **offenen** Teillieferungen (`status = released`) und den aktuellen Schritt jeder Position
+  (`stepLabel`) aus Ordos öffentlichem Lesedienst **`ordo.shipping_overview`** (`forOrders(array $orderIds)`, ein Aufruf je Liste, nur mit
+  `container->has()`). Ohne den Dienst (Ordo vor 1.24) gibt es keine Teillieferung im Korb; Stand und Status kommen dann aus 9.7.
+- Versendbar sind die freigegebenen Positionen, die im Korb liegen (Meldung mit `quantity: null`, ganze offene Menge). Ordo erkennt an den
+  `orderLineItemId` der Sendung (`ShipmentStatusEvent`), dass die Teillieferung versendet ist, und setzt sie auf `shipped`; damit ist sie
+  erledigt, der Rest bleibt im Korb und wartet wieder auf Vollständigkeit (oder eine neue Freigabe).
+- **Rechnung:** Vectura erzeugt keine Belege. Bei Teillieferung gibt es **eine Rechnung am Ende** nach der letzten Sendung (§11.4; Ordo
+  `ordo.order.fully_shipped`). Den Lieferstatus setzt Vectura wie bisher (`ship_partially`, dann `ship`, Abschnitt 1).
 
 ### 9.5 Abholung
 Gleiche Karte im Bereich „Abholung“. Statt Paketschein:
@@ -565,9 +570,15 @@ Gleiche Karte im Bereich „Abholung“. Statt Paketschein:
 
 ### 9.6 Sammelhinweis (E13, vec-ST-4 a)
 Die Karte nennt weitere Bestellungen **desselben Kunden** (`order_customer.customerId`) im selben Bereich des Korbs, mit „vollständig“ bzw.
-„unvollständig“, nur als Vorschlag. Keine gemeinsame Sendung über Bestellungen (später).
+„unvollständig“, nur als Vorschlag (gerechnet aus dem Korb selbst; Ordos `bundleHint` aus 5.15.4 ist gleichwertig). Keine gemeinsame
+Sendung über Bestellungen (später).
 
-### 9.7 Daten aus Ordo (lesend, lose)
+### 9.7 Auftragsweg (Ordo-Vertrag 1.22, 5.13.2)
+Vectura hört auf `ordo.position_path.collect` (nur der Name) und meldet im Abschnitt `shipping` je Position **einen** Schritt `vectura:label`
+„Paketschein“ bzw. bei Abholung `vectura:pickup` „Abholung“: `current` bei `ready_to_ship`, `done` bei `shipped`/`delivered`, sonst `planned`
+(storniert: keiner); `stationIds` = Ordo-Stationen der Typen `list:ld.vectura.dispatch/ship` bzw. `/pickup`; keine Aktionen, nicht überspringbar.
+
+### 9.8 Daten aus Ordo (lesend, lose)
 Vectura liest per SQL nur lesend `ld_ordo_position` (Status, `target`, `goods_in`, `hold_reason`, `stage_id`) und `ld_ordo_stage_translation`
 (Stand als Text, Sprache des Benutzers) – wie seit V1, ohne Klassen und Fremdschlüssel. Ändert Ordo diese Spalten, gilt das als
 Vertragsänderung für Vectura.
