@@ -73,9 +73,13 @@ final class DispatchBoardTest extends TestCase
 
         $this->assertSame(2, \count($board['orders']));
         $first = $board['orders'][0];
-        // Position b ist komplett versendet und fällt heraus, a hat noch 3 offen, Sendung zu Bestellung 2 ist storniert
-        $this->assertSame(1, \count($first['positions']));
+        // Position b ist komplett versendet (steht als „versendet“ in der Karte), a hat noch 3 offen, Sendung zu Bestellung 2 ist storniert
+        $this->assertSame(2, \count($first['positions']));
         $this->assertSame(3, $first['positions'][0]['open']);
+        $this->assertSame('shipped', $first['positions'][1]['status']);
+        $this->assertSame(['ready' => 1, 'missing' => 0, 'direct' => 0, 'shipped' => 1, 'total' => 2], $first['summary']);
+        $this->assertTrue($first['complete']);
+        $this->assertSame(['a'], $first['shippable']);
         $this->assertSame(1, $board['orders'][1]['positions'][0]['open']);
     }
 
@@ -91,5 +95,130 @@ final class DispatchBoardTest extends TestCase
         $this->assertSame(0, \count($search['orders']));
         $search = DispatchBoard::build($rows, [], self::TODAY, DispatchBoard::AREA_SHIP, '12 - 1');
         $this->assertSame(['12'], array_column($search['orders'], 'orderNumber'));
+    }
+
+    /**
+     * @param array<string, mixed> $extra
+     *
+     * @return array<string, mixed>
+     */
+    private static function pos(string $order, string $line, int $pos, string $state, array $extra = []): array
+    {
+        return $extra + ['state' => $state, 'customerId' => 'k' . $order] + self::row($order, $line, $pos, 1, '2026-12-10');
+    }
+
+    public function testOutboxShowsMissingPositionsGreyAndLocks(): void
+    {
+        // Stufe 4: 4 Positionen, 3 verpackt, 1 noch im Druck; eine Bestellung ohne versandbereite Position liegt nicht im Korb
+        $rows = [
+            self::pos('1', 'a', 1, 'ready_to_ship'),
+            self::pos('1', 'b', 2, 'ready_to_ship'),
+            self::pos('1', 'c', 3, 'ready_to_ship'),
+            self::pos('1', 'd', 4, 'in_production', ['stage' => 'Druck Mimaki D', 'deliveryDate' => '2026-12-09']),
+            self::pos('2', 'e', 1, 'in_production'),
+        ];
+        $board = DispatchBoard::build($rows, [], self::TODAY, DispatchBoard::AREA_SHIP);
+
+        $this->assertSame(['11'], array_column($board['orders'], 'orderNumber'));
+        $order = $board['orders'][0];
+        $this->assertFalse($order['complete']);
+        $this->assertSame(['ready' => 3, 'missing' => 1, 'direct' => 0, 'shipped' => 0, 'total' => 4], $order['summary']);
+        $this->assertSame('missing', $order['positions'][3]['status']);
+        $this->assertSame('Druck Mimaki D', $order['positions'][3]['stage']);
+        // Termin der fehlenden Position zählt mit (heute), die Bestellung ist dringend
+        $this->assertSame('today', $order['urgency']);
+        $this->assertSame([], $order['shippable']);
+        $this->assertSame(['ship' => 0, 'pickup' => 0], $board['complete']);
+        $this->assertSame(3, $board['positions']['ship']);
+
+        $card = DispatchBoard::order(array_slice($rows, 0, 4), [], [], self::TODAY);
+        $this->assertNotNull(DispatchBoard::denyReason($card, ['a', 'b', 'c']));
+        $this->assertStringContainsString('nicht vollständig', (string) DispatchBoard::denyReason($card, ['a']));
+    }
+
+    public function testPartialReleaseUnlocksOnlyReleasedPositions(): void
+    {
+        $rows = [
+            self::pos('1', 'a', 1, 'ready_to_ship'),
+            self::pos('1', 'b', 2, 'ready_to_ship'),
+            self::pos('1', 'c', 3, 'ready_to_ship'),
+            self::pos('1', 'd', 4, 'in_production'),
+        ];
+        $releases = [['releaseId' => 'r1', 'orderId' => '1', 'lineItemIds' => ['a', 'b', 'c', 'd'], 'reason' => 'Kunde wartet, Rest folgt']];
+        $card = DispatchBoard::order($rows, [], $releases, self::TODAY);
+
+        $this->assertNotNull($card);
+        // d ist freigegeben, aber noch nicht da: versendet wird nur, was im Korb liegt
+        $this->assertSame(['a', 'b', 'c'], $card['shippable']);
+        $this->assertSame('Kunde wartet, Rest folgt', $card['release']['reason']);
+        $this->assertNull(DispatchBoard::denyReason($card, ['a', 'b', 'c']));
+        $this->assertNotNull(DispatchBoard::denyReason($card, ['a', 'd']));
+        $this->assertSame('Eine gewählte Position gehört nicht zu dieser Bestellung.', DispatchBoard::denyReason($card, ['x']));
+
+        // Nach der Teillieferung: a–c versendet, d kommt später in den Korb → vollständig, nur d versendbar
+        $after = [
+            self::pos('1', 'a', 1, 'shipped'),
+            self::pos('1', 'b', 2, 'shipped'),
+            self::pos('1', 'c', 3, 'shipped'),
+            self::pos('1', 'd', 4, 'ready_to_ship'),
+        ];
+        $card = DispatchBoard::order($after, [], [], self::TODAY);
+        $this->assertTrue($card['complete']);
+        $this->assertSame(['d'], $card['shippable']);
+        $this->assertNull(DispatchBoard::denyReason($card, ['d']));
+    }
+
+    public function testDirectSupplierPositionsDoNotBlockAndCancelledAreHidden(): void
+    {
+        $rows = [
+            self::pos('1', 'a', 1, 'ready_to_ship'),
+            self::pos('1', 'b', 2, 'supplier_ordered', ['target' => 'supplier', 'goodsIn' => false]),
+            self::pos('1', 'c', 3, 'supplier_ordered', ['target' => 'supplier', 'goodsIn' => true]),
+            self::pos('1', 'd', 4, 'cancelled'),
+        ];
+        $card = DispatchBoard::order($rows, [], [], self::TODAY);
+
+        $this->assertSame(['a', 'b', 'c'], array_column($card['positions'], 'orderLineItemId'));
+        $this->assertSame(['ready', 'direct', 'missing'], array_column($card['positions'], 'status'));
+        $this->assertFalse($card['complete']);
+
+        $card = DispatchBoard::order(array_slice($rows, 0, 2), [], [], self::TODAY);
+        $this->assertTrue($card['complete']);
+        $this->assertSame(['a'], $card['shippable']);
+        $this->assertNull(DispatchBoard::order([self::pos('1', 'b', 2, 'supplier_ordered', ['target' => 'supplier'])], [], [], self::TODAY));
+    }
+
+    public function testCollectHintForSameCustomer(): void
+    {
+        $rows = [
+            self::pos('1', 'a', 1, 'ready_to_ship', ['customerId' => 'kunde-x']),
+            self::pos('2', 'b', 1, 'ready_to_ship', ['customerId' => 'kunde-x']),
+            self::pos('2', 'c', 2, 'in_production', ['customerId' => 'kunde-x']),
+            self::pos('3', 'd', 1, 'ready_to_ship', ['customerId' => 'kunde-y']),
+            self::pos('4', 'e', 1, 'ready_to_ship', ['customerId' => 'kunde-x', 'pickup' => true]),
+        ];
+        $board = DispatchBoard::build($rows, [], self::TODAY, DispatchBoard::AREA_SHIP, '12');
+
+        // Suche zeigt nur Bestellung 12, der Hinweis nennt trotzdem 11 (gleicher Kunde, gleicher Bereich, nicht die Abholung 14)
+        $this->assertSame(['12'], array_column($board['orders'], 'orderNumber'));
+        $this->assertSame([['orderId' => '1', 'orderNumber' => '11', 'complete' => true]], $board['orders'][0]['related']);
+        $this->assertSame(['ship' => 2, 'pickup' => 1], $board['complete']);
+    }
+
+    public function testPickupReadyMarker(): void
+    {
+        $rows = [
+            self::pos('1', 'a', 1, 'ready_to_ship', ['pickup' => true, 'pickupReady' => ['at' => '2026-12-09T10:00:00+00:00', 'lineItemIds' => ['a']]]),
+            self::pos('1', 'b', 2, 'ready_to_ship', ['pickup' => true, 'pickupReady' => ['at' => '2026-12-09T10:00:00+00:00', 'lineItemIds' => ['a']]]),
+        ];
+        $board = DispatchBoard::build($rows, [], self::TODAY, DispatchBoard::AREA_PICKUP);
+        $order = $board['orders'][0];
+        $this->assertSame('2026-12-09T10:00:00+00:00', $order['pickupReadyAt']);
+        $this->assertSame([true, false], array_column($order['positions'], 'pickupReady'));
+
+        // Merker ohne Positionsliste (aus Opus) gilt für die ganze Bestellung
+        $rows[0]['pickupReady'] = $rows[1]['pickupReady'] = ['at' => '2026-12-09T10:00:00+00:00'];
+        $order = DispatchBoard::build($rows, [], self::TODAY, DispatchBoard::AREA_PICKUP)['orders'][0];
+        $this->assertSame([true, true], array_column($order['positions'], 'pickupReady'));
     }
 }

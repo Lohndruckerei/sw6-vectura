@@ -98,10 +98,11 @@ final class PickupChange
      * Merker „Abholbereit ausgelöst“: Zeitpunkt der letzten Meldung und die gemeldeten Gruppen.
      *
      * @param array<string, mixed>|null $current bisheriger Wert
+     * @param list<string>|null $lineItemIds gemeldete Positionen aus dem Ausgangskorb (Stufe 4), null = ganze Gruppe (Opus)
      *
-     * @return array{at: string, groupKeys: list<string>}
+     * @return array{at: string, groupKeys: list<string>, lineItemIds?: list<string>}
      */
-    public static function readyMarker(?array $current, ?string $groupKey, \DateTimeInterface $at): array
+    public static function readyMarker(?array $current, ?string $groupKey, \DateTimeInterface $at, ?array $lineItemIds = null): array
     {
         $groupKeys = [];
         foreach (\is_array($current['groupKeys'] ?? null) ? $current['groupKeys'] : [] as $key) {
@@ -113,7 +114,20 @@ final class PickupChange
             $groupKeys[] = $groupKey;
         }
 
-        return ['at' => $at->format(\DATE_ATOM), 'groupKeys' => $groupKeys];
+        $marker = ['at' => $at->format(\DATE_ATOM), 'groupKeys' => $groupKeys];
+        // Ausgangskorb (Stufe 4): gemeldete Positionen sammeln. Ein Merker ohne Liste (aus Opus) gilt für die ganze Bestellung
+        // und bleibt so; erst eine Meldung aus dem Korb an einem neuen Merker führt die Liste.
+        if ($lineItemIds !== null && ($current === null || \is_array($current['lineItemIds'] ?? null))) {
+            $known = \is_array($current['lineItemIds'] ?? null) ? $current['lineItemIds'] : [];
+            $marker['lineItemIds'] = array_values(array_unique(array_merge(
+                array_filter($known, 'is_string'),
+                array_map('strtolower', array_filter($lineItemIds, 'is_string'))
+            )));
+        } elseif (\is_array($current['lineItemIds'] ?? null)) {
+            $marker['lineItemIds'] = $current['lineItemIds'];
+        }
+
+        return $marker;
     }
 
     private static function hex(mixed $value): ?string

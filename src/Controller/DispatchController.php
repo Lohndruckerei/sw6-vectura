@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Controller;
 
+use Lohndruckerei\Vectura\Service\Dispatch\DispatchBoard;
 use Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader;
+use Lohndruckerei\Vectura\Service\Dispatch\PartialReleaseStore;
+use Lohndruckerei\Vectura\Service\Pickup\PickupReadySubscriber;
 use Lohndruckerei\Vectura\Service\ShipmentException;
 use Lohndruckerei\Vectura\Service\ShipmentService;
 use Shopware\Core\Framework\Api\Context\AdminApiSource;
@@ -18,9 +21,14 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Versand-Arbeitsplatz (V1): Liste „heute zu versenden“ und Sammelmeldung „versendet“. Die Liste liest versandbereite
- * Positionen aus Ordo (lose, nur lesend); das Melden ruft dieselbe Funktion wie der Reiter „Sendungen“ der Bestellung
- * (ShipmentService::registerExternal, Quelle `manual`), Ordo schaltet danach selbst (V3).
+ * Versand-Arbeitsplatz bzw. Station „Versand“ als **Ausgangskorb** (V1, Stationen Stufe 4): Karte je Bestellung mit allen
+ * Positionen, Paketschein (Sendung melden) und „Abholbereit melden“. Die Liste liest die Positionen aus Ordo (lose, nur lesend);
+ * das Melden ruft dieselbe Funktion wie der Reiter „Sendungen“ der Bestellung (ShipmentService::registerExternal, Quelle
+ * `manual`), Ordo schaltet danach selbst (V3).
+ *
+ * **Sperre (Stufe 4):** Hat die Bestellung Positionen in Ordo, gehen nur Positionen raus, die im Korb liegen, und nur wenn die
+ * Bestellung vollständig ist oder eine Teillieferung (Freigabe von Ordo) sie umfasst (DispatchBoard::denyReason). Ohne Ordo
+ * keine Sperre. `registerExternal` aus Lieferant, Opus oder Ordo bleibt ohne Sperre.
  */
 #[Route(defaults: [PlatformRequest::ATTRIBUTE_ROUTE_SCOPE => ['api']])]
 class DispatchController
@@ -35,6 +43,8 @@ class DispatchController
         private readonly DispatchLoader $loader,
         private readonly ShipmentService $shipmentService,
         private readonly EntityRepository $userRepository,
+        private readonly PartialReleaseStore $releases,
+        private readonly PickupReadySubscriber $pickupReady,
     ) {
     }
 
@@ -42,12 +52,13 @@ class DispatchController
      * `area` = ship | pickup, `term` Suche, `untilTomorrow` = 1 nur bis morgen fällige.
      */
     #[Route(path: '/api/_action/ld-vectura/dispatch/list', name: 'api.action.ld_vectura.dispatch.list', defaults: ['_acl' => ['ld_vectura_shipment:read', 'order:read']], methods: ['GET'])]
-    public function list(Request $request): JsonResponse
+    public function list(Request $request, Context $context): JsonResponse
     {
         return new JsonResponse(['data' => $this->loader->list(
             (string) $request->query->get('area', 'ship'),
             (string) $request->query->get('term', ''),
             $request->query->getBoolean('untilTomorrow'),
+            $context->getLanguageId(),
         )]);
     }
 
@@ -83,6 +94,7 @@ class DispatchController
                 if (!\is_array($order)) {
                     throw ShipmentException::invalidInput('Eintrag ist keine Bestellung.');
                 }
+                $card = $this->guard($orderId, $order['lineItems'] ?? [], $context);
                 $externalId = \is_string($order['externalId'] ?? null) && trim($order['externalId']) !== ''
                     ? trim($order['externalId'])
                     : 'manual:' . Uuid::randomHex();
@@ -97,6 +109,10 @@ class DispatchController
                     'actor' => $actor,
                     'notifyCustomer' => ShipmentService::notifyCustomer($order['notifyCustomer'] ?? false, ShipmentService::SOURCE_MANUAL),
                 ], $context);
+                // Teillieferung verbraucht: der Rest bleibt im Korb und wartet wieder auf Vollständigkeit
+                if ($card !== null && !$card['complete'] && $card['release'] !== null) {
+                    $this->releases->markUsed($card['release']['releaseId'], $result['shipmentId']);
+                }
                 $results[] = [
                     'orderId' => $orderId,
                     'ok' => true,
@@ -110,6 +126,66 @@ class DispatchController
         }
 
         return new JsonResponse(['data' => ['results' => $results]]);
+    }
+
+    /**
+     * „Abholbereit melden“ (Station Abholung, Stufe 4): `{ orderId, lineItemIds[], notifyCustomer? }`. Gleiche Sperre wie beim
+     * Paketschein. Setzt den Merker `ld_vectura_pickup_ready` (mit Positionen) und löst mit `notifyCustomer` (Vorgabe an) die Mail
+     * „Abholbereit“ aus (Flow `ld_vectura.pickup.ready`, `source = vectura`). Danach bleibt die Bestellung in „Abholung“, bis
+     * „Abgeholt“ (= `ship` ohne Sendungsnummer) sie als versendet meldet; erst das verbraucht eine Teillieferung.
+     */
+    #[Route(path: '/api/_action/ld-vectura/dispatch/pickup-ready', name: 'api.action.ld_vectura.dispatch.pickup_ready', defaults: ['_acl' => ['ld_vectura.ship', 'order:update']], methods: ['POST'])]
+    public function pickupReady(Request $request, Context $context): JsonResponse
+    {
+        $orderId = (string) $request->request->get('orderId', '');
+        $lineItemIds = $request->request->all()['lineItemIds'] ?? [];
+        $lineItemIds = \is_array($lineItemIds) ? array_values(array_filter($lineItemIds, 'is_string')) : [];
+        if (!Uuid::isValid($orderId) || $lineItemIds === []) {
+            return self::error(400, 'LD_VECTURA__INVALID_INPUT', 'orderId und mindestens eine Position sind Pflicht.');
+        }
+        try {
+            $this->guard($orderId, array_map(static fn (string $id): array => ['orderLineItemId' => $id], $lineItemIds), $context);
+        } catch (ShipmentException $e) {
+            return self::error(400, 'LD_VECTURA__' . strtoupper($e->getErrorCode()), $e->getMessage());
+        }
+        $notify = $request->request->has('notifyCustomer') ? $request->request->getBoolean('notifyCustomer') : true;
+        if (!$this->pickupReady->report($orderId, $lineItemIds, $notify, $context)) {
+            return self::error(400, 'LD_VECTURA__NOT_PICKUP', 'Diese Bestellung wird nicht abgeholt.');
+        }
+
+        return new JsonResponse(['data' => ['orderId' => strtolower($orderId), 'lineItemIds' => array_map('strtolower', $lineItemIds), 'notifyCustomer' => $notify]]);
+    }
+
+    /**
+     * Sperre des Ausgangskorbs. Null = keine Ordo-Akte (frei), sonst die Karte der Bestellung.
+     *
+     * @param mixed $lineItems `[{ orderLineItemId }]`
+     *
+     * @return array<string, mixed>|null
+     */
+    private function guard(string $orderId, mixed $lineItems, Context $context): ?array
+    {
+        if (!$this->loader->hasOrdoPositions($orderId)) {
+            return null;
+        }
+        $ids = [];
+        foreach (\is_array($lineItems) ? $lineItems : [] as $item) {
+            if (\is_array($item) && \is_string($item['orderLineItemId'] ?? null)) {
+                $ids[] = $item['orderLineItemId'];
+            }
+        }
+        $card = $this->loader->outboxOrder($orderId, $context->getLanguageId())['order'];
+        $reason = DispatchBoard::denyReason($card, $ids);
+        if ($reason !== null) {
+            throw ShipmentException::orderIncomplete($reason);
+        }
+
+        return $card;
+    }
+
+    private static function error(int $status, string $code, string $detail): JsonResponse
+    {
+        return new JsonResponse(['errors' => [['status' => (string) $status, 'code' => $code, 'detail' => $detail]]], $status);
     }
 
     /**

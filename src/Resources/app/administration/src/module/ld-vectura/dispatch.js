@@ -1,5 +1,5 @@
 /**
- * Hilfsfunktionen des Versand-Arbeitsplatzes (V1), ohne Vue.
+ * Hilfsfunktionen des Versand-Arbeitsplatzes bzw. Ausgangskorbs (V1, Stationen Stufe 4), ohne Vue.
  */
 import { request, splitTrackingCodes } from './component/lv-order-shipments/shipments';
 
@@ -7,6 +7,9 @@ export const DISPATCH_ROUTE = 'ld.vectura.dispatch';
 export const DISPATCH_AREAS = ['ship', 'pickup', 'done'];
 export const DEFAULT_AREA = 'ship';
 export const URGENCY_STATE = { overdue: 'err', today: 'warn', tomorrow: 'warn', later: 'off', none: 'off' };
+
+/** Stand einer Position im Ausgangskorb: im Korb, fehlt noch, kommt direkt vom Lieferanten, schon versendet */
+export const POSITION_ICON = { ready: 'regular-inbox', missing: 'regular-clock', direct: 'regular-truck', shipped: 'regular-checkmark-s' };
 
 const BASE = '/_action/ld-vectura/dispatch';
 
@@ -39,8 +42,30 @@ export function shipOrders(entries) {
             trackingCodes: splitTrackingCodes(entry.trackingText),
             notifyCustomer: entry.notifyCustomer,
             externalId: entry.externalId,
+            ...(entry.carrierName ? { carrierName: entry.carrierName } : {}),
         })),
     });
+}
+
+/** Abholung: „Abholbereit melden“ für die gewählten Positionen (Mail „Abholbereit“ mit notifyCustomer). */
+export function reportPickupReady(orderId, lineItemIds, notifyCustomer) {
+    return request('post', `${BASE}/pickup-ready`, { orderId, lineItemIds, notifyCustomer });
+}
+
+/**
+ * Teillieferung freigeben: Knopf und Vertrag führt Ordo (Konzept 4.7, Ordo-Vertrag 1.24). Ordo prüft, protokolliert und meldet
+ * die Freigabe an Vectura (Ereignis), danach liegen die gewählten Positionen versandbereit im Korb.
+ */
+export function releasePartial(order, positions, reason) {
+    return request('post', `/_action/ld-ordo/order/${order.ordoOrderId}/partial-delivery`, {
+        positionIds: positions.map((position) => position.ordoPositionId),
+        reason,
+    });
+}
+
+/** Positionen, die gerade versendet werden dürfen (vollständig oder Teillieferung), als Menge. */
+export function shippableSet(order) {
+    return new Set((order?.shippable ?? []).map((id) => String(id).toLowerCase()));
 }
 
 /** Eine neue Kennung je Bestellung und Klick: ein Doppelklick liefert dieselbe Sendung (idempotent). */
@@ -62,6 +87,16 @@ export function timeLabel(value) {
     const date = new Date(value);
 
     return Number.isNaN(date.getTime()) ? '–' : date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+}
+
+/** ISO-Zeit als „09.12. 14:05“ */
+export function dateTimeLabel(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return '–';
+    }
+
+    return `${date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} ${timeLabel(value)}`;
 }
 
 let summary = null;

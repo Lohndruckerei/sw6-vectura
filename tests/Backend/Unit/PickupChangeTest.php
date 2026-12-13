@@ -181,6 +181,12 @@ final class PickupChangeTest extends TestCase
         self::assertSame(['at' => '2026-12-06T14:05:00+00:00', 'groupKeys' => ['g1']], PickupChange::readyMarker(null, 'g1', $at));
         self::assertSame(['g1', 'g2'], PickupChange::readyMarker(['groupKeys' => ['g1']], 'g2', $at)['groupKeys']);
         self::assertSame(['g1'], PickupChange::readyMarker(['groupKeys' => ['g1']], 'g1', $at)['groupKeys']);
+        // Ausgangskorb (Stufe 4): Positionen sammeln; ein Merker aus Opus (ohne Liste) gilt weiter für die ganze Bestellung
+        $first = PickupChange::readyMarker(null, null, $at, ['A', 'b']);
+        self::assertSame(['a', 'b'], $first['lineItemIds']);
+        self::assertSame(['a', 'b', 'c'], PickupChange::readyMarker($first, null, $at, ['c', 'a'])['lineItemIds']);
+        self::assertSame(['a', 'b'], PickupChange::readyMarker($first, 'g1', $at)['lineItemIds']);
+        self::assertFalse(isset(PickupChange::readyMarker(['groupKeys' => ['g1']], null, $at, ['a'])['lineItemIds']));
         self::assertSame([], PickupChange::readyMarker(null, null, $at)['groupKeys']);
     }
 

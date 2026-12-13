@@ -448,7 +448,7 @@
             "labelActor": "gemeldet von {name}",
             "labelLineItems": "Positionen",
             "labelQuantityUnknown": "Menge unbekannt (weiteres Paket)",
-            "helpQuantityUnknown": "Für ein zusätzliches Paket, dessen Stückzahl niemand kennt (z. B. Nachsendung). Die versendete Menge und der Lieferstatus ändern sich dann nicht; die Mail sagt „weiteres Paket zu …“.",
+            "helpQuantityUnknown": "Weiteres Paket ohne Stückzahl, z. B. ein zweites Paket derselben Position, dessen Inhalt der Lieferant nicht gemeldet hat.",
             "labelCarrier": "Versanddienstleister",
             "placeholderCarrier": "Ohne Auswahl",
             "helpCarrier": "Bestimmt den Verfolgungslink und die Frist für Transportschäden. Beispiel: DHL.",
@@ -514,7 +514,6 @@
                 "other": "Hinweis der Schnittstelle: {code}"
             },
             "textQuantityUnknown": "Menge unbekannt",
-            "helpQuantityUnknown": "Weiteres Paket ohne Stückzahl, z. B. ein zweites Paket derselben Position, dessen Inhalt der Lieferant nicht gemeldet hat.",
             "note": {
                 "toPickup": "Versandart am {date} auf „Abholung“ umgestellt – bitte prüfen:",
                 "toShipping": "Versandart am {date} von „Abholung“ auf Versand umgestellt – bitte prüfen:",
@@ -915,7 +914,6 @@
             "notifyLabel": "Kunden benachrichtigen",
             "notifyHelp": "Schickt dem Kunden die Mail „Deine Sendung ist unterwegs“ mit der Sendungsnummer. Vorgabe: an, sobald eine Nummer eingetragen ist.",
             "shipButton": "Als versendet melden",
-            "pickupNote": "Abholung: Es wird kein Paket versendet. Der Abschluss läuft wie bisher über Opus und Ordo.",
             "shipped": "Bestellung {number}: als versendet gemeldet.",
             "shipFailed": "Bestellung {number}: nicht gemeldet. {detail}",
             "loadError": "Die Liste konnte nicht geladen werden. {detail}",
@@ -926,14 +924,14 @@
                 "ship": {
                     "tab": "Zu versenden",
                     "title": "Heute zu versenden",
-                    "info": "Hier stehen alle Positionen, die in Ordo „Versandbereit“ sind, nach Liefertermin sortiert: Überfälliges zuerst. Trage die Sendungsnummer ein und melde die Bestellung als versendet, oder wähle mehrere Bestellungen und melde sie in einem Schritt. Ordo schaltet danach selbst auf „Komplett versendet“ bzw. „Teilweise versendet“.",
+                    "info": "Der Ausgangskorb: Je Bestellung eine Karte mit allen Positionen, sortiert nach Liefertermin, Überfälliges zuerst. Was an der Verpackung quittiert ist, liegt im Korb; was noch fehlt, steht grau mit seinem Stand da. Den Paketschein (Sendungsnummer eintragen und melden) gibt es erst, wenn alles da ist – oder für eine freigegebene Teillieferung. Ordo schaltet danach selbst auf „Komplett versendet“ bzw. „Teilweise versendet“.",
                     "emptyTitle": "Nichts zu versenden",
                     "emptyText": "Alle versandbereiten Positionen sind gemeldet. Neue erscheinen hier, sobald Ordo sie auf „Versandbereit“ setzt."
                 },
                 "pickup": {
                     "tab": "Abholung",
                     "title": "Zur Abholung bereit",
-                    "info": "Positionen mit der Versandart Abholung. Sie gehen nicht per Paket raus und stehen deshalb getrennt. Hier siehst du, was abholbereit liegt.",
+                    "info": "Bestellungen mit der Versandart Abholung, genauso als Ausgangskorb: Erst wenn alle Positionen da sind (oder eine Teillieferung freigegeben ist), meldest du „Abholbereit“. Holt der Kunde ab, klickst du „Abgeholt“.",
                     "emptyTitle": "Nichts zur Abholung",
                     "emptyText": "Es liegt keine versandbereite Ware zur Abholung."
                 },
@@ -955,6 +953,68 @@
                 "status": "Status",
                 "status_shipped": "Versendet",
                 "status_cancelled": "Storniert"
+            },
+            "outbox": {
+                "complete": "Vollständig",
+                "inBox": "{ready} von {total} im Korb",
+                "releaseChip": "Teillieferung freigegeben",
+                "releaseTitle": "Teillieferung: {reason} (von {user}, {date})",
+                "pickupReadyChip": "Abholbereit seit {date}",
+                "pickupReady": "abholbereit gemeldet",
+                "related": "Kunde hat noch eine versandbereite Bestellung im Korb – zusammen verschicken? | Kunde hat noch {count} versandbereite Bestellungen im Korb – zusammen verschicken?",
+                "relatedComplete": "vollständig",
+                "relatedIncomplete": "unvollständig",
+                "missing": "fehlt noch · {stage}",
+                "status": {
+                    "ready": "im Ausgangskorb",
+                    "missing": "fehlt noch",
+                    "direct": "kommt direkt vom Lieferanten",
+                    "shipped": "schon versendet"
+                },
+                "state": {
+                    "new": "Neu",
+                    "awaiting_info": "Wartet auf Angaben",
+                    "awaiting_artwork": "Wartet auf Druckdaten",
+                    "artwork_check": "Datenprüfung",
+                    "artwork_rejected": "Druckdaten abgelehnt",
+                    "awaiting_approval": "Wartet auf Freigabe",
+                    "awaiting_payment": "Wartet auf Zahlung",
+                    "released": "Freigegeben",
+                    "supplier_ordered": "Beim Lieferanten bestellt",
+                    "in_production": "In Produktion",
+                    "ready_to_ship": "Versandbereit",
+                    "shipped": "Versendet",
+                    "delivered": "Zugestellt",
+                    "on_hold": "Angehalten",
+                    "cancelled": "Storniert"
+                },
+                "locked": {
+                    "ship": "Paketschein erst, wenn alle Positionen im Ausgangskorb liegen. Soll ein Teil vorab raus, gib eine Teillieferung frei.",
+                    "pickup": "Abholbereit erst, wenn alle Positionen im Ausgangskorb liegen. Soll ein Teil vorab abgeholt werden, gib eine Teillieferung frei."
+                },
+                "partialButton": "Teillieferung …",
+                "partialTitle": "Teillieferung für Bestellung {number}",
+                "partialText": "Wähle die Positionen, die jetzt rausgehen. Der Rest bleibt im Ausgangskorb und geht später hinterher. Die Rechnung kommt erst, wenn alles versendet ist. Ob der Kunde für die zweite Sendung Versandkosten zahlt, entscheidet der Kundenservice im Einzelfall.",
+                "partialReason": "Grund",
+                "partialReasonPlaceholder": "z. B. Kunde wartet dringend, Rest folgt",
+                "partialReasonHelp": "Pflicht. Steht im Protokoll der Bestellung (Ordo) und an der Karte, damit alle wissen, warum geteilt wurde.",
+                "partialConfirm": "Teillieferung freigeben",
+                "partialDone": "Teillieferung für {number} freigegeben. Jetzt Sendungsnummer eintragen und melden.",
+                "shipPartialButton": "Teillieferung melden",
+                "onlyComplete": "Nur versandfertige",
+                "onlyCompleteHelp": "Zeigt nur Bestellungen, die jetzt raus dürfen: vollständig oder mit freigegebener Teillieferung.",
+                "pickupNotifyLabel": "Kunden benachrichtigen",
+                "pickupNotifyHelp": "Schickt die Mail „Abholbereit“ mit Abholadresse und Hinweis.",
+                "pickupReadyButton": "Abholbereit melden",
+                "pickupReadyDone": "Bestellung {number} ist abholbereit gemeldet.",
+                "pickupWaiting": "Abholbereit gemeldet. Wenn der Kunde die Ware mitnimmt, „Abgeholt“ klicken.",
+                "pickedUpButton": "Abgeholt",
+                "pickupCarrier": "Abholung",
+                "helpTitle": "So geht’s",
+                "help": {
+                    "ship": "1. Positionen kommen hierher, sobald sie an der Verpackung quittiert sind. · 2. Fehlt noch etwas, steht es grau mit seinem Stand da. · 3. Ist alles da: Sendungsnummer eintragen, „Als versendet melden“. · 4. Soll ein Teil vorab raus: „Teillieferung …“, Positionen wählen, Grund angeben.",
+                    "pickup": "1. Positionen kommen hierher, sobald sie an der Verpackung quittiert sind. · 2. Ist alles da: „Abholbereit melden“ (Mail an den Kunden). · 3. Holt der Kunde ab: „Abgeholt“."
+                }
             }
         }
     },

@@ -1,4 +1,4 @@
-// Versand-Arbeitsplatz (V1). Farben aus dem gemeinsamen Admin-Design (Meteor-Tokens), Präfix lv-.
+// Versand-Arbeitsplatz (V1) und Ausgangskorb (Stationen Stufe 4). Farben aus dem gemeinsamen Admin-Design (Meteor-Tokens), Präfix lv-.
 $lv-text2: var(--color-text-secondary-default, #52667a);
 $lv-border: var(--color-border-primary-default, #d1d9e0);
 $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
@@ -86,7 +86,7 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
     &__position {
         display: grid;
-        grid-template-columns: auto 110px minmax(0, 1fr) 120px 96px;
+        grid-template-columns: 18px 110px minmax(0, 1fr) minmax(120px, 280px) 96px;
         align-items: center;
         gap: 12px;
         padding: 6px 0;
@@ -95,6 +95,63 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
         &:last-child {
             border-bottom: 0;
         }
+
+        // fehlt noch: grau mit Stand (vec-ST-3); direkt vom Lieferanten und schon versendet: zurückgenommen
+        &--missing,
+        &--direct,
+        &--shipped {
+            color: $lv-text2;
+        }
+
+        &--missing .lv-dispatch__pos-label,
+        &--missing .lv-dispatch__pos-number {
+            opacity: 0.7;
+        }
+
+        &--shipped .lv-dispatch__pos-label {
+            text-decoration: line-through;
+        }
+    }
+
+    &__pos-icon {
+        display: inline-flex;
+        justify-content: center;
+        color: $lv-text2;
+    }
+
+    &__pos-hint {
+        font-style: italic;
+    }
+
+    &__related {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 6px;
+        margin: 0;
+        padding: 6px 14px;
+        background: $lv-sunken;
+        color: $lv-text2;
+    }
+
+    &__related-state {
+        color: $lv-text2;
+    }
+
+    &__locked {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        padding: 10px 14px 12px;
+        border-top: 1px solid $lv-border;
+        color: $lv-text2;
+    }
+
+    &__partial-list {
+        list-style: none;
+        margin: 8px 0 12px;
+        padding: 0;
     }
 
     &__pos-number {

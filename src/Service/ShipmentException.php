@@ -18,6 +18,8 @@ class ShipmentException extends \RuntimeException
     public const SHIPPING_METHOD_NOT_FOUND = 'shipping_method_not_found';
     public const UNCHANGED = 'unchanged';
     public const DAMAGE_REPORT_NOT_FOUND = 'damage_report_not_found';
+    /** Ausgangskorb (Stufe 4): Bestellung unvollständig und keine passende Teillieferung */
+    public const ORDER_INCOMPLETE = 'order_incomplete';
 
     public function __construct(private readonly string $errorCode, string $message)
     {
@@ -57,6 +59,11 @@ class ShipmentException extends \RuntimeException
     public static function shippingMethodNotFound(string $shippingMethodId): self
     {
         return new self(self::SHIPPING_METHOD_NOT_FOUND, \sprintf('Versandart %s nicht gefunden.', $shippingMethodId));
+    }
+
+    public static function orderIncomplete(string $reason): self
+    {
+        return new self(self::ORDER_INCOMPLETE, $reason);
     }
 
     public static function damageReportNotFound(string $id): self

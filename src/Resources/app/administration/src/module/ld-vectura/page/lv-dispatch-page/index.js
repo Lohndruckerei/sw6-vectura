@@ -1,17 +1,19 @@
 import './lv-dispatch-page.scss';
 import { apiErrorMessage } from '../../component/lv-order-shipments/shipments';
 import {
-    DEFAULT_AREA, DISPATCH_AREAS, DISPATCH_ROUTE, URGENCY_STATE, dateLabel, fetchList, fetchShippedToday, newExternalId,
-    shipOrders, timeLabel,
+    DEFAULT_AREA, DISPATCH_AREAS, DISPATCH_ROUTE, POSITION_ICON, URGENCY_STATE, dateLabel, fetchList, fetchShippedToday,
+    dateTimeLabel, newExternalId, releasePartial, reportPickupReady, shipOrders, shippableSet, timeLabel,
 } from '../../dispatch';
 
 /**
- * Versand-Arbeitsplatz „Heute zu versenden“ (V1) im gemeinsamen Rahmen ldd-workspace-frame (DESIGN 7.12).
+ * Station „Versand“ als **Ausgangskorb** (V1, Stationen Stufe 4, Konzept 4.7) im gemeinsamen Rahmen ldd-workspace-frame (DESIGN 7.12).
  *
- * Bereiche: „Zu versenden“ (in Ordo „Versandbereit“, ohne Abholung), „Abholung“ (nur Anzeige), „Heute versendet“.
- * Je Bestellung eine Karte mit den versandbereiten Positionen, Liefertermin mit Dringlichkeit, Sendungsnummer(n) und
- * „Als versendet melden“; Sammelaktion für alle gewählten Positionen. Gemeldet wird wie im Reiter „Sendungen“ der
- * Bestellung (Quelle manual); Ordo zieht danach nach (V3). Suche und Filter stehen in der Adresse.
+ * Bereiche: „Zu versenden“ (Paketversand), „Abholung“, „Heute versendet“. Je Bestellung eine Karte mit **allen** Positionen:
+ * im Korb (an der Verpackung quittiert), fehlend grau mit ihrem Stand, direkt vom Lieferanten, schon versendet. Paketschein
+ * (Sendungsnummer eintragen und melden) bzw. „Abholbereit melden“ gibt es erst, wenn alles da ist, oder für die Positionen einer
+ * Teillieferung (Freigabe über Ordo, mit Grund). Sammelhinweis (E13): weitere Bestellungen desselben Kunden im Korb.
+ * Gemeldet wird wie im Reiter „Sendungen“ der Bestellung (Quelle manual); Ordo zieht danach nach (V3). Der Server prüft die
+ * Sperre erneut. Suche und Filter stehen in der Adresse.
  */
 export default {
     template: `
@@ -105,6 +107,13 @@ export default {
                 @update:model-value="onShowAll"
             />
             <mt-switch
+                name="onlyComplete"
+                :model-value="onlyComplete"
+                :label="$tc('ld-vectura.dispatch.outbox.onlyComplete')"
+                :help-text="$tc('ld-vectura.dispatch.outbox.onlyCompleteHelp')"
+                @update:model-value="onOnlyComplete"
+            />
+            <mt-switch
                 v-if="activeArea === 'ship' && !showAll"
                 name="untilTomorrow"
                 :model-value="untilTomorrow"
@@ -132,6 +141,8 @@ export default {
             </template>
         </div>
 
+        <ldd-help-hint :title="$tc('ld-vectura.dispatch.outbox.helpTitle')">{{ $tc('ld-vectura.dispatch.outbox.help.' + activeArea) }}</ldd-help-hint>
+
         <p v-if="data && hiddenLater > 0" class="lv-dispatch__hidden">
             {{ $tc('ld-vectura.dispatch.hiddenLater', hiddenLater, { count: hiddenLater }) }}
             <a href="#" @click.prevent="onShowAll(true)">{{ $tc('ld-vectura.dispatch.showAllLink') }}</a>
@@ -148,10 +159,10 @@ export default {
             @button-click="resetFilter"
         />
 
-        <section v-for="order in orders" :key="order.orderId" class="lv-dispatch__order" :class="'lv-dispatch__order--' + order.urgency">
+        <section v-for="order in orders" :key="order.orderId" class="lv-dispatch__order" :class="['lv-dispatch__order--' + order.urgency, { 'lv-dispatch__order--incomplete': !order.complete }]">
             <header class="lv-dispatch__order-head">
                 <input
-                    v-if="activeArea === 'ship' && canShip"
+                    v-if="activeArea === 'ship' && canShip && order.shippable.length > 0"
                     type="checkbox"
                     class="lv-dispatch__check"
                     :checked="orderChecked(order)"
@@ -166,6 +177,25 @@ export default {
                 <span class="lv-dispatch__place">{{ placeLabel(order) }}</span>
                 <span class="lv-dispatch__method">{{ order.shippingMethod }}</span>
                 <span class="lv-dispatch__spacer"></span>
+                <ldd-status
+                    :state="order.complete ? 'ok' : 'warn'"
+                    :label="order.complete
+                        ? $tc('ld-vectura.dispatch.outbox.complete')
+                        : $tc('ld-vectura.dispatch.outbox.inBox', 0, { ready: order.summary.ready, total: order.summary.ready + order.summary.missing })"
+                />
+                <ldd-chip
+                    v-if="order.release"
+                    color="c2"
+                    icon="regular-layer-group"
+                    :label="$tc('ld-vectura.dispatch.outbox.releaseChip')"
+                    :title="releaseTitle(order)"
+                />
+                <ldd-chip
+                    v-if="order.pickupReadyAt"
+                    color="c3"
+                    icon="regular-warehouse"
+                    :label="$tc('ld-vectura.dispatch.outbox.pickupReadyChip', 0, { date: dateTimeLabel(order.pickupReadyAt) })"
+                />
                 <span class="lv-dispatch__due">
                     {{ $tc('ld-vectura.dispatch.dueLabel') }} {{ dateLabel(order.deliveryDate) }}
                     <ldd-status :state="urgencyState(order.urgency)" :label="$tc('ld-vectura.dispatch.urgency.' + order.urgency)" />
@@ -183,32 +213,74 @@ export default {
                 </button>
             </header>
 
+            <p v-if="order.related && order.related.length > 0" class="lv-dispatch__related">
+                <mt-icon name="regular-lightbulb" size="14px" />
+                {{ $tc('ld-vectura.dispatch.outbox.related', order.related.length, { count: order.related.length }) }}
+                <template v-for="(other, index) in order.related" :key="other.orderId">
+                    <router-link :to="{ name: 'sw.order.detail.general', params: { id: other.orderId } }">{{ other.orderNumber }}</router-link>
+                    <span class="lv-dispatch__related-state">({{ other.complete ? $tc('ld-vectura.dispatch.outbox.relatedComplete') : $tc('ld-vectura.dispatch.outbox.relatedIncomplete') }})</span><span v-if="index < order.related.length - 1">, </span>
+                </template>
+            </p>
+
             <div v-if="ordoPanel && panelOpen[order.orderId]" class="lv-dispatch__panel">
                 <component :is="ordoPanel" :order-id="order.orderId" />
             </div>
 
             <ul class="lv-dispatch__positions">
-                <li v-for="position in order.positions" :key="position.orderLineItemId" class="lv-dispatch__position">
+                <li
+                    v-for="position in order.positions"
+                    :key="position.orderLineItemId"
+                    class="lv-dispatch__position"
+                    :class="'lv-dispatch__position--' + position.status"
+                >
                     <input
-                        v-if="activeArea === 'ship' && canShip"
+                        v-if="canShip && isShippable(order, position)"
                         type="checkbox"
                         class="lv-dispatch__check"
                         :checked="!!checked[position.orderLineItemId]"
                         :aria-label="$tc('ld-vectura.dispatch.selectPosition', 0, { number: position.positionNumber || position.label })"
                         @change="toggle(position.orderLineItemId, $event.target.checked)"
                     />
+                    <span v-else class="lv-dispatch__pos-icon" :title="$tc('ld-vectura.dispatch.outbox.status.' + position.status)">
+                        <mt-icon :name="positionIcon(position)" size="14px" />
+                    </span>
                     <span class="lv-dispatch__pos-number">{{ position.positionNumber || '–' }}</span>
                     <span class="lv-dispatch__pos-label">{{ position.label }}</span>
                     <span class="lv-dispatch__pos-qty">
-                        {{ position.open === position.quantity
-                            ? $tc('ld-vectura.dispatch.qtyFull', 0, { count: position.quantity })
-                            : $tc('ld-vectura.dispatch.qtyPartial', 0, { open: position.open, total: position.quantity }) }}
+                        <template v-if="position.status === 'ready'">
+                            {{ position.open === position.quantity
+                                ? $tc('ld-vectura.dispatch.qtyFull', 0, { count: position.quantity })
+                                : $tc('ld-vectura.dispatch.qtyPartial', 0, { open: position.open, total: position.quantity }) }}
+                            <span v-if="position.pickupReady" class="lv-dispatch__pos-hint">· {{ $tc('ld-vectura.dispatch.outbox.pickupReady') }}</span>
+                        </template>
+                        <template v-else-if="position.status === 'missing'">
+                            {{ $tc('ld-vectura.dispatch.outbox.missing', 0, { stage: position.stage || stateLabel(position.state) }) }}
+                            <span v-if="position.holdReason" class="lv-dispatch__pos-hint">· {{ position.holdReason }}</span>
+                        </template>
+                        <template v-else>{{ $tc('ld-vectura.dispatch.outbox.status.' + position.status) }}</template>
                     </span>
-                    <span class="lv-dispatch__pos-due">{{ dateLabel(position.deliveryDate) }}</span>
+                    <span class="lv-dispatch__pos-due">{{ position.status === 'shipped' ? '' : dateLabel(position.deliveryDate) }}</span>
                 </li>
             </ul>
 
-            <footer v-if="activeArea === 'ship' && canShip" class="lv-dispatch__ship">
+            <!-- Unvollständig ohne Teillieferung: kein Paketschein, Hinweis und Knopf „Teillieferung“ -->
+            <footer v-if="order.shippable.length === 0" class="lv-dispatch__locked">
+                <mt-icon name="regular-lock" size="14px" />
+                <span>{{ $tc('ld-vectura.dispatch.outbox.locked.' + activeArea) }}</span>
+                <span class="lv-dispatch__spacer"></span>
+                <mt-button
+                    v-if="canShip && partialAvailable"
+                    size="small"
+                    variant="secondary"
+                    :disabled="busy || undefined"
+                    @click="openPartial(order)"
+                >
+                    <mt-icon name="regular-layer-group" size="14px" />
+                    {{ $tc('ld-vectura.dispatch.outbox.partialButton') }}
+                </mt-button>
+            </footer>
+
+            <footer v-else-if="activeArea === 'ship' && canShip" class="lv-dispatch__ship">
                 <mt-text-field
                     class="lv-dispatch__tracking"
                     :name="'tracking-' + order.orderId"
@@ -232,12 +304,36 @@ export default {
                     @click="shipOne(order)"
                 >
                     <mt-icon name="regular-truck" size="14px" />
-                    {{ $tc('ld-vectura.dispatch.shipButton') }}
+                    {{ order.complete ? $tc('ld-vectura.dispatch.shipButton') : $tc('ld-vectura.dispatch.outbox.shipPartialButton') }}
                 </mt-button>
             </footer>
-            <footer v-else-if="activeArea === 'pickup'" class="lv-dispatch__pickup-note">
-                <mt-icon name="regular-info-circle" size="14px" />
-                {{ $tc('ld-vectura.dispatch.pickupNote') }}
+
+            <footer v-else-if="activeArea === 'pickup' && canShip" class="lv-dispatch__ship">
+                <template v-if="!pickupAllReady(order)">
+                    <mt-switch
+                        :name="'notify-' + order.orderId"
+                        :model-value="entry(order).notify ?? true"
+                        :label="$tc('ld-vectura.dispatch.outbox.pickupNotifyLabel')"
+                        :help-text="$tc('ld-vectura.dispatch.outbox.pickupNotifyHelp')"
+                        @update:model-value="entry(order).notify = $event"
+                    />
+                    <span class="lv-dispatch__spacer"></span>
+                    <mt-button variant="primary" size="small" :disabled="busy || undefined" @click="pickupReady(order)">
+                        <mt-icon name="regular-warehouse" size="14px" />
+                        {{ $tc('ld-vectura.dispatch.outbox.pickupReadyButton') }}
+                    </mt-button>
+                </template>
+                <template v-else>
+                    <span class="lv-dispatch__pickup-note">
+                        <mt-icon name="regular-info-circle" size="14px" />
+                        {{ $tc('ld-vectura.dispatch.outbox.pickupWaiting') }}
+                    </span>
+                    <span class="lv-dispatch__spacer"></span>
+                    <mt-button variant="primary" size="small" :disabled="busy || undefined" @click="pickedUp(order)">
+                        <mt-icon name="regular-checkmark" size="14px" />
+                        {{ $tc('ld-vectura.dispatch.outbox.pickedUpButton') }}
+                    </mt-button>
+                </template>
             </footer>
         </section>
     </template>
@@ -258,6 +354,43 @@ export default {
             <mt-button size="small" variant="secondary" @click="bulkOpen = false">{{ $tc('global.default.cancel') }}</mt-button>
             <mt-button size="small" variant="primary" :disabled="busy || undefined" @click="shipBulk">
                 {{ $tc('ld-vectura.dispatch.bulkConfirm') }}
+            </mt-button>
+        </template>
+    </sw-modal>
+
+    <!-- Teillieferung freigeben (Knopf und Vertrag bei Ordo, Konzept 4.7) -->
+    <sw-modal
+        v-if="partial"
+        :class="['lv-dispatch__modal', lddDesignClass]"
+        :title="$tc('ld-vectura.dispatch.outbox.partialTitle', 0, { number: partial.order.orderNumber })"
+        variant="small"
+        @modal-close="partial = null"
+    >
+        <p>{{ $tc('ld-vectura.dispatch.outbox.partialText') }}</p>
+        <ul class="lv-dispatch__partial-list">
+            <li v-for="position in partialCandidates" :key="position.orderLineItemId">
+                <mt-checkbox
+                    :name="'partial-' + position.orderLineItemId"
+                    :checked="!!partial.selected[position.orderLineItemId]"
+                    :label="(position.positionNumber || '–') + ' · ' + position.label"
+                    @update:checked="partial.selected[position.orderLineItemId] = $event"
+                />
+            </li>
+        </ul>
+        <mt-textarea
+            name="partialReason"
+            :model-value="partial.reason"
+            :label="$tc('ld-vectura.dispatch.outbox.partialReason')"
+            :placeholder="$tc('ld-vectura.dispatch.outbox.partialReasonPlaceholder')"
+            :help-text="$tc('ld-vectura.dispatch.outbox.partialReasonHelp')"
+            required
+            @update:model-value="partial.reason = $event"
+        />
+        <mt-banner v-if="partial.error" variant="critical">{{ partial.error }}</mt-banner>
+        <template #modal-footer>
+            <mt-button size="small" variant="secondary" @click="partial = null">{{ $tc('global.default.cancel') }}</mt-button>
+            <mt-button size="small" variant="primary" :disabled="!partialValid || busy || undefined" @click="confirmPartial">
+                {{ $tc('ld-vectura.dispatch.outbox.partialConfirm') }}
             </mt-button>
         </template>
     </sw-modal>
@@ -285,6 +418,8 @@ export default {
             untilTomorrow: this.$route.query.until === '1',
             // Standard: überfällig und heute fällig (B4); „Alle“ zeigt auch später Fälliges
             showAll: this.$route.query.all === '1',
+            onlyComplete: this.$route.query.complete === '1',
+            partial: null,
             panelOpen: {},
             termTimer: null,
             requestId: 0,
@@ -308,16 +443,35 @@ export default {
 
         // Standardfilter „Heute fällig“: überfällig, heute und ohne Termin; Reihenfolge liefert der Server nach Dringlichkeit
         orders() {
+            const all = this.onlyComplete ? this.allOrders.filter((order) => order.shippable.length > 0) : this.allOrders;
             if (this.showAll || this.activeArea === 'done') {
-                return this.allOrders;
+                return all;
             }
             const visible = this.untilTomorrow ? ['overdue', 'today', 'tomorrow', 'none'] : ['overdue', 'today', 'none'];
 
-            return this.allOrders.filter((order) => visible.includes(order.urgency));
+            return all.filter((order) => visible.includes(order.urgency));
         },
 
         hiddenLater() {
-            return this.allOrders.length - this.orders.length;
+            const all = this.onlyComplete ? this.allOrders.filter((order) => order.shippable.length > 0) : this.allOrders;
+
+            return all.length - this.orders.length;
+        },
+
+        // Teillieferung führt Ordo (Knopf und Vertrag); ohne Ordo gibt es keinen Korb und keine Sperre
+        partialAvailable() {
+            return !!this.data?.ordo;
+        },
+
+        // Auswählbar sind die Positionen im Korb; was noch fehlt, bleibt im Korb
+        partialCandidates() {
+            return (this.partial?.order.positions ?? []).filter((position) => position.status === 'ready');
+        },
+
+        partialValid() {
+            return !!this.partial
+                && (this.partial.reason ?? '').trim() !== ''
+                && this.partialCandidates.some((position) => this.partial.selected[position.orderLineItemId]);
         },
 
         // Ordos Seitenleiste „Auftrag“, nur wenn Ordo sie registriert hat (A3)
@@ -326,22 +480,26 @@ export default {
         },
 
         filtered() {
-            return this.term !== '' || this.untilTomorrow;
+            return this.term !== '' || this.untilTomorrow || this.onlyComplete;
         },
 
         checkedOrders() {
-            return this.orders.filter((order) => order.positions.some((position) => this.checked[position.orderLineItemId]));
+            return this.orders.filter((order) => this.shippableOf(order).some((position) => this.checked[position.orderLineItemId]));
         },
 
         checkedCount() {
             return this.checkedOrders.reduce(
-                (sum, order) => sum + order.positions.filter((position) => this.checked[position.orderLineItemId]).length,
+                (sum, order) => sum + this.shippableOf(order).filter((position) => this.checked[position.orderLineItemId]).length,
                 0,
             );
         },
 
+        shippableOrders() {
+            return this.orders.filter((order) => order.shippable.length > 0);
+        },
+
         allChecked() {
-            return this.orders.length > 0 && this.orders.every((order) => this.orderChecked(order));
+            return this.shippableOrders.length > 0 && this.shippableOrders.every((order) => this.orderChecked(order));
         },
 
         withoutTracking() {
@@ -370,6 +528,7 @@ export default {
     methods: {
         dateLabel,
         timeLabel,
+        dateTimeLabel,
 
         urgencyState(urgency) {
             return URGENCY_STATE[urgency] ?? 'off';
@@ -384,6 +543,7 @@ export default {
                 ...(this.term ? { term: this.term } : {}),
                 ...(this.untilTomorrow ? { until: '1' } : {}),
                 ...(this.showAll ? { all: '1' } : {}),
+                ...(this.onlyComplete ? { complete: '1' } : {}),
             };
         },
 
@@ -436,6 +596,11 @@ export default {
             this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: this.query() });
         },
 
+        onOnlyComplete(value) {
+            this.onlyComplete = !!value;
+            this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: this.query() });
+        },
+
         onUntilTomorrow(value) {
             this.untilTomorrow = !!value;
             this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: this.query() });
@@ -446,13 +611,14 @@ export default {
             this.term = '';
             this.untilTomorrow = false;
             this.showAll = false;
+            this.onlyComplete = false;
             this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: {} });
             this.load();
         },
 
         /** Häkchen zu Positionen, die nicht mehr in der Liste stehen, verwerfen. */
         pruneChecked() {
-            const ids = new Set(this.orders.flatMap((order) => order.positions.map((position) => position.orderLineItemId)));
+            const ids = new Set(this.orders.flatMap((order) => this.shippableOf(order).map((position) => position.orderLineItemId)));
             Object.keys(this.checked).forEach((id) => {
                 if (!ids.has(id)) {
                     delete this.checked[id];
@@ -479,29 +645,63 @@ export default {
             this.checked[id] = !!value;
         },
 
+        /** Positionen, die gerade raus dürfen (vollständig oder Teillieferung, Server-Feld `shippable`). */
+        shippableOf(order) {
+            const allowed = shippableSet(order);
+
+            return order.positions.filter((position) => allowed.has(String(position.orderLineItemId).toLowerCase()));
+        },
+
+        isShippable(order, position) {
+            return shippableSet(order).has(String(position.orderLineItemId).toLowerCase());
+        },
+
+        positionIcon(position) {
+            return POSITION_ICON[position.status] ?? 'regular-circle';
+        },
+
+        /** Ordo-Status als Text, wenn Ordo keinen Stand liefert */
+        stateLabel(state) {
+            const key = `ld-vectura.dispatch.outbox.state.${state}`;
+            const text = this.$tc(key);
+
+            return text === key ? state : text;
+        },
+
+        releaseTitle(order) {
+            const release = order.release;
+
+            return release
+                ? this.$tc('ld-vectura.dispatch.outbox.releaseTitle', 0, { reason: release.reason, user: release.userName || '–', date: dateTimeLabel(release.at) })
+                : null;
+        },
+
         orderChecked(order) {
-            return order.positions.every((position) => this.checked[position.orderLineItemId]);
+            const lines = this.shippableOf(order);
+
+            return lines.length > 0 && lines.every((position) => this.checked[position.orderLineItemId]);
         },
 
         orderIndeterminate(order) {
-            return !this.orderChecked(order) && order.positions.some((position) => this.checked[position.orderLineItemId]);
+            return !this.orderChecked(order) && this.shippableOf(order).some((position) => this.checked[position.orderLineItemId]);
         },
 
         toggleOrder(order, value) {
-            order.positions.forEach((position) => {
+            this.shippableOf(order).forEach((position) => {
                 this.checked[position.orderLineItemId] = !!value;
             });
         },
 
         toggleAll() {
             const value = !this.allChecked;
-            this.orders.forEach((order) => this.toggleOrder(order, value));
+            this.shippableOrders.forEach((order) => this.toggleOrder(order, value));
         },
 
-        /** Positionen der Bestellung, die gemeldet werden: die angehakten, sonst alle. */
+        /** Positionen der Bestellung, die gemeldet werden: die angehakten, sonst alle versendbaren. */
         linesOf(order, onlyChecked = false) {
-            const checkedLines = order.positions.filter((position) => this.checked[position.orderLineItemId]);
-            const lines = checkedLines.length > 0 || onlyChecked ? checkedLines : order.positions;
+            const shippable = this.shippableOf(order);
+            const checkedLines = shippable.filter((position) => this.checked[position.orderLineItemId]);
+            const lines = checkedLines.length > 0 || onlyChecked ? checkedLines : shippable;
 
             return lines.map((position) => position.orderLineItemId);
         },
@@ -556,6 +756,77 @@ export default {
                 window.ldAdminWorkspaces?.refresh?.();
             } catch (error) {
                 this.loadError = apiErrorMessage(error, this.$tc);
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        /** Abholung: alle versendbaren Positionen schon als abholbereit gemeldet? Dann wartet die Bestellung auf „Abgeholt“. */
+        pickupAllReady(order) {
+            const lines = this.shippableOf(order);
+
+            return lines.length > 0 && lines.every((position) => position.pickupReady);
+        },
+
+        async pickupReady(order) {
+            if (this.busy) {
+                return;
+            }
+            this.busy = true;
+            this.loadError = null;
+            try {
+                await reportPickupReady(order.orderId, this.linesOf(order), this.entry(order).notify ?? true);
+                this.results = [{ orderId: order.orderId, ok: true, text: this.$tc('ld-vectura.dispatch.outbox.pickupReadyDone', 0, { number: order.orderNumber }) }];
+                await this.load();
+                window.ldAdminWorkspaces?.refresh?.();
+            } catch (error) {
+                this.results = [{
+                    orderId: order.orderId,
+                    ok: false,
+                    text: this.$tc('ld-vectura.dispatch.shipFailed', 0, { number: order.orderNumber, detail: apiErrorMessage(error, this.$tc) }),
+                }];
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        /** „Abgeholt“ = Sendung ohne Nummer (Ordo setzt „Versendet“), ohne Mail */
+        pickedUp(order) {
+            return this.send([{
+                orderId: order.orderId,
+                lineItemIds: this.linesOf(order),
+                trackingText: '',
+                notifyCustomer: false,
+                externalId: newExternalId(),
+                carrierName: this.$tc('ld-vectura.dispatch.outbox.pickupCarrier'),
+            }], [order]);
+        },
+
+        openPartial(order) {
+            const selected = {};
+            order.positions.filter((position) => position.status === 'ready').forEach((position) => {
+                selected[position.orderLineItemId] = true;
+            });
+            this.partial = { order, selected, reason: '', error: null };
+        },
+
+        async confirmPartial() {
+            if (!this.partialValid || this.busy) {
+                return;
+            }
+            const { order } = this.partial;
+            const positions = this.partialCandidates.filter((position) => this.partial.selected[position.orderLineItemId]);
+            this.busy = true;
+            this.partial.error = null;
+            try {
+                await releasePartial(order, positions, this.partial.reason.trim());
+                this.partial = null;
+                this.results = [{ orderId: order.orderId, ok: true, text: this.$tc('ld-vectura.dispatch.outbox.partialDone', 0, { number: order.orderNumber }) }];
+                await this.load();
+            } catch (error) {
+                if (this.partial) {
+                    this.partial.error = apiErrorMessage(error, this.$tc);
+                }
             } finally {
                 this.busy = false;
             }
