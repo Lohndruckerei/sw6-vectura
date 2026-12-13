@@ -460,7 +460,7 @@ export default {
 
         // Teillieferung führt Ordo (Knopf und Vertrag); ohne Ordo gibt es keinen Korb und keine Sperre
         partialAvailable() {
-            return !!this.data?.ordo;
+            return !!this.data?.outbox;
         },
 
         // Auswählbar sind die Positionen im Korb; was noch fehlt, bleibt im Korb

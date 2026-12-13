@@ -211,6 +211,12 @@
             <argument type="service" id="user.repository"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\PartialReleaseStore"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\Pickup\PickupReadySubscriber"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\OutboxService"/>
+        </service>
+        <!-- Ausgangskorb an/aus (Stufe 4), für Opus (Opus-Vertrag 0.19) -->
+        <service id="Lohndruckerei\Vectura\Service\Dispatch\OutboxService" public="true">
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader"/>
         </service>
         <!-- Teillieferungen im Ausgangskorb (Stufe 4): Freigaben von Ordo -->
         <service id="Lohndruckerei\Vectura\Service\Dispatch\PartialReleaseStore" public="true">

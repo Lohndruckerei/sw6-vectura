@@ -6,6 +6,7 @@ namespace Lohndruckerei\Vectura\Controller;
 
 use Lohndruckerei\Vectura\Service\Dispatch\DispatchBoard;
 use Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader;
+use Lohndruckerei\Vectura\Service\Dispatch\OutboxService;
 use Lohndruckerei\Vectura\Service\Dispatch\PartialReleaseStore;
 use Lohndruckerei\Vectura\Service\Pickup\PickupReadySubscriber;
 use Lohndruckerei\Vectura\Service\ShipmentException;
@@ -28,7 +29,7 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * **Sperre (Stufe 4):** Hat die Bestellung Positionen in Ordo, gehen nur Positionen raus, die im Korb liegen, und nur wenn die
  * Bestellung vollständig ist oder eine Teillieferung (Freigabe von Ordo) sie umfasst (DispatchBoard::denyReason). Ohne Ordo
- * keine Sperre. `registerExternal` aus Lieferant, Opus oder Ordo bleibt ohne Sperre.
+ * keine Sperre, ebenso bei abgeschaltetem Ausgangskorb (Einstellung `outboxActive`). `registerExternal` aus Lieferant, Opus oder Ordo bleibt ohne Sperre.
  */
 #[Route(defaults: [PlatformRequest::ATTRIBUTE_ROUTE_SCOPE => ['api']])]
 class DispatchController
@@ -45,6 +46,7 @@ class DispatchController
         private readonly EntityRepository $userRepository,
         private readonly PartialReleaseStore $releases,
         private readonly PickupReadySubscriber $pickupReady,
+        private readonly OutboxService $outbox,
     ) {
     }
 
@@ -59,6 +61,7 @@ class DispatchController
             (string) $request->query->get('term', ''),
             $request->query->getBoolean('untilTomorrow'),
             $context->getLanguageId(),
+            $this->outbox->isActive(),
         )]);
     }
 
@@ -165,7 +168,7 @@ class DispatchController
      */
     private function guard(string $orderId, mixed $lineItems, Context $context): ?array
     {
-        if (!$this->loader->hasOrdoPositions($orderId)) {
+        if (!$this->outbox->isActive() || !$this->loader->hasOrdoPositions($orderId)) {
             return null;
         }
         $ids = [];

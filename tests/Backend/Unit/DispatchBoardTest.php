@@ -131,6 +131,10 @@ final class DispatchBoardTest extends TestCase
         $this->assertSame(['ship' => 0, 'pickup' => 0], $board['complete']);
         $this->assertSame(3, $board['positions']['ship']);
 
+        // Ausgangskorb aus (Einstellung): alles im Korb darf raus, wie V1
+        $open = DispatchBoard::build($rows, [], self::TODAY, DispatchBoard::AREA_SHIP, '', false, [], false);
+        $this->assertSame(['a', 'b', 'c'], $open['orders'][0]['shippable']);
+
         $card = DispatchBoard::order(array_slice($rows, 0, 4), [], [], self::TODAY);
         $this->assertNotNull(DispatchBoard::denyReason($card, ['a', 'b', 'c']));
         $this->assertStringContainsString('nicht vollständig', (string) DispatchBoard::denyReason($card, ['a']));

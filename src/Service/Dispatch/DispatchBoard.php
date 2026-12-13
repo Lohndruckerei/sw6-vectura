@@ -99,12 +99,13 @@ final class DispatchBoard
      * @param list<array{orderId?: string, status: string, lineItems: mixed, complaintId?: ?string}> $shipments Sendungen dieser Bestellungen
      * @param list<array{releaseId: string, orderId: string, lineItemIds: list<string>, reason: string, at?: ?string, userName?: ?string}> $releases
      *     offene Teillieferungen (Freigabe von Ordo, noch ohne Sendung)
+     * @param bool $lock Ausgangskorb an (Sperre); aus = alles im Korb darf raus, wie V1
      *
      * @return array{orders: list<array<string, mixed>>, counts: array{ship: int, pickup: int}, positions: array{ship: int, pickup: int}, complete: array{ship: int, pickup: int}}
      */
-    public static function build(array $rows, array $shipments, string $today, string $area, string $term = '', bool $untilTomorrow = false, array $releases = []): array
+    public static function build(array $rows, array $shipments, string $today, string $area, string $term = '', bool $untilTomorrow = false, array $releases = [], bool $lock = true): array
     {
-        $orders = self::orders($rows, $shipments, $releases, $today);
+        $orders = self::orders($rows, $shipments, $releases, $today, $lock);
 
         $counts = [self::AREA_SHIP => 0, self::AREA_PICKUP => 0];
         $positions = [self::AREA_SHIP => 0, self::AREA_PICKUP => 0];
@@ -213,7 +214,7 @@ final class DispatchBoard
      *
      * @return array<string, array<string, mixed>>
      */
-    private static function orders(array $rows, array $shipments, array $releases, string $today): array
+    private static function orders(array $rows, array $shipments, array $releases, string $today, bool $lock = true): array
     {
         $shippedByOrder = [];
         foreach ($shipments as $shipment) {
@@ -295,7 +296,7 @@ final class DispatchBoard
             ));
             $release = $releaseByOrder[$key] ?? null;
             $complete = $summary[self::MISSING] === 0;
-            if ($complete) {
+            if ($complete || !$lock) {
                 $shippable = $ready;
             } elseif ($release !== null) {
                 $released = array_map('strtolower', $release['lineItemIds']);

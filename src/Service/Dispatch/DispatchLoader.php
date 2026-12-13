@@ -43,7 +43,7 @@ class DispatchLoader
     /**
      * @return array<string, mixed>
      */
-    public function list(string $area, string $term, bool $untilTomorrow, ?string $languageId = null): array
+    public function list(string $area, string $term, bool $untilTomorrow, ?string $languageId = null, bool $lock = true): array
     {
         $area = \in_array($area, DispatchBoard::AREAS, true) ? $area : DispatchBoard::AREA_SHIP;
         $today = self::today();
@@ -52,9 +52,9 @@ class DispatchLoader
         $orderIds = array_values(array_unique(array_column($rows, 'orderId')));
         $shipments = $orderIds === [] ? [] : $this->shipmentsOf($orderIds);
         $releases = $orderIds === [] ? [] : $this->releasesOf($orderIds);
-        $board = DispatchBoard::build($rows, $shipments, $today, $area, $term, $untilTomorrow, $releases);
+        $board = DispatchBoard::build($rows, $shipments, $today, $area, $term, $untilTomorrow, $releases, $lock);
 
-        return ['ordo' => $ordo, 'today' => $today, 'area' => $area] + $board + ['shippedToday' => $this->shippedTodayCount($today)];
+        return ['ordo' => $ordo, 'outbox' => $ordo && $lock, 'today' => $today, 'area' => $area] + $board + ['shippedToday' => $this->shippedTodayCount($today)];
     }
 
     /**
