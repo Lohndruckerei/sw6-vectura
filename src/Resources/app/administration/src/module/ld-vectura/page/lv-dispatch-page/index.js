@@ -358,9 +358,20 @@ export default {
         </template>
     </sw-modal>
 
-    <!-- Teillieferung freigeben (Knopf und Vertrag bei Ordo, Konzept 4.7) -->
+    <!-- Teillieferung: Ordos Dialog (Ordo-Vertrag 1.24, 5.15.3; entscheidet nach Recht zwischen Freigeben und Anfragen) -->
+    <component
+        :is="ordoPartialModal"
+        v-if="partial && ordoPartialModal"
+        :ordo-order-id="partial.order.ordoOrderId"
+        :line-item-ids="partialCandidates.map((position) => position.orderLineItemId)"
+        @released="onOrdoPartial('partialDone')"
+        @requested="onOrdoPartial('partialRequested')"
+        @close="partial = null"
+    />
+
+    <!-- Rückfall ohne Ordos Dialog: eigener Dialog, ruft Ordos Route -->
     <sw-modal
-        v-if="partial"
+        v-else-if="partial"
         :class="['lv-dispatch__modal', lddDesignClass]"
         :title="$tc('ld-vectura.dispatch.outbox.partialTitle', 0, { number: partial.order.orderNumber })"
         variant="small"
@@ -456,6 +467,10 @@ export default {
             const all = this.onlyComplete ? this.allOrders.filter((order) => order.shippable.length > 0) : this.allOrders;
 
             return all.length - this.orders.length;
+        },
+
+        ordoPartialModal() {
+            return Shopware.Component.getComponentRegistry().has('lo-partial-delivery-modal') ? 'lo-partial-delivery-modal' : null;
         },
 
         // Teillieferung führt Ordo (Knopf und Vertrag); ohne Ordo gibt es keinen Korb und keine Sperre
@@ -808,6 +823,15 @@ export default {
                 selected[position.orderLineItemId] = true;
             });
             this.partial = { order, selected, reason: '', error: null };
+        },
+
+        async onOrdoPartial(key) {
+            const order = this.partial?.order;
+            this.partial = null;
+            if (order) {
+                this.results = [{ orderId: order.orderId, ok: true, text: this.$tc(`ld-vectura.dispatch.outbox.${key}`, 0, { number: order.orderNumber }) }];
+            }
+            await this.load();
         },
 
         async confirmPartial() {
