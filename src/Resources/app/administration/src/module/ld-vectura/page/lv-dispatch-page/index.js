@@ -528,6 +528,8 @@ export default {
 
     watch: {
         area() {
+            // Erfolgs- und Fehlermeldungen gehören zum Bereich, in dem gemeldet wurde
+            this.results = [];
             this.load();
         },
     },
