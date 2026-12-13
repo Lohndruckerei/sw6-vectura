@@ -514,7 +514,7 @@ markieren“, hängt von `ld_vectura.viewer` ab, keine eigenen Entity-Rechte). `
 verlieren das Melden von Schäden, bis `ld_vectura.damage` dazukommt; auf LD-DEV bekommen „Vectura – Versand“, „Vectura – Chef“ und
 „Vectura – Kundenservice“ beides bzw. `damage`. Keine Änderung an Schema, Diensten oder Ereignissen.
 
-## 9. Ausgangskorb, Teillieferung und Abholung (Stationen Stufe 4; Entwurf 13.12.2026, wartet auf Freigabe des Benutzers)
+## 9. Ausgangskorb, Teillieferung und Abholung (Stationen Stufe 4; freigegeben vom Benutzer am 13.12.2026)
 
 Grundlage: `fragenkatalog/KONZEPT-STATIONEN.md` Fassung 2.1, §4.7 (vec-ST-2 a, vec-ST-3 a, vec-ST-4 a, E13), §11.4 (eine Rechnung
 am Ende), abgestimmt mit Opus (Opus-Vertrag 0.19) und Ordo (Ordo-Vertrag 1.24). **Nur ergänzt:** Schema, Dienste und Ereignisse aus 1–8
