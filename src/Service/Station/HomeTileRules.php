@@ -27,11 +27,14 @@ final class HomeTileRules
     public const TILE_PICKUP = 'vectura.pickup_waiting';
     public const TILE_LABELS = 'vectura.labels_today';
     public const TILE_STATION = 'vectura.station_due';
+    /** Stufe 6 (Vertrag sendungen.md 10.2): an der Station „Retouren-Eingang“ */
+    public const TILE_RETURNS = 'vectura.returns_expected';
 
     public const AREA_SHIP = 'ship';
     public const AREA_PICKUP = 'pickup';
     public const AREA_DONE = 'done';
-    public const AREAS = [self::AREA_SHIP, self::AREA_PICKUP, self::AREA_DONE];
+    public const AREA_RETURNS = 'returns';
+    public const AREAS = [self::AREA_SHIP, self::AREA_PICKUP, self::AREA_DONE, self::AREA_RETURNS];
 
     private const LIST_PREFIX = 'list:' . self::ROUTE . '/';
 
@@ -164,6 +167,41 @@ final class HomeTileRules
             $result[] = ['stationId' => (string) $station['id'], 'tile' => self::tile(self::TILE_STATION,
                 $late ? 'ld-vectura.home.overdue' : 'ld-vectura.home.dueToday', 'regular-clock',
                 $late ? $count['overdue'] : $count['today'], $late ? 'err' : 'warn', null, self::to((string) $station['area']), 5)];
+        }
+
+        return $result;
+    }
+
+    /** Gibt es auf der Startseite eine eigene Station „Retouren-Eingang“? */
+    public static function hasReturnStation(array $ownStations): bool
+    {
+        foreach ($ownStations as $station) {
+            if (($station['area'] ?? null) === self::AREA_RETURNS) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Kachel „Retouren erwartet“ je Station „Retouren-Eingang“ (Vertrag sendungen.md 10.2), nur wenn > 0.
+     *
+     * @param list<array<string, mixed>> $ownStations
+     *
+     * @return list<array{stationId: string, tile: array<string, mixed>}>
+     */
+    public static function returnTiles(array $ownStations, int $expected): array
+    {
+        if ($expected <= 0) {
+            return [];
+        }
+        $result = [];
+        foreach ($ownStations as $station) {
+            if (($station['area'] ?? null) === self::AREA_RETURNS) {
+                $result[] = ['stationId' => (string) $station['id'], 'tile' => self::tile(self::TILE_RETURNS, 'ld-vectura.home.returnsExpected',
+                    'regular-undo', $expected, 'ok', null, self::to(self::AREA_RETURNS), 5)];
+            }
         }
 
         return $result;

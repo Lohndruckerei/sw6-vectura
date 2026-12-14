@@ -939,6 +939,13 @@
                     "tab": "Shipped today",
                     "title": "Shipped today",
                     "info": "All of today's shipments for checking: time, carrier, numbers and who reported them. Correct a mistake in the order (tab “Shipments”, cancel shipment)."
+                },
+                "returns": {
+                    "tab": "Returns inbox",
+                    "title": "Returns inbox",
+                    "info": "Returns accepted by customer service in Ordo. When a parcel arrives, search or scan the RT number, order or tracking number, check the goods and book the receipt with their condition. Ordo takes it over immediately and asks customer service to decide (refund, replacement).",
+                    "emptyTitle": "No returns expected",
+                    "emptyText": "Every return shows up here as soon as customer service has accepted it in Ordo."
                 }
             },
             "done": {
@@ -1016,6 +1023,56 @@
                     "pickup": "1. Positions arrive here once they are signed off at packing. · 2. Once everything is here: “Report ready for pickup” (email to the customer). · 3. When the customer collects: “Picked up”."
                 },
                 "partialRequested": "You may not release partial deliveries yourself: customer service received a request for {number} and decides."
+            },
+            "returns": {
+                "noOrdo": "Returns are managed by Ordo. Without Ordo there is nothing to book here.",
+                "expected": "Expected",
+                "receivedToday": "Received today",
+                "number": "Return",
+                "order": "Order",
+                "customer": "Customer",
+                "positions": "Items",
+                "reason": "Reason",
+                "label": "Return label",
+                "since": "Expected since",
+                "time": "Time",
+                "condition": "Condition",
+                "note": "Note",
+                "actor": "Booked by",
+                "labelManual": "manual",
+                "labelNone": "no label yet",
+                "custom": "custom-made",
+                "state": {
+                    "approved": "Accepted",
+                    "label_sent": "Label sent"
+                },
+                "reasons": {
+                    "withdrawal": "Withdrawal",
+                    "wrong_delivery": "Wrong delivery",
+                    "complaint": "Complaint",
+                    "goodwill": "Goodwill",
+                    "other": "Other"
+                },
+                "conditions": {
+                    "ok": "fine",
+                    "damaged": "damaged",
+                    "incomplete": "incomplete"
+                },
+                "receiveButton": "Book receipt",
+                "receiveTitle": "Book receipt: {number}",
+                "receiveText": "Check content and condition of the return. Ordo then sets the return to “Received” and asks customer service to decide.",
+                "conditionLabel": "Condition of the goods",
+                "conditionHelp": "How did the goods arrive? e.g. “damaged” if the box is crushed and the goods are scratched.",
+                "noteLabel": "Note",
+                "noteHelp": "Anything noticeable? e.g. “2 of 3 rolls, box wet”. Customer service sees the note in the return.",
+                "confirm": "Book receipt",
+                "cancel": "Cancel",
+                "received": "Receipt of {number} booked. Ordo has taken over the return.",
+                "receivedPending": "Receipt of {number} booked. Ordo still reports the return as “{state}” – please check the order.",
+                "failed": "Receipt not booked: {detail}",
+                "receivedEmpty": "No receipt booked today yet.",
+                "helpTitle": "How to book a return",
+                "help": "Search or scan the RT number (on the return label), the order or the tracking number. With exactly one match, booking opens by itself. View only? Then the “Ship” permission is missing."
             }
         },
         "home": {
@@ -1027,7 +1084,8 @@
             "labelsTodayHint": "Shipments sent from the shipping workspace today.",
             "readyToShip": "ready to ship in outbox",
             "overdue": "overdue",
-            "dueToday": "due today"
+            "dueToday": "due today",
+            "returnsExpected": "Returns expected"
         }
     },
     "sw-privileges": {

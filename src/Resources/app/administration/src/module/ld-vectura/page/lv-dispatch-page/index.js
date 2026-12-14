@@ -37,7 +37,7 @@ export default {
     </template>
 
     <mt-banner v-if="loadError" variant="critical" class="lv-dispatch__banner">{{ loadError }}</mt-banner>
-    <mt-banner v-if="data && !data.ordo && activeArea !== 'done'" variant="attention" class="lv-dispatch__banner">
+    <mt-banner v-if="data && !data.ordo && activeArea !== 'done' && activeArea !== 'returns'" variant="attention" class="lv-dispatch__banner">
         {{ $tc('ld-vectura.dispatch.noOrdo') }}
     </mt-banner>
 
@@ -53,8 +53,11 @@ export default {
         {{ result.text }}
     </mt-banner>
 
+    <!-- Station „Retouren-Eingang“ (Stufe 6, Vertrag sendungen.md 10.2) -->
+    <lv-return-inbox v-if="activeArea === 'returns'" :term="term" :can-edit="canReceiveReturns" />
+
     <!-- Bereich „Heute versendet“ -->
-    <template v-if="activeArea === 'done'">
+    <template v-else-if="activeArea === 'done'">
         <mt-loader v-if="loading && !done" />
         <mt-empty-state
             v-else-if="done && done.shipments.length === 0"
@@ -448,6 +451,11 @@ export default {
             return (this.lddWorkspace?.canEdit ?? true) && acl.can('ld_vectura.ship') && acl.can('order:update');
         },
 
+        // Eingang buchen: Recht „Versenden“ (Vertrag 8), ohne Bestellrecht; im Ansehen-Modus nie
+        canReceiveReturns() {
+            return (this.lddWorkspace?.canEdit ?? true) && Shopware.Service('acl').can('ld_vectura.ship');
+        },
+
         allOrders() {
             return this.data?.orders ?? [];
         },
@@ -565,6 +573,13 @@ export default {
         },
 
         async load() {
+            // Retouren-Eingang lädt selbst (lv-return-inbox)
+            if (this.activeArea === 'returns') {
+                ++this.requestId;
+                this.loading = false;
+
+                return;
+            }
             const id = ++this.requestId;
             this.loading = true;
             this.loadError = null;

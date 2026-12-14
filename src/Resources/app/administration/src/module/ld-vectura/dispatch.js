@@ -4,7 +4,8 @@
 import { request, splitTrackingCodes } from './component/lv-order-shipments/shipments';
 
 export const DISPATCH_ROUTE = 'ld.vectura.dispatch';
-export const DISPATCH_AREAS = ['ship', 'pickup', 'done'];
+// `returns` = Station „Retouren-Eingang“ (Stufe 6, eigener Baustein lv-return-inbox)
+export const DISPATCH_AREAS = ['ship', 'pickup', 'done', 'returns'];
 export const DEFAULT_AREA = 'ship';
 export const URGENCY_STATE = { overdue: 'err', today: 'warn', tomorrow: 'warn', later: 'off', none: 'off' };
 

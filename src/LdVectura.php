@@ -20,6 +20,7 @@ class LdVectura extends Plugin
      * Tabellen in Löschreihenfolge (Zuordnungen vor den Stammdaten).
      */
     private const TABLES = [
+        'ld_vectura_return_receipt',
         'ld_vectura_damage_report',
         'ld_vectura_shipping_cost',
         'ld_vectura_shipment',

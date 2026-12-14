@@ -939,6 +939,13 @@
                     "tab": "Heute versendet",
                     "title": "Heute versendet",
                     "info": "Alle Sendungen von heute zur Kontrolle: Zeit, Paketdienst, Nummern und wer sie gemeldet hat. Einen Fehler korrigierst du in der Bestellung (Reiter „Sendungen“, Sendung stornieren)."
+                },
+                "returns": {
+                    "tab": "Retouren-Eingang",
+                    "title": "Retouren-Eingang",
+                    "info": "Rücksendungen, die der Kundenservice in Ordo angenommen hat. Kommt ein Paket an, suchst oder scannst du die RT-Nummer, Bestell- oder Sendungsnummer, prüfst die Ware und buchst den Eingang mit ihrem Zustand. Ordo übernimmt den Eingang sofort und legt dem Kundenservice die Entscheidung (Erstattung, Ersatz) vor.",
+                    "emptyTitle": "Keine Retoure erwartet",
+                    "emptyText": "Hier erscheint jede Rücksendung, sobald der Kundenservice sie in Ordo angenommen hat."
                 }
             },
             "done": {
@@ -1016,6 +1023,56 @@
                     "pickup": "1. Positionen kommen hierher, sobald sie an der Verpackung quittiert sind. · 2. Ist alles da: „Abholbereit melden“ (Mail an den Kunden). · 3. Holt der Kunde ab: „Abgeholt“."
                 },
                 "partialRequested": "Du darfst Teillieferungen nicht selbst freigeben: Der Kundenservice hat eine Anfrage zu {number} bekommen und entscheidet."
+            },
+            "returns": {
+                "noOrdo": "Retouren führt Ordo. Ohne Ordo gibt es hier nichts zu buchen.",
+                "expected": "Erwartet",
+                "receivedToday": "Heute eingegangen",
+                "number": "Retoure",
+                "order": "Bestellung",
+                "customer": "Kunde",
+                "positions": "Positionen",
+                "reason": "Grund",
+                "label": "Rücksendeschein",
+                "since": "Erwartet seit",
+                "time": "Uhrzeit",
+                "condition": "Zustand",
+                "note": "Notiz",
+                "actor": "Gebucht von",
+                "labelManual": "von Hand",
+                "labelNone": "noch kein Schein",
+                "custom": "individuell gefertigt",
+                "state": {
+                    "approved": "Angenommen",
+                    "label_sent": "Schein beim Kunden"
+                },
+                "reasons": {
+                    "withdrawal": "Widerruf",
+                    "wrong_delivery": "Falschlieferung",
+                    "complaint": "Reklamation",
+                    "goodwill": "Kulanz",
+                    "other": "Sonstiges"
+                },
+                "conditions": {
+                    "ok": "in Ordnung",
+                    "damaged": "beschädigt",
+                    "incomplete": "unvollständig"
+                },
+                "receiveButton": "Eingang buchen",
+                "receiveTitle": "Eingang buchen: {number}",
+                "receiveText": "Prüfe Inhalt und Zustand der Rücksendung. Ordo setzt die Retoure danach auf „Eingegangen“ und legt dem Kundenservice die Entscheidung vor.",
+                "conditionLabel": "Zustand der Ware",
+                "conditionHelp": "Wie ist die Ware angekommen? z. B. „beschädigt“, wenn der Karton eingedrückt und die Ware zerkratzt ist.",
+                "noteLabel": "Notiz",
+                "noteHelp": "Was fällt auf? z. B. „2 von 3 Rollen, Karton nass“. Der Kundenservice sieht die Notiz in der Retoure.",
+                "confirm": "Eingang buchen",
+                "cancel": "Abbrechen",
+                "received": "Eingang von {number} gebucht. Ordo hat die Retoure übernommen.",
+                "receivedPending": "Eingang von {number} gebucht. Ordo meldet die Retoure noch als „{state}“ – bitte in der Akte prüfen.",
+                "failed": "Eingang nicht gebucht: {detail}",
+                "receivedEmpty": "Heute noch kein Eingang gebucht.",
+                "helpTitle": "So buchst du eine Rücksendung",
+                "help": "Suche oder scanne die RT-Nummer (steht auf dem Rücksendeschein), die Bestell- oder die Sendungsnummer. Gibt es genau einen Treffer, öffnet sich das Buchen von selbst. Nur ansehen? Dann fehlt das Recht „Versenden“."
             }
         },
         "home": {
@@ -1027,7 +1084,8 @@
             "labelsTodayHint": "Sendungen, die heute im Versand-Arbeitsplatz verschickt wurden.",
             "readyToShip": "versandfertig im Korb",
             "overdue": "überfällig",
-            "dueToday": "heute fällig"
+            "dueToday": "heute fällig",
+            "returnsExpected": "Retouren erwartet"
         }
     },
     "sw-privileges": {

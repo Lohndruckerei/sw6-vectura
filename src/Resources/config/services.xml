@@ -225,11 +225,23 @@
         <service id="Lohndruckerei\Vectura\Service\Station\HomeTileService">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\OutboxService"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Returns\ReturnInboxService"/>
         </service>
         <service id="Lohndruckerei\Vectura\Service\Station\StationSubscriber">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Station\HomeTileService"/>
             <argument type="service" id="logger"/>
             <tag name="kernel.event_subscriber"/>
+        </service>
+        <!-- Retouren (Stufe 6, Vertrag sendungen.md 10): Rücksendeschein für Ordo (lose), Station „Retouren-Eingang“ -->
+        <service id="Lohndruckerei\Vectura\Service\Returns\ReturnLabelService" public="true"/>
+        <service id="vectura.return_label" alias="Lohndruckerei\Vectura\Service\Returns\ReturnLabelService" public="true"/>
+        <service id="Lohndruckerei\Vectura\Service\Returns\ReturnInboxService">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="event_dispatcher"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Controller\ReturnController" public="true">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Returns\ReturnInboxService"/>
+            <argument type="service" id="user.repository"/>
         </service>
         <!-- Ausgangskorb an/aus (Stufe 4), für Opus (Opus-Vertrag 0.19) -->
         <service id="Lohndruckerei\Vectura\Service\Dispatch\OutboxService" public="true">

@@ -3,6 +3,7 @@ import './vectura.scss';
 import { NAV_ITEMS } from './constants';
 import { registerWorkspace, workspaceRoutes } from '../../ld-admin-design/workspace';
 import { DISPATCH_ROUTE, dispatchSummary, hasOverdue } from './dispatch';
+import { returnSummary } from './returns';
 
 // Bausteine
 Shopware.Component.register('lv-page', () => import('./component/lv-page'));
@@ -12,6 +13,7 @@ Shopware.Component.register('lv-setup-steps', () => import('./component/lv-setup
 Shopware.Component.register('lv-order-shipments', () => import('./component/lv-order-shipments'));
 Shopware.Component.register('lv-order-damage-reports', () => import('./component/lv-order-damage-reports'));
 Shopware.Component.register('lv-order-shipping-method', () => import('./component/lv-order-shipping-method'));
+Shopware.Component.register('lv-return-inbox', () => import('./component/lv-return-inbox'));
 
 // Seiten
 Shopware.Component.register('lv-overview', () => import('./page/lv-overview'));
@@ -132,6 +134,8 @@ registerWorkspace({
         { name: 'ship', label: 'ld-vectura.dispatch.areas.ship.tab', icon: 'regular-truck' },
         { name: 'pickup', label: 'ld-vectura.dispatch.areas.pickup.tab', icon: 'regular-shopping-bag' },
         { name: 'done', label: 'ld-vectura.dispatch.areas.done.tab', icon: 'regular-checkmark' },
+        // Station „Retouren-Eingang“ (Stufe 6, Vertrag sendungen.md 10.2): Typ list:ld.vectura.dispatch/returns
+        { name: 'returns', label: 'ld-vectura.dispatch.areas.returns.tab', icon: 'regular-undo' },
         {
             name: 'setup',
             label: 'ld-vectura.dispatch.setupEntry',
@@ -142,9 +146,10 @@ registerWorkspace({
     ],
     // Zähler und Warnton aller Einträge in einer Abfrage (Liste „Zu versenden“; die Zahlen liefert der Server mit)
     counts: async () => {
-        const data = await dispatchSummary();
+        const [data, returns] = await Promise.all([dispatchSummary(), returnSummary().catch(() => null)]);
 
         return {
+            returns: { count: returns?.counts?.expected ?? 0 },
             ship: { count: data?.counts?.ship ?? 0, warn: hasOverdue(data) },
             pickup: { count: data?.counts?.pickup ?? 0 },
             done: { count: data?.shippedToday ?? 0 },

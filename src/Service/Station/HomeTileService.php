@@ -6,6 +6,7 @@ namespace Lohndruckerei\Vectura\Service\Station;
 
 use Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader;
 use Lohndruckerei\Vectura\Service\Dispatch\OutboxService;
+use Lohndruckerei\Vectura\Service\Returns\ReturnInboxService;
 use Shopware\Core\Framework\Context;
 
 /**
@@ -19,6 +20,7 @@ class HomeTileService
     public function __construct(
         private readonly DispatchLoader $loader,
         private readonly OutboxService $outbox,
+        private readonly ?ReturnInboxService $returns = null,
     ) {
     }
 
@@ -46,6 +48,12 @@ class HomeTileService
         }
         foreach (HomeTileRules::stationTiles($own, $tally) as ['stationId' => $stationId, 'tile' => $tile]) {
             $event->addTile($tile, $stationId);
+        }
+        // Stufe 6: „Retouren erwartet“ an der Station „Retouren-Eingang“, eine Zählung
+        if ($this->returns !== null && HomeTileRules::hasReturnStation($own)) {
+            foreach (HomeTileRules::returnTiles($own, $this->returns->countExpected()) as ['stationId' => $stationId, 'tile' => $tile]) {
+                $event->addTile($tile, $stationId);
+            }
         }
     }
 }
