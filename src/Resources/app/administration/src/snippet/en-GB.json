@@ -1017,6 +1017,17 @@
                 },
                 "partialRequested": "You may not release partial deliveries yourself: customer service received a request for {number} and decides."
             }
+        },
+        "home": {
+            "pickupWaiting": "Pickup waiting",
+            "pickupWaitingHint": "Orders in the pickup area of the outbox that the customer has not collected yet.",
+            "pickupReady": "reported ready",
+            "pickupNotReady": "not yet reported",
+            "labelsToday": "Shipping labels today",
+            "labelsTodayHint": "Shipments sent from the shipping workspace today.",
+            "readyToShip": "ready to ship in outbox",
+            "overdue": "overdue",
+            "dueToday": "due today"
         }
     },
     "sw-privileges": {

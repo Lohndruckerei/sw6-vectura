@@ -65,6 +65,29 @@ class DispatchLoader
     }
 
     /**
+     * Zahlen für die Startseiten-Kacheln (Stationen Stufe 5): beide Bereiche des Ausgangskorbs aus **einer** Positionsabfrage
+     * (wie list(), nur ohne Suche und Filter) und die Zahl der Sendungen von heute. Ohne Ordo leer.
+     *
+     * @return array{ordo: bool, today: string, ship: list<array<string, mixed>>, pickup: list<array<string, mixed>>, shippedToday: int}
+     */
+    public function homeData(string $today, bool $lock = true): array
+    {
+        $ordo = $this->hasOrdo();
+        $rows = $ordo ? $this->outboxRows(null, null) : [];
+        $orderIds = array_values(array_unique(array_column($rows, 'orderId')));
+        $shipments = $orderIds === [] ? [] : $this->shipmentsOf($orderIds);
+        [$rows, $releases] = $this->withOverview($rows, $orderIds);
+
+        return [
+            'ordo' => $ordo,
+            'today' => $today,
+            'ship' => DispatchBoard::build($rows, $shipments, $today, DispatchBoard::AREA_SHIP, '', false, $releases, $lock)['orders'],
+            'pickup' => DispatchBoard::build($rows, $shipments, $today, DispatchBoard::AREA_PICKUP, '', false, $releases, $lock)['orders'],
+            'shippedToday' => $this->shippedTodayCount($today),
+        ];
+    }
+
+    /**
      * Karte einer Bestellung im Ausgangskorb (für die Sperre beim Versenden). `ordo = false`: ohne Ordo gibt es keinen Korb
      * und keine Sperre (Vectura allein lauffähig, wie V1).
      *

@@ -583,6 +583,19 @@ Vectura liest per SQL nur lesend `ld_ordo_position` (Status, `target`, `goods_in
 (Stand als Text, Sprache des Benutzers) – wie seit V1, ohne Klassen und Fremdschlüssel. Ändert Ordo diese Spalten, gilt das als
 Vertragsänderung für Vectura.
 
+### 9.9 Startseiten-Kacheln (Stationen Stufe 5, Ordo-Vertrag 1.25, 5.16.4; nur ergänzend)
+Vectura hört auf `ordo.home_tiles.collect` (nur der Name, keine Ordo-Klasse; `Service\Station\StationSubscriber`) und liefert Kacheln nur,
+wenn die Startseite **eigene** Stationen hat (Plugin `vectura`, Typ `list:ld.vectura.dispatch/ship|pickup|done`) und der Benutzer
+`ld_vectura.viewer` hat (`getContext()->isAllowed()`). Rollengruppe `logistics`:
+| Kachel | Wert | Zeilen | Ziel |
+|---|---|---|---|
+| `vectura.pickup_waiting` „Abholung wartet“ | Bestellungen im Bereich Abholung des Ausgangskorbs; `warn`, wenn eine überfällig ist | abholbereit gemeldet, noch nicht gemeldet, überfällig | `ld.vectura.dispatch` `{area: pickup}` |
+| `vectura.labels_today` „Paketscheine heute“ | Sendungen von heute (wie Zähler „Versendet“) | versandfertig im Korb (vollständige Bestellungen, `?complete=1`) | `ld.vectura.dispatch` `{area: done}` |
+| `vectura.station_due` an Station „Versand“ bzw. „Abholung“ | überfällig (`err`) bzw. heute fällig (`warn`), nur wenn > 0 | – | Bereich der Station |
+- Deadlines heute, unvollständige Bestellungen und Sammelhinweise zeigt Ordo selbst; Vectura doppelt sie nicht.
+- Eine Positionsabfrage für beide Bereiche und alle Stationen plus eine Zählung der Sendungen (`DispatchLoader::homeData`); „heute“ nach
+  `getTimeZone()` des Ereignisses. Fehler → Log, Ordos übrige Kacheln bleiben. Texte sind Snippet-Schlüssel `ld-vectura.home.*`.
+
 ### Vorgemerkt (Benutzer 09.12.2026): Versandart → Versanddienstleister
 Eine Zuordnung der Versandart (bzw. der Quelle) zu einem Versanddienstleister, damit interne Sendungen ohne Nummernmuster ihre
 Schadensfrist bekommen (7.1), kommt „später mit den Zugängen“, also mit N6b/V2 nach der Testphase.
