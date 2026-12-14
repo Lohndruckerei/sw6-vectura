@@ -1,4 +1,4 @@
-import{w as u}from"./ld-vectura-CjYs4s26.js";const m="tile:",h=55e3,f={template:`
+import{w as u}from"./ld-vectura-C9E_jxk8.js";const m="tile:",h=55e3,f={template:`
 <ldd-workspace-frame
     :route="homeRoute"
     :title="pageTitle"
@@ -82,7 +82,7 @@ import{w as u}from"./ld-vectura-CjYs4s26.js";const m="tile:",h=55e3,f={template:
                             :class="{ 'is--warn': item.station.warn, 'is--empty': item.station.count === 0 }"
                             @click.prevent="openStation(section, item.station)"
                         >
-                            <span class="ldd-workspace-home__tile-head">
+                            <span class="ldd-workspace-home__tile-head" :title="item.label">
                                 <mt-icon :name="item.station.icon || 'regular-circle'" size="14px" />
                                 {{ item.label }}
                             </span>
@@ -106,7 +106,7 @@ import{w as u}from"./ld-vectura-CjYs4s26.js";const m="tile:",h=55e3,f={template:
                             :aria-busy="card.loading ? 'true' : null"
                             @click.prevent="openCard(section, item, card)"
                         >
-                            <span class="ldd-workspace-home__tile-head">
+                            <span class="ldd-workspace-home__tile-head" :title="card.label">
                                 <mt-icon v-if="card.icon" :name="card.icon" size="14px" />
                                 {{ card.label }}
                             </span>
