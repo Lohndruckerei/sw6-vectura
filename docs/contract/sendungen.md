@@ -1,6 +1,7 @@
 # Vertrag Sendungen: Dienste und Ereignisse (Vectura ↔ Ordo, Opus, Partnerportal)
 
 *Entwurf 13.12.2026 (Stationen Stufe 4): Abschnitt 9 Ausgangskorb, Teillieferung, Abholung – wartet auf Freigabe des Benutzers.*
+*Entwurf 14.12.2026 (Stationen Stufe 6, Ordo-Vertrag 1.26): Abschnitt 10 Retouren (`vectura.return_label`, `vectura.return.received`/`in_transit`, Station „Retouren-Eingang“), nur ergänzend – wartet auf Freigabe durch Umgebung (Regel 13.12.).*
 
 **Stand 04.12.2026, schema 1, von Ordo gegengelesen, umgesetzt in v0.5.0. Ergänzung Runde 9 (04.12.2026, KONZEPT §9 Punkt 14): Kundenbenachrichtigung, Positionen in der Mail, Wiederholungen (Abschnitt 5). Ergänzung 05.12.2026 (Opus 0.12, N6a Sammelversand): Herkunft `internal` und `groupKey` (Abschnitt 6).**
 Admin-API für Eingabe und Storno von Hand: `POST /api/_action/ld-vectura/order/{orderId}/shipments` (optional `externalId`, `notifyCustomer`), `POST /api/_action/ld-vectura/shipment/{id}/cancel`.
@@ -599,3 +600,80 @@ wenn die Startseite **eigene** Stationen hat (Plugin `vectura`, Typ `list:ld.vec
 ### Vorgemerkt (Benutzer 09.12.2026): Versandart → Versanddienstleister
 Eine Zuordnung der Versandart (bzw. der Quelle) zu einem Versanddienstleister, damit interne Sendungen ohne Nummernmuster ihre
 Schadensfrist bekommen (7.1), kommt „später mit den Zugängen“, also mit N6b/V2 nach der Testphase.
+
+## 10. Retouren: Rücksendeschein, Eingang, Station „Retouren-Eingang“ (Stationen Stufe 6, Ordo-Vertrag 1.26, 5.17.5; nur ergänzend)
+
+Grundlage: `fragenkatalog/KONZEPT-STATIONEN.md` Fassung 2.1, §9 **E14**; Ordo-Vertrag 1.26 (`sw6-ordo/docs/contract/admin-api.md` 5.17.5 und
+5.17.8, Zeile „Vectura“). Die Retoure selbst (`ld_ordo_return`, `RT-{n}`, Status, Entscheidung, Erstattung, Mails) führt **Ordo**. Vectura liefert
+nur den Versand-Teil: Rücksendeschein (Dienst) und Eingang der Ware (Station und Ereignis). **Nur ergänzt:** Schema, Dienste und Ereignisse
+aus 1–9 bleiben unverändert. Ohne Ordo gibt es keine Retouren; der Dienst antwortet trotzdem, die Station bleibt leer.
+
+### 10.1 Dienst `vectura.return_label` (Rücksendeschein)
+- Öffentliche Dienst-ID `vectura.return_label` (Klasse `Lohndruckerei\Vectura\Service\Returns\ReturnLabelService`, nur registriert, wenn
+  Vectura aktiv ist). Ordo bindet ihn lose (`on-invalid="null"`, nur `method_exists`).
+- `create(array $request, Context $context): array`, Anfrage wie Ordo sie schickt:
+  `{returnId, returnNumber, orderId, positions[{orderLineItemId, quantity}], addressId (Lieferadresse der Bestellung), note}`.
+- Antwort immer mit allen Schlüsseln:
+  `{success: bool, manual: bool, shipmentId: ?string, carrier: ?string, trackingCode: ?string, mediaId: ?string, documentId: null, error: ?string}`.
+  Bei `success` ist `mediaId` gesetzt (PDF im privaten Medienordner); Vectura erzeugt **keine** Shopware-Dokumente, `documentId` ist immer `null`.
+- **Bis zur Anbindung der Versanddienstleister (N6b/V2)** antwortet `create()` immer
+  `{success: false, manual: true, error: "Rücksendeschein von Hand: Versanddienstleister noch nicht angebunden", …: null}` und speichert nichts.
+  Der Mitarbeiter lädt den Schein in Ordo hoch (`label-upload`); Ordo legt die Aufgabe `return_label` an.
+- Der Dienst **wirft nie**; fehlende oder ungültige Angaben ergeben `{success: false, manual: true, error: "<Grund>"}`.
+- Ab N6b/V2 (eigener Nachtrag): Der Schein wird beim Versanddienstleister bestellt; Vectura legt dazu eine **eingehende Sendung**
+  (`direction = inbound`) an. Eingehende Sendungen sind nie im Ausgangskorb (9.), nicht in Kacheln oder Zählern der Ausgangsseite, lösen keine
+  Sperre `ORDER_INCOMPLETE`, keine Versandmail und kein `ld_vectura.shipment.*` aus.
+
+### 10.2 Station „Retouren-Eingang“ (Logistik)
+- Neuer Eintrag `returns` „Retouren-Eingang“ im Arbeitsplatz `ld.vectura.dispatch` (Admin-Design 7.18/7.20); damit gibt es den Stationstyp
+  `list:ld.vectura.dispatch/returns` ohne weitere Anmeldung. Rechte wie alle Einträge der Route (Ordo-Vertrag 5.14.2): Ansehen
+  `ld_vectura.viewer`, Bearbeiten (Eingang buchen) `ld_vectura.ship`. Kein neues Recht.
+- Zeigt die **erwarteten** Retouren (Ordo-Status `approved` oder `label_sent`) mit Nummer `RT-…`, Bestellung, Kunde, Positionen und Mengen,
+  Grund, Sendungsnummer des Scheins (falls bekannt) und seit wann erwartet; darunter die **heute** gebuchten Eingänge. Suche nach `RT-`Nummer,
+  Bestellnummer, Sendungsnummer oder Kunde (Scanner tippt in das Suchfeld; ein eindeutiger Treffer wird zum Buchen geöffnet).
+- **Eingang buchen:** Zustand `ok` „in Ordnung“, `damaged` „beschädigt“ oder `incomplete` „unvollständig“, Notiz optional (≤ 1000 Zeichen).
+  Danach löst Vectura `vectura.return.received` aus (10.3); Ordo setzt die Retoure auf `received` und legt `return_decide` an.
+- **Daten aus Ordo (lesend, lose, wie 9.8):** Vectura liest per SQL nur lesend `ld_ordo_return` (`id`, `number`, `order_id`, `positions`,
+  `reason`, `note`, `state`, `label`, `created_at`, `updated_at`), dazu `order` und `order_customer` von Shopware. Ändert Ordo diese Spalten
+  oder die Bedeutung von `approved`/`label_sent`, gilt das als Vertragsänderung für Vectura. Vectura schreibt nie in Ordos Tabellen.
+
+| Route (Präfix `/api/_action/ld-vectura`) | Recht | Anfrage | Antwort |
+|---|---|---|---|
+| `GET returns/inbox?term=` | `ld_vectura.viewer` | – | `{ordo: bool, expected: [Retoure], received: [Eingang heute], counts: {expected, receivedToday}}` |
+| `POST returns/{returnId}/receive` | `ld_vectura.ship` | `{condition, note?}` | `{returnId, returnNumber, state, eventId}`; Fehler 400 `LD_VECTURA__RETURN_CONDITION`, 404 `LD_VECTURA__RETURN_NOT_FOUND`, 409 `LD_VECTURA__RETURN_NOT_EXPECTED` (nicht `approved`/`label_sent` oder schon gebucht) |
+
+- **Eigenes Protokoll** `ld_vectura_return_receipt` (je Retoure höchstens eine Buchung, eindeutig über `return_id`, ohne Fremdschlüssel):
+  `return_id`, `return_number`, `order_id`, `condition`, `note`, `received_at`, `user_id`, `actor_name`, `event_id`, `created_at`.
+  Es dient der Liste „Heute eingegangen“ und verhindert doppelte Buchungen.
+- **Kachel** (`ordo.home_tiles.collect`, wie 9.9): an der Station „Retouren-Eingang“ `vectura.returns_expected` „Retouren erwartet“ (Zahl,
+  `state` `ok`, nur wenn > 0; Ziel `ld.vectura.dispatch` `{area: returns}`). Eine Zählung je Startseite. Die Kacheln aus 9.9 zählen Retouren nicht.
+
+### 10.3 Ereignisse `vectura.return.received` und `vectura.return.in_transit`
+PHP-Ereignis `Lohndruckerei\Vectura\Event\ReturnEvent`, ausgelöst unter dem **Namen** des Schlüssels (Empfänger hören nur auf den Namen,
+keine Vectura-Klasse nötig), mit `getName()`, `getPayload(): array`, `getValues(): array` (gleicher Inhalt) und `getContext()` (Admin-Quelle
+des buchenden Benutzers). Kein Flow-Ereignis: Mails zur Retoure verschickt Ordo. Bezug zu Ordo nur über `returnId` (= `ld_ordo_return.id`) und
+`returnNumber` (`RT-{n}`), ohne Fremdschlüssel.
+
+```json
+{
+  "schema": 1,
+  "eventId": "…",
+  "key": "vectura.return.received",
+  "returnId": "…", "returnNumber": "RT-1007",
+  "orderId": "…", "orderNumber": "10077",
+  "shipmentId": null,
+  "receivedAt": "2026-12-14T09:12:00+00:00",
+  "condition": "ok",
+  "note": null,
+  "actor": { "type": "user", "userId": "…", "name": "Lena Lager" }
+}
+```
+
+- `condition`: `ok` | `damaged` | `incomplete` (wie Ordo `receipt.condition`). `note`: Text oder `null`. `receivedAt`: Zeitpunkt der Buchung (ATOM).
+- `shipmentId`: eingehende Sendung (10.1, ab N6b/V2); bis dahin und wenn der Kunde selbst schickt `null`.
+- `actor`: `{type: "user", userId, name}`; ohne Benutzer (Integration) `{type: "integration"}`.
+- `eventId`: eindeutig je Buchung (UUID, im Protokoll gespeichert). Vectura löst je Retoure genau einmal aus; Empfänger erkennen
+  Wiederholungen an der `eventId` (Ordo zusätzlich am Status).
+- **`vectura.return.in_transit`** (optional, nur Protokoll bei Ordo): gleicher Aufbau mit `key`, `returnId`, `returnNumber`, `orderId`,
+  `orderNumber`, `shipmentId`, `carrierKey`, `trackingCode`, `occurredAt` statt `receivedAt`/`condition`/`note`/`actor`. Kommt erst mit der
+  Sendungsverfolgung eingehender Sendungen (N6b/V2); bis dahin löst Vectura es nicht aus.
