@@ -99,18 +99,19 @@ class ReturnInboxService
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $eventId = Uuid::randomHex();
         try {
-            $this->connection->insert('ld_vectura_return_receipt', [
-                'id' => Uuid::randomBytes(),
-                'return_id' => Uuid::fromHexToBytes($returnId),
-                'return_number' => $item['number'],
-                'order_id' => \is_string($item['orderId']) && Uuid::isValid($item['orderId']) ? Uuid::fromHexToBytes($item['orderId']) : null,
-                'condition' => $condition,
-                'note' => $note,
-                'received_at' => $now->format(Defaults::STORAGE_DATE_TIME_FORMAT),
-                'user_id' => \is_string($actor['userId'] ?? null) && Uuid::isValid($actor['userId']) ? Uuid::fromHexToBytes($actor['userId']) : null,
-                'actor_name' => \is_string($actor['name'] ?? null) ? mb_substr($actor['name'], 0, 255) : null,
-                'event_id' => Uuid::fromHexToBytes($eventId),
-                'created_at' => $now->format(Defaults::STORAGE_DATE_TIME_FORMAT),
+            $this->connection->insert('`ld_vectura_return_receipt`', [
+                // Spalten mit Backticks: `condition` ist in MySQL ein reserviertes Wort
+                '`id`' => Uuid::randomBytes(),
+                '`return_id`' => Uuid::fromHexToBytes($returnId),
+                '`return_number`' => $item['number'],
+                '`order_id`' => \is_string($item['orderId']) && Uuid::isValid($item['orderId']) ? Uuid::fromHexToBytes($item['orderId']) : null,
+                '`condition`' => $condition,
+                '`note`' => $note,
+                '`received_at`' => $now->format(Defaults::STORAGE_DATE_TIME_FORMAT),
+                '`user_id`' => \is_string($actor['userId'] ?? null) && Uuid::isValid($actor['userId']) ? Uuid::fromHexToBytes($actor['userId']) : null,
+                '`actor_name`' => \is_string($actor['name'] ?? null) ? mb_substr($actor['name'], 0, 255) : null,
+                '`event_id`' => Uuid::fromHexToBytes($eventId),
+                '`created_at`' => $now->format(Defaults::STORAGE_DATE_TIME_FORMAT),
             ]);
         } catch (UniqueConstraintViolationException) {
             throw ReturnInboxException::notExpected($item['number']);
