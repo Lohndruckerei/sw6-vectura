@@ -1017,6 +1017,17 @@
                 },
                 "partialRequested": "Du darfst Teillieferungen nicht selbst freigeben: Der Kundenservice hat eine Anfrage zu {number} bekommen und entscheidet."
             }
+        },
+        "home": {
+            "pickupWaiting": "Abholung wartet",
+            "pickupWaitingHint": "Bestellungen im Bereich Abholung des Ausgangskorbs, die der Kunde noch nicht abgeholt hat.",
+            "pickupReady": "abholbereit gemeldet",
+            "pickupNotReady": "noch nicht gemeldet",
+            "labelsToday": "Paketscheine heute",
+            "labelsTodayHint": "Sendungen, die heute im Versand-Arbeitsplatz verschickt wurden.",
+            "readyToShip": "versandfertig im Korb",
+            "overdue": "überfällig",
+            "dueToday": "heute fällig"
         }
     },
     "sw-privileges": {

@@ -1,4 +1,4 @@
-import{o as c,i as u,d as p,w as o}from"./ld-vectura-BFV1036u.js";const d={template:`
+import{o as c,i as u,d as p,w as o}from"./ld-vectura-CjYs4s26.js";const d={template:`
 <ldd-workspace-frame
     class="ldd-page-frame"
     :route="workspaceRoute"

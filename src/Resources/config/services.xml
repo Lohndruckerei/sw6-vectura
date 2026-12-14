@@ -221,6 +221,16 @@
             <argument type="service" id="logger"/>
             <tag name="kernel.event_subscriber"/>
         </service>
+        <!-- Startseiten-Kacheln (Stufe 5, Ordo-Vertrag 1.25, 5.16.4: ordo.home_tiles.collect, nur über den Namen) -->
+        <service id="Lohndruckerei\Vectura\Service\Station\HomeTileService">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\OutboxService"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Station\StationSubscriber">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Station\HomeTileService"/>
+            <argument type="service" id="logger"/>
+            <tag name="kernel.event_subscriber"/>
+        </service>
         <!-- Ausgangskorb an/aus (Stufe 4), für Opus (Opus-Vertrag 0.19) -->
         <service id="Lohndruckerei\Vectura\Service\Dispatch\OutboxService" public="true">
             <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>

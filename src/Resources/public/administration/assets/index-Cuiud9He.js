@@ -1,4 +1,4 @@
-import{w as u}from"./ld-vectura-BFV1036u.js";const m="tile:",h=55e3,f={template:`
+import{w as u}from"./ld-vectura-CjYs4s26.js";const m="tile:",h=55e3,f={template:`
 <ldd-workspace-frame
     :route="homeRoute"
     :title="pageTitle"
