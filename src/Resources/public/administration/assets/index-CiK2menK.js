@@ -1,4 +1,4 @@
-import{J as n,K as u,L as m,M as o,O as v,b as d,P as c,Q as b,R as f,U as y,V as p,X as k,Y as h,Z as g,_ as $,$ as I}from"./ld-vectura-D6ZHunLG.js";const w={template:`
+import{M as n,O as u,P as m,Q as o,R as v,e as d,U as c,V as b,X as f,Y as y,Z as p,_ as k,$ as h,a0 as g,a1 as $,a2 as I}from"./ld-vectura-BFV1036u.js";const w={template:`
 <ldd-workspace-frame
     class="lv-dispatch"
     route="${o}"

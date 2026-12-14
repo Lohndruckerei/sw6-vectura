@@ -1,4 +1,4 @@
-import{W as o}from"./ld-vectura-D6ZHunLG.js";const l={template:`
+import{W as o}from"./ld-vectura-BFV1036u.js";const l={template:`
 <nav v-if="targets.length" class="ldd-workplace-jump" :aria-label="$tc('ldd-design.workplaceJump.label')">
     <a
         v-for="target in targets"

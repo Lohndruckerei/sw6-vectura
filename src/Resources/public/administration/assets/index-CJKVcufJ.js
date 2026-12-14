@@ -1,4 +1,4 @@
-import{A as l,B as r}from"./ld-vectura-D6ZHunLG.js";const{Criteria:t}=Shopware.Data,n={template:`
+import{G as l,H as r}from"./ld-vectura-BFV1036u.js";const{Criteria:t}=Shopware.Data,n={template:`
 <lv-entity-list
     entity="ld_vectura_calendar"
     area="calendar"
