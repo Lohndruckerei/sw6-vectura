@@ -1,7 +1,7 @@
 # Vertrag Sendungen: Dienste und Ereignisse (Vectura ↔ Ordo, Opus, Partnerportal)
 
 *Entwurf 13.12.2026 (Stationen Stufe 4): Abschnitt 9 Ausgangskorb, Teillieferung, Abholung – wartet auf Freigabe des Benutzers.*
-*Entwurf 14.12.2026 (Stationen Stufe 6, Ordo-Vertrag 1.26): Abschnitt 10 Retouren (`vectura.return_label`, `vectura.return.received`/`in_transit`, Station „Retouren-Eingang“), nur ergänzend – wartet auf Freigabe durch Umgebung (Regel 13.12.).*
+*Entwurf 14.12.2026 (Stationen Stufe 6, Ordo-Vertrag 1.26): Abschnitt 10 Retouren (`vectura.return_label`, `vectura.return.received`/`in_transit`, Station „Retouren-Eingang“), nur ergänzend – freigegeben vom Benutzer am 14.12.2026 (über Vectura-Entwicklung), Zustimmung Ordo-Entwicklung 14.12.2026.*
 
 **Stand 04.12.2026, schema 1, von Ordo gegengelesen, umgesetzt in v0.5.0. Ergänzung Runde 9 (04.12.2026, KONZEPT §9 Punkt 14): Kundenbenachrichtigung, Positionen in der Mail, Wiederholungen (Abschnitt 5). Ergänzung 05.12.2026 (Opus 0.12, N6a Sammelversand): Herkunft `internal` und `groupKey` (Abschnitt 6).**
 Admin-API für Eingabe und Storno von Hand: `POST /api/_action/ld-vectura/order/{orderId}/shipments` (optional `externalId`, `notifyCustomer`), `POST /api/_action/ld-vectura/shipment/{id}/cancel`.
