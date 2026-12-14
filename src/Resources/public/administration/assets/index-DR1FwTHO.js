@@ -1,4 +1,4 @@
-import{j as i,l as a,k as n,z as l}from"./ld-vectura-C9E_jxk8.js";import{d as r}from"./detail-page-CXxoO2qA.js";const c={template:`
+import{u as i,v as a,x as n,z as l}from"./ld-vectura-CWqB8BNb.js";import{d as r}from"./detail-page-CXxoO2qA.js";const c={template:`
 <lv-detail-page
     icon="regular-map-marker"
     :title="pageTitle"
