@@ -37,8 +37,8 @@ export default {
         v-else-if="data && expected.length === 0"
         class="lv-returns__empty"
         icon="regular-undo"
-        :headline="$tc(term ? 'ld-vectura.dispatch.noMatchTitle' : 'ld-vectura.dispatch.areas.returns.emptyTitle')"
-        :description="$tc(term ? 'ld-vectura.dispatch.noMatchText' : 'ld-vectura.dispatch.areas.returns.emptyText')"
+        :headline="$tc(term ? 'ld-vectura.dispatch.returns.noMatchTitle' : 'ld-vectura.dispatch.areas.returns.emptyTitle')"
+        :description="$tc(term ? 'ld-vectura.dispatch.returns.noMatchText' : 'ld-vectura.dispatch.areas.returns.emptyText')"
     />
     <table v-else-if="data" class="lv-returns__table">
         <thead>

@@ -1072,7 +1072,9 @@
                 "failed": "Receipt not booked: {detail}",
                 "receivedEmpty": "No receipt booked today yet.",
                 "helpTitle": "How to book a return",
-                "help": "Search or scan the RT number (on the return label), the order or the tracking number. With exactly one match, booking opens by itself. View only? Then the “Ship” permission is missing."
+                "help": "Search or scan the RT number (on the return label), the order or the tracking number. With exactly one match, booking opens by itself. View only? Then the “Ship” permission is missing.",
+                "noMatchTitle": "No matching return",
+                "noMatchText": "No return is expected for this search. Check the number or ask customer service whether the return was accepted in Ordo."
             }
         },
         "home": {

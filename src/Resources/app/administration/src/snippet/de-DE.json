@@ -1072,7 +1072,9 @@
                 "failed": "Eingang nicht gebucht: {detail}",
                 "receivedEmpty": "Heute noch kein Eingang gebucht.",
                 "helpTitle": "So buchst du eine Rücksendung",
-                "help": "Suche oder scanne die RT-Nummer (steht auf dem Rücksendeschein), die Bestell- oder die Sendungsnummer. Gibt es genau einen Treffer, öffnet sich das Buchen von selbst. Nur ansehen? Dann fehlt das Recht „Versenden“."
+                "help": "Suche oder scanne die RT-Nummer (steht auf dem Rücksendeschein), die Bestell- oder die Sendungsnummer. Gibt es genau einen Treffer, öffnet sich das Buchen von selbst. Nur ansehen? Dann fehlt das Recht „Versenden“.",
+                "noMatchTitle": "Keine passende Retoure",
+                "noMatchText": "Zu dieser Suche wird keine Retoure erwartet. Prüfe die Nummer oder frage den Kundenservice, ob die Rücksendung in Ordo angenommen ist."
             }
         },
         "home": {
