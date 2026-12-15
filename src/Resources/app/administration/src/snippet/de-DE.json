@@ -897,6 +897,7 @@
             "bulkNoTracking": "Bei einer Bestellung fehlt die Sendungsnummer. Sie wird ohne Nummer gemeldet. | Bei {count} Bestellungen fehlt die Sendungsnummer. Sie werden ohne Nummer gemeldet.",
             "bulkConfirm": "Als versendet melden",
             "dueLabel": "Liefertermin",
+            "setupTitle": "Vectura",
             "setupEntry": "Einrichtung",
             "overdueWarn": "Überfällige Lieferungen",
             "urgency": {

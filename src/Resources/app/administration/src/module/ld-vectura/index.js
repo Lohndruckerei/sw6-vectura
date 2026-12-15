@@ -121,6 +121,9 @@ registerWorkspace({
     privilegePrefix: 'ld_vectura.',
     // Ohne Recht „Versenden“ nur Ansehen: Aktionen sind ausgeblendet (Vertrag 8, kein neues Recht)
     editPrivilege: 'ld_vectura.ship',
+    // 4.4: Einrichtung in der Leiste nur mit Bearbeiten-Recht (Logistik mit „Versenden“ sieht sie nicht); Name „Vectura“ statt „Versand-Arbeitsplatz“
+    setupPrivilege: 'ld_vectura.editor',
+    setupTitle: 'ld-vectura.dispatch.setupTitle',
     // Bestellansicht (Karte „Sendungen“, Versandart, Schadensfälle) bleibt für reine Arbeitsplatz-Benutzer erreichbar
     routes: ['sw.order.detail', 'sw.order.detail.general', 'sw.order.detail.details', 'sw.order.detail.documents'],
     // `order.viewer` öffnet die Bestellansicht (Shopware sperrt die Route sonst selbst); Schreiben bleibt an `order:update`
