@@ -362,7 +362,7 @@ export default {
         </sw-modal>
     </div>
 
-    <!-- Teillieferung: eigener Behälter, weil sw-modal sich in den body verschiebt und Vue sonst `insertBefore` am verschobenen
+    <!-- Teillieferung: eigener Behälter, weil sw-modal sich in den body verschiebt und Vue sonst insertBefore am verschobenen
          Knoten versucht (Konsolenfehler, V4) -->
     <div v-if="partial" class="lv-dispatch__modal-host">
         <!-- Teillieferung: Ordos Dialog (Ordo-Vertrag 1.24, 5.15.3; entscheidet nach Recht zwischen Freigeben und Anfragen) -->
