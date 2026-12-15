@@ -27,6 +27,12 @@ final class HomeTileRules
     public const TILE_PICKUP = 'vectura.pickup_waiting';
     public const TILE_LABELS = 'vectura.labels_today';
     public const TILE_STATION = 'vectura.station_due';
+    /** Ordo 1.32 (admin-api.md 5.20): ★-Widget „Abholung bereit“ der Logistik, Zahl = als abholbereit gemeldete Bestellungen */
+    public const WIDGET_PICKUP_READY = 'vectura.pickup_ready';
+    private const WIDGET_TEXT = [
+        'de' => ['label' => 'Abholung bereit', 'description' => 'Bestellungen zur Abholung, die als abholbereit gemeldet sind und noch nicht abgeholt wurden.'],
+        'en' => ['label' => 'Ready for pickup', 'description' => 'Pickup orders that have been reported ready and have not been collected yet.'],
+    ];
     /** Stufe 6 (Vertrag sendungen.md 10.2): an der Station „Retouren-Eingang“ */
     public const TILE_RETURNS = 'vectura.returns_expected';
 
@@ -205,6 +211,63 @@ final class HomeTileRules
         }
 
         return $result;
+    }
+
+    /** `de` oder `en` nach dem Locale-Code des Benutzers (Vorgabe `de`) */
+    public static function language(?string $locale): string
+    {
+        return $locale !== null && str_starts_with(strtolower($locale), 'en') ? 'en' : 'de';
+    }
+
+    /**
+     * Definition des ★-Widgets „Abholung bereit“ (Ordo 1.32, admin-api.md 5.20.2): Logistik, Größe S (optional M), Ziel Abholliste,
+     * Label als fertiger Text in der Sprache des Benutzers.
+     *
+     * @return array<string, mixed>
+     */
+    public static function pickupReadyWidget(string $language = 'de'): array
+    {
+        $t = self::WIDGET_TEXT[$language] ?? self::WIDGET_TEXT['de'];
+
+        return [
+            'key' => self::WIDGET_PICKUP_READY,
+            'plugin' => self::PLUGIN,
+            'area' => 'logistics',
+            'label' => $t['label'],
+            'description' => $t['description'],
+            'size' => 'S',
+            'sizes' => ['S', 'M'],
+            'standard' => true,
+            'settings' => [],
+            'privilege' => self::PRIVILEGE,
+            'to' => self::to(self::AREA_PICKUP),
+            'order' => 15,
+        ];
+    }
+
+    /**
+     * Daten des Widgets „Abholung bereit“ (Kachel ohne Station): Zahl der als abholbereit gemeldeten Bestellungen; `warn`, wenn eine
+     * Abholung überfällig ist; bei M die Zeilen „noch nicht gemeldet“ und „überfällig“.
+     *
+     * @param array<string, array{total: int, complete: int, ready: int, overdue: int, today: int}> $tally
+     *
+     * @return array<string, mixed>
+     */
+    public static function pickupReadyTile(array $tally, string $language = 'de'): array
+    {
+        $pickup = $tally[self::AREA_PICKUP];
+        $t = self::WIDGET_TEXT[$language] ?? self::WIDGET_TEXT['de'];
+        $en = $language === 'en';
+        $rows = [];
+        if ($pickup['total'] - $pickup['ready'] > 0) {
+            $rows[] = ['label' => $en ? 'not reported yet' : 'noch nicht gemeldet', 'value' => $pickup['total'] - $pickup['ready'], 'to' => self::to(self::AREA_PICKUP)];
+        }
+        if ($pickup['overdue'] > 0) {
+            $rows[] = ['label' => $en ? 'overdue' : 'überfällig', 'value' => $pickup['overdue'], 'to' => self::to(self::AREA_PICKUP)];
+        }
+
+        return self::tile(self::WIDGET_PICKUP_READY, $t['label'], 'regular-shopping-bag', $pickup['ready'],
+            $pickup['overdue'] > 0 ? 'warn' : 'ok', null, self::to(self::AREA_PICKUP), 15, $rows);
     }
 
     /** Ziel im Versand-Arbeitsplatz (Admin-Route mit Bereich) */

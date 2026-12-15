@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Tests\Backend\Unit;
 
+use Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader;
+use Lohndruckerei\Vectura\Service\Dispatch\OutboxService;
 use Lohndruckerei\Vectura\Service\Station\HomeTileRules;
+use Lohndruckerei\Vectura\Service\Station\HomeTileService;
 use Lohndruckerei\Vectura\Service\Station\StationSubscriber;
 use PHPUnit\Framework\TestCase;
+use Shopware\Core\Framework\Api\Context\AdminApiSource;
+use Shopware\Core\Framework\Context;
 
 final class HomeTileRulesTest extends TestCase
 {
@@ -115,5 +120,147 @@ final class HomeTileRulesTest extends TestCase
 
         // nichts fällig → keine Stationskachel
         $this->assertSame([], HomeTileRules::stationTiles($own, HomeTileRules::tally([self::order('later')], [])));
+    }
+
+    public function testPickupReadyWidgetDefinition(): void
+    {
+        $de = HomeTileRules::pickupReadyWidget('de');
+        $this->assertSame('vectura.pickup_ready', $de['key']);
+        $this->assertSame('vectura', $de['plugin']);
+        $this->assertSame('logistics', $de['area']);
+        $this->assertTrue($de['standard']);
+        $this->assertSame('S', $de['size']);
+        $this->assertSame('ld_vectura.viewer', $de['privilege']);
+        $this->assertSame('Abholung bereit', $de['label']);
+        $this->assertFalse(str_contains($de['label'], 'ld-vectura.'));
+        $this->assertSame('ld.vectura.dispatch', $de['to']['name']);
+        $this->assertSame('pickup', $de['to']['params']['area']);
+        $this->assertSame('Ready for pickup', HomeTileRules::pickupReadyWidget('en')['label']);
+        $this->assertSame('en', HomeTileRules::language('en-GB'));
+        $this->assertSame('de', HomeTileRules::language('de-DE'));
+        $this->assertSame('de', HomeTileRules::language(null));
+    }
+
+    public function testPickupReadyTile(): void
+    {
+        $tally = HomeTileRules::tally([], [self::order('overdue', true, '2026-12-14T08:00:00+00:00'), self::order('later', true, '2026-12-14T09:00:00+00:00'), self::order('later')]);
+        $tile = HomeTileRules::pickupReadyTile($tally, 'de');
+        $this->assertSame('vectura.pickup_ready', $tile['key']);
+        $this->assertSame(2, $tile['value']);
+        $this->assertSame('warn', $tile['state']);
+        $this->assertSame(['noch nicht gemeldet', 'überfällig'], array_column($tile['rows'], 'label'));
+        $this->assertSame('ok', HomeTileRules::pickupReadyTile(HomeTileRules::tally([], []), 'en')['state']);
+    }
+
+    /** Ereignis-Attrappe nach dem Muster von Ordos HomeTilesCollectEvent (nur Namen, keine Ordo-Klasse) */
+    private static function event(string $mode, bool $withWidgets, array $stations = []): object
+    {
+        $source = new AdminApiSource(null, null);
+        $source->setIsAdmin(true);
+        $context = new Context($source);
+        $base = new class($mode, $stations, $context) {
+            public array $widgets = [];
+            public array $tiles = [];
+
+            public function __construct(protected string $mode, protected array $stations, protected Context $context)
+            {
+            }
+
+            public function getStations(): array
+            {
+                return $this->stations;
+            }
+
+            public function addTile(array $tile, ?string $stationId = null, string $section = 'metrics'): void
+            {
+                $this->tiles[] = $tile;
+            }
+
+            public function getContext(): Context
+            {
+                return $this->context;
+            }
+        };
+        if (!$withWidgets) {
+            return $base;
+        }
+
+        return new class($mode, $stations, $context) {
+            public array $widgets = [];
+            public array $tiles = [];
+
+            public function __construct(private string $mode, private array $stations, private Context $context)
+            {
+            }
+
+            public function getStations(): array
+            {
+                return $this->stations;
+            }
+
+            public function getContext(): Context
+            {
+                return $this->context;
+            }
+
+            public function addTile(array $tile, ?string $stationId = null, string $section = 'metrics'): void
+            {
+                $this->tiles[] = $tile;
+            }
+
+            public function addWidget(array $definition): void
+            {
+                $this->widgets[] = $definition;
+            }
+
+            public function isCatalog(): bool
+            {
+                return $this->mode === 'catalog';
+            }
+
+            public function getMode(): string
+            {
+                return $this->mode;
+            }
+
+            public function wants(string $plugin, string $key): bool
+            {
+                return $this->mode !== 'catalog';
+            }
+        };
+    }
+
+    private function service(): HomeTileService
+    {
+        // ohne Konstruktor: in diesen Fällen darf nichts gezählt werden (homeData würde mit einem Fehler scheitern)
+        return new HomeTileService(
+            (new \ReflectionClass(DispatchLoader::class))->newInstanceWithoutConstructor(),
+            (new \ReflectionClass(OutboxService::class))->newInstanceWithoutConstructor(),
+        );
+    }
+
+    public function testCatalogReportsWidgetWithoutNumbers(): void
+    {
+        $event = self::event('catalog', true);
+        $this->service()->collect($event);
+        $this->assertSame(1, \count($event->widgets));
+        $this->assertSame('vectura.pickup_ready', $event->widgets[0]['key']);
+        $this->assertSame([], $event->tiles);
+    }
+
+    public function testOlderOrdoWithoutAddWidgetKeepsWorking(): void
+    {
+        $event = self::event('tiles', false);
+        $this->service()->collect($event);
+        $this->assertSame([], $event->tiles);
+    }
+
+    public function testNoPrivilegeReportsNothing(): void
+    {
+        $event = self::event('catalog', true);
+        $ref = new \ReflectionProperty($event, 'context');
+        $ref->setValue($event, new Context(new AdminApiSource(null, null)));
+        $this->service()->collect($event);
+        $this->assertSame([], $event->widgets);
     }
 }
