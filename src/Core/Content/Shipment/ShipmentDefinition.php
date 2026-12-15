@@ -74,6 +74,12 @@ class ShipmentDefinition extends EntityDefinition
             // freier Name, nur Anzeige (sendungen.md 1.1)
             new StringField('carrier_name', 'carrierName', 100),
             new ListField('tracking_codes', 'trackingCodes', StringField::class),
+            // Sendungsverfolgung und Paketschein (sendungen.md 11)
+            new StringField('tracking_status', 'trackingStatus', 32),
+            new JsonField('tracking_events', 'trackingEvents'),
+            new DateTimeField('tracking_next_at', 'trackingNextAt'),
+            new StringField('label_reference', 'labelReference', 255),
+            new IdField('label_media_id', 'labelMediaId'),
             (new DateTimeField('shipped_at', 'shippedAt'))->addFlags(new Required()),
             (new IdField('shipped_event_id', 'shippedEventId'))->addFlags(new Required()),
             new DateTimeField('cancelled_at', 'cancelledAt'),

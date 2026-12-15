@@ -14,6 +14,19 @@
             :order-number="orderNumber"
         />
         <lv-order-shipping-method :order-id="orderId" />
+        <!-- Paketschein über die Anbindung des Versanddienstleisters (sendungen.md 11.2; im Testsystem Testversand) -->
+        <mt-button
+            v-if="canCreateLabel"
+            size="small"
+            variant="secondary"
+            @click="openLabelForm"
+        >
+            <mt-icon
+                name="regular-file-text"
+                size="16px"
+            />
+            {{ $tc('ld-vectura.shipments.label.button') }}
+        </mt-button>
         <mt-button
             v-if="canEdit && shipments.length > 0"
             size="small"
@@ -148,6 +161,13 @@
                     {{ $tc('ld-vectura.shipments.labelGroup') }}: {{ groupLabel(shipment) }}
                 </span>
 
+                <ldd-status
+                    v-if="shipment.trackingStatus && shipment.status !== 'cancelled'"
+                    :state="trackingState(shipment.trackingStatus)"
+                    :label="trackingLabel(shipment.trackingStatus)"
+                    :title="$tc('ld-vectura.shipments.tracking.help')"
+                />
+
                 <span class="lv-order-shipments__meta">
                     {{ dateLabel(shipment.occurredAt) }}
                     <template v-if="actorLabel(shipment.actor)">
@@ -156,10 +176,24 @@
                 </span>
 
                 <sw-context-button
-                    v-if="canEdit && shipment.status !== 'cancelled'"
+                    v-if="(canEdit && shipment.status !== 'cancelled') || shipment.labelMediaId || canCancelLabel(shipment)"
                     class="lv-order-shipments__actions"
                 >
                     <sw-context-menu-item
+                        v-if="shipment.labelMediaId"
+                        @click="openLabel(shipment.labelMediaId)"
+                    >
+                        {{ $tc('ld-vectura.shipments.label.open') }}
+                    </sw-context-menu-item>
+                    <sw-context-menu-item
+                        v-if="canCancelLabel(shipment)"
+                        variant="danger"
+                        @click="cancelLabel(shipment)"
+                    >
+                        {{ $tc('ld-vectura.shipments.label.cancel') }}
+                    </sw-context-menu-item>
+                    <sw-context-menu-item
+                        v-if="canEdit && shipment.status !== 'cancelled' && !shipment.labelReference"
                         variant="danger"
                         @click="openCancel(shipment)"
                     >
@@ -227,6 +261,72 @@
                             <span v-else>{{ code }}</span>
                         </li>
                     </ul>
+                </div>
+            </div>
+
+            <!-- Sendungsverfolgung: Verlauf und Knöpfe der Sandbox (KONZEPT-SANDBOX S1) -->
+            <div
+                v-if="shipment.trackingEvents && shipment.trackingEvents.length > 0"
+                class="lv-order-shipments__tracking"
+            >
+                <span class="lv-order-shipments__label">{{ $tc('ld-vectura.shipments.tracking.title') }}</span>
+                <ol class="lv-order-shipments__events">
+                    <li
+                        v-for="(event, index) in lastTrackingEvents(shipment)"
+                        :key="index"
+                    >
+                        <span class="lv-order-shipments__muted">{{ dateTimeLabel(event.occurredAt) }}</span>
+                        {{ trackingLabel(event.status) }}
+                        <span
+                            v-if="event.location"
+                            class="lv-order-shipments__muted"
+                        >· {{ event.location }}</span>
+                    </li>
+                </ol>
+                <div
+                    v-if="canSimulate(shipment)"
+                    class="lv-order-shipments__sandbox"
+                >
+                    <ldd-chip
+                        color="neutral"
+                        icon="regular-exclamation-triangle"
+                        :label="$tc('ld-vectura.shipments.tracking.sandboxChip')"
+                        :title="$tc('ld-vectura.shipments.tracking.sandboxHelp')"
+                    />
+                    <mt-button
+                        size="x-small"
+                        variant="secondary"
+                        :disabled="!!simulating || undefined"
+                        @click="simulate(shipment, 'next')"
+                    >
+                        {{ $tc('ld-vectura.shipments.tracking.actions.next') }}
+                    </mt-button>
+                    <mt-button
+                        size="x-small"
+                        variant="secondary"
+                        :disabled="!!simulating || undefined"
+                        @click="simulate(shipment, 'delivered')"
+                    >
+                        {{ $tc('ld-vectura.shipments.tracking.actions.delivered') }}
+                    </mt-button>
+                    <mt-button
+                        v-if="shipment.trackingStatus !== 'label_created'"
+                        size="x-small"
+                        variant="secondary"
+                        :disabled="!!simulating || undefined"
+                        @click="simulate(shipment, 'delivery_failed')"
+                    >
+                        {{ $tc('ld-vectura.shipments.tracking.actions.delivery_failed') }}
+                    </mt-button>
+                    <mt-button
+                        v-if="shipment.trackingStatus !== 'label_created'"
+                        size="x-small"
+                        variant="critical"
+                        :disabled="!!simulating || undefined"
+                        @click="simulate(shipment, 'returned')"
+                    >
+                        {{ $tc('ld-vectura.shipments.tracking.actions.returned') }}
+                    </mt-button>
                 </div>
             </div>
 
@@ -442,6 +542,65 @@
                 @click="submitCancel"
             >
                 {{ $tc('ld-vectura.shipments.buttonCancelConfirm') }}
+            </mt-button>
+        </template>
+    </sw-modal>
+
+    <!-- Paketschein erstellen (sendungen.md 11.2) -->
+    <sw-modal
+        v-if="labelForm"
+        class="lv-order-shipments__modal"
+        :class="lddDesignClass"
+        :title="$tc('ld-vectura.shipments.label.title')"
+        variant="small"
+        @modal-close="closeLabelForm"
+    >
+        <mt-banner :variant="sandboxActive ? 'attention' : 'info'">
+            {{ $tc(sandboxActive ? 'ld-vectura.shipments.label.introSandbox' : 'ld-vectura.shipments.label.intro') }}
+        </mt-banner>
+        <mt-banner
+            v-for="(message, index) in labelErrors"
+            :key="index"
+            variant="critical"
+        >
+            {{ message }}
+        </mt-banner>
+        <mt-select
+            v-model="labelForm.carrierKey"
+            :label="$tc('ld-vectura.shipments.label.carrier')"
+            :help-text="$tc('ld-vectura.shipments.label.helpCarrier')"
+            :options="availableLabelCarriers.map((carrier) => ({ value: carrier.code, label: carrier.name }))"
+        />
+        <mt-number-field
+            v-model="labelForm.weightKg"
+            number-type="float"
+            :digits="2"
+            :min="0"
+            :label="$tc('ld-vectura.shipments.label.weight')"
+            :help-text="$tc('ld-vectura.shipments.label.helpWeight')"
+        />
+        <mt-checkbox
+            :checked="labelForm.notifyCustomer"
+            @update:checked="labelForm.notifyCustomer = $event"
+            :label="$tc('ld-vectura.shipments.label.notifyCustomer')"
+            :help-text="$tc('ld-vectura.shipments.label.helpNotify')"
+        />
+        <template #modal-footer>
+            <mt-button
+                size="small"
+                variant="secondary"
+                @click="closeLabelForm"
+            >
+                {{ $tc('global.default.cancel') }}
+            </mt-button>
+            <mt-button
+                size="small"
+                variant="primary"
+                :is-loading="isLabeling"
+                :disabled="!labelForm.carrierKey || isLabeling || undefined"
+                @click="submitLabel"
+            >
+                {{ $tc('ld-vectura.shipments.label.submit') }}
             </mt-button>
         </template>
     </sw-modal>

@@ -35,7 +35,10 @@ final class ShipmentPayloadTest extends TestCase
             'actorType', 'actorUserId', 'actorName', 'reasonCode', 'reason', 'customerActionRequired', 'notifyCustomer', 'supplement',
             // Reklamation (sendungen.md 7.5)
             'complaintId', 'complaintNumber',
+            // Sendungsverfolgung (sendungen.md 11.3)
+            'trackingStatus',
         ], array_keys($payload));
+        self::assertNull($payload['trackingStatus']);
         // ohne Angabe gilt benachrichtigt (Lieferant, Paketschein), bei cancelled null
         self::assertTrue($payload['notifyCustomer']);
         self::assertFalse(ShipmentPayload::build('ld_vectura.shipment.shipped', 'e3', new \DateTimeImmutable(), ['notifyCustomer' => false] + self::row())['notifyCustomer']);

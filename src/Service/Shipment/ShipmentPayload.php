@@ -62,6 +62,8 @@ final class ShipmentPayload
             // Reklamation (sendungen.md 7.5): Ersatzsendung zu dieser Reklamation, sonst null
             'complaintId' => $row['complaintId'] ?? null,
             'complaintNumber' => $row['complaintNumber'] ?? null,
+            // Sendungsverfolgung (sendungen.md 11.3): Stand beim Versanddienstleister, sonst null
+            'trackingStatus' => $row['trackingStatus'] ?? null,
         ];
     }
 

@@ -42,6 +42,9 @@ class ShipmentService
 
     public const SOURCES = [self::SOURCE_SUPPLIER, self::SOURCE_MANUAL, self::SOURCE_INTERNAL];
 
+    /** Paketschein über LabelService (sendungen.md 11.2); nur intern über registerLabel(), nicht über registerExternal */
+    public const SOURCE_LABEL = 'label';
+
     public const GROUP_KEY_MAX_LENGTH = 64;
 
     /** Sendungsgruppe ohne Versandquelle (bis die Sendungsgruppen aus KONZEPT 9.1 gebaut sind) */
@@ -82,12 +85,35 @@ class ShipmentService
      */
     public function registerExternal(array $input, Context $context): array
     {
+        return $this->register($input, $context, false);
+    }
+
+    /**
+     * Sendung zu einem Paketschein (LabelService, sendungen.md 11.2): wie registerExternal mit `origin = label`, dazu
+     * `labelReference` und `labelMediaId`. Vorgabe `notifyCustomer = true` (Vertrag 5.1).
+     *
+     * @param array<string, mixed> $input wie registerExternal, ohne `source`, mit `labelReference`, `labelMediaId`
+     *
+     * @return array<string, mixed>
+     */
+    public function registerLabel(array $input, Context $context): array
+    {
+        return $this->register(['source' => self::SOURCE_LABEL] + $input, $context, true);
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     *
+     * @return array<string, mixed>
+     */
+    private function register(array $input, Context $context, bool $label): array
+    {
         $externalId = \is_string($input['externalId'] ?? null) ? trim($input['externalId']) : '';
         if ($externalId === '') {
             throw ShipmentException::invalidInput('externalId fehlt.');
         }
         $source = $input['source'] ?? null;
-        if (!\in_array($source, self::SOURCES, true)) {
+        if (!\in_array($source, $label ? [self::SOURCE_LABEL] : self::SOURCES, true)) {
             throw ShipmentException::invalidInput('source muss „supplier“, „manual“ oder „internal“ sein.');
         }
         $groupKey = self::groupKey($input['groupKey'] ?? null);
@@ -178,6 +204,8 @@ class ShipmentService
                 'actor' => $actor,
                 'complaintId' => $complaintId,
                 'complaintNumber' => $complaintNumber,
+                'labelReference' => $label && \is_string($input['labelReference'] ?? null) ? $input['labelReference'] : null,
+                'labelMediaId' => $label && \is_string($input['labelMediaId'] ?? null) ? $input['labelMediaId'] : null,
             ]], $system));
         } catch (\Throwable $e) {
             // gleichzeitige Meldung mit demselben externalId: die andere hat gewonnen
@@ -348,6 +376,7 @@ class ShipmentService
         return match ($source) {
             self::SOURCE_SUPPLIER => ShipmentDefinition::ORIGIN_SUPPLIER,
             self::SOURCE_INTERNAL => ShipmentDefinition::ORIGIN_INTERNAL,
+            self::SOURCE_LABEL => ShipmentDefinition::ORIGIN_LABEL,
             default => ShipmentDefinition::ORIGIN_MANUAL,
         };
     }

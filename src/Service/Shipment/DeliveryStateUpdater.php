@@ -149,6 +149,54 @@ class DeliveryStateUpdater
         }
     }
 
+    /**
+     * Rücksendung an den Absender (Sendungsverfolgung `returned`, sendungen.md 11.3): Lieferung auf „Retoure“
+     * (`retour`), wenn es die einzige nicht stornierte Sendung der Lieferung ist und die Lieferung „versandt“ steht,
+     * sonst „teilweise Retoure“ (`retour_partially`). Andere Zustände bleiben (Log). Wirft nie.
+     */
+    public function markReturned(OrderEntity $order, ?string $deliveryId, string $shipmentId, ShipmentCollection $shipments, Context $context): void
+    {
+        try {
+            $delivery = $deliveryId !== null ? $order->getDeliveries()?->get($deliveryId) : null;
+            $current = $delivery?->getVars()['stateMachineState']?->getTechnicalName();
+            if ($delivery === null || !\is_string($current)) {
+                return;
+            }
+            $others = 0;
+            foreach ($shipments as $shipment) {
+                if ($shipment->getId() !== $shipmentId && $shipment->getOrderDeliveryId() === $deliveryId
+                    && $shipment->getStatus() !== 'cancelled' && $shipment->getComplaintId() === null) {
+                    ++$others;
+                }
+            }
+            $action = self::returnAction($current, $others === 0);
+            if ($action === null) {
+                $this->logger->warning(\sprintf(
+                    'LdVectura: Lieferstatus der Bestellung %s bleibt „%s“ (Rücksendung an den Absender, kein erlaubter Übergang).',
+                    (string) $order->getOrderNumber(),
+                    $current,
+                ));
+
+                return;
+            }
+            $this->transition($delivery->getId(), $action, $context);
+        } catch (\Throwable $e) {
+            $this->logger->warning('LdVectura: Lieferstatus „Retoure“ nicht gesetzt: ' . $e->getMessage(), ['exception' => $e]);
+        }
+    }
+
+    /**
+     * Shopware-Aktion für die Rücksendung: `retour` bzw. `retour_partially`; null = kein erlaubter Übergang.
+     */
+    public static function returnAction(string $current, bool $whole): ?string
+    {
+        return match ($current) {
+            'shipped' => $whole ? 'retour' : 'retour_partially',
+            'shipped_partially' => 'retour_partially',
+            default => null,
+        };
+    }
+
     protected function transition(string $deliveryId, string $action, Context $context): void
     {
         if ($this->stateMachineRegistry === null) {

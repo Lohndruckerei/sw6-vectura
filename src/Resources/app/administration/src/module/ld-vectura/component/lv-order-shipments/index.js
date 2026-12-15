@@ -56,6 +56,13 @@ export default {
             cancelForm: { reasonCode: 'manual', reason: '', customerActionRequired: false },
             cancelError: null,
             isCancelling: false,
+            // Paketschein und Versand-Sandbox (sendungen.md 11)
+            labelCarriers: [],
+            sandboxActive: false,
+            labelForm: null,
+            labelErrors: [],
+            isLabeling: false,
+            simulating: null,
         };
     },
 
@@ -66,6 +73,19 @@ export default {
 
         canEdit() {
             return this.acl.can('ld_vectura.ship') && this.acl.can('order:update');
+        },
+
+        /** Paketschein und Sandbox-Knöpfe: nur das Recht „Sendungen melden“ (sendungen.md 8.2, ohne order:update) */
+        canShip() {
+            return this.acl.can('ld_vectura.ship');
+        },
+
+        availableLabelCarriers() {
+            return this.labelCarriers.filter((carrier) => carrier.available);
+        },
+
+        canCreateLabel() {
+            return this.canShip && this.availableLabelCarriers.length > 0 && this.shippableItems.length > 0;
         },
 
         lineItemRepository() {
@@ -158,6 +178,7 @@ export default {
                 const [shipments] = await Promise.all([
                     request('get', `/_action/ld-vectura/order/${orderId}/shipments`),
                     this.lineItemsOrderId === orderId ? Promise.resolve() : this.loadLineItems(orderId),
+                    this.loadLabelCarriers(),
                 ]);
                 if (orderId !== this.orderId) {
                     return;
@@ -173,6 +194,20 @@ export default {
                 if (orderId === this.orderId) {
                     this.isLoading = false;
                 }
+            }
+        },
+
+        /** Versanddienstleister mit Anbindung und Schalter der Sandbox; Fehler (z. B. fehlendes Recht) still. */
+        async loadLabelCarriers() {
+            try {
+                const [carriers, sandbox] = await Promise.all([
+                    request('get', '/_action/ld-vectura/label/carriers'),
+                    request('get', '/_action/ld-vectura/sandbox'),
+                ]);
+                this.labelCarriers = carriers ?? [];
+                this.sandboxActive = sandbox?.active === true;
+            } catch {
+                this.labelCarriers = [];
             }
         },
 
@@ -363,6 +398,129 @@ export default {
                 this.createErrors = [apiErrorMessage(error, this.$tc.bind(this))];
             } finally {
                 this.isSaving = false;
+            }
+        },
+
+        // ---------- Sendungsverfolgung (sendungen.md 11.3) ----------
+        trackingState(status) {
+            return {
+                label_created: 'off',
+                handed_over: 'ok',
+                in_transit: 'ok',
+                delivered: 'ok',
+                delivery_failed: 'warn',
+                returned: 'err',
+            }[status] ?? 'off';
+        },
+
+        trackingLabel(status) {
+            return this.$tc(`ld-vectura.shipments.tracking.status.${status}`);
+        },
+
+        isSandboxShipment(shipment) {
+            return this.labelCarriers.some((carrier) => carrier.code === shipment.carrierKey && carrier.adapter === 'sandbox');
+        },
+
+        canSimulate(shipment) {
+            return this.canShip && this.sandboxActive && shipment.status !== 'cancelled'
+                && this.isSandboxShipment(shipment) && !['delivered', 'returned'].includes(shipment.trackingStatus);
+        },
+
+        canCancelLabel(shipment) {
+            return this.canShip && shipment.status !== 'cancelled' && !!shipment.labelReference
+                && (shipment.trackingStatus ?? 'label_created') === 'label_created';
+        },
+
+        lastTrackingEvents(shipment) {
+            return [...(shipment.trackingEvents ?? [])].reverse().slice(0, 6);
+        },
+
+        async simulate(shipment, action) {
+            this.simulating = `${shipment.shipmentId}:${action}`;
+            try {
+                await request('post', `/_action/ld-vectura/shipment/${shipment.shipmentId}/sandbox/${action}`);
+                await this.load();
+            } catch (error) {
+                this.createNotificationError({ message: apiErrorMessage(error, this.$tc.bind(this)) });
+            } finally {
+                this.simulating = null;
+            }
+        },
+
+        /** PDF über die Admin-API holen (privater Medienordner) und in einem neuen Fenster zeigen. */
+        async openLabel(mediaId) {
+            const win = window.open('', '_blank');
+            try {
+                const { httpClient } = Shopware.Application.getContainer('init');
+                const response = await httpClient.get(`/_action/ld-vectura/label/${mediaId}/pdf`, {
+                    headers: { Authorization: `Bearer ${Shopware.Service('loginService').getToken()}` },
+                    responseType: 'blob',
+                });
+                const url = URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+                if (win) {
+                    win.location.href = url;
+                } else {
+                    window.open(url, '_blank');
+                }
+            } catch (error) {
+                win?.close();
+                this.createNotificationError({ message: this.$tc('ld-vectura.shipments.label.errorPdf') });
+            }
+        },
+
+        // ---------- Paketschein (sendungen.md 11.2) ----------
+        openLabelForm() {
+            this.result = null;
+            this.labelErrors = [];
+            this.labelForm = {
+                // Ein Schlüssel je Dialog: ein Doppelklick liefert denselben Schein
+                reference: `vectura:${Shopware.Utils.createId()}`,
+                carrierKey: this.availableLabelCarriers[0]?.code ?? null,
+                weightKg: null,
+                notifyCustomer: true,
+            };
+        },
+
+        closeLabelForm() {
+            this.labelForm = null;
+        },
+
+        async submitLabel() {
+            const form = this.labelForm;
+            this.isLabeling = true;
+            this.labelErrors = [];
+            try {
+                const weight = Number(form.weightKg);
+                const data = await request('post', `/_action/ld-vectura/order/${this.orderId}/label`, {
+                    reference: form.reference,
+                    carrierKey: form.carrierKey,
+                    notifyCustomer: !!form.notifyCustomer,
+                    packages: [{ weightKg: weight > 0 ? weight : null }],
+                });
+                this.labelForm = null;
+                this.createNotificationSuccess({
+                    message: this.$tc('ld-vectura.shipments.label.success', { code: (data?.trackingCodes ?? []).join(', ') }, 0),
+                });
+                await this.load();
+                if (data?.labelMediaId) {
+                    this.openLabel(data.labelMediaId);
+                }
+            } catch (error) {
+                this.labelErrors = [error?.response?.data?.errors?.[0]?.detail ?? apiErrorMessage(error, this.$tc.bind(this))];
+            } finally {
+                this.isLabeling = false;
+            }
+        },
+
+        async cancelLabel(shipment) {
+            try {
+                await request('post', '/_action/ld-vectura/label/cancel', { reference: shipment.labelReference });
+                this.createNotificationSuccess({ message: this.$tc('ld-vectura.shipments.label.successCancelled') });
+                await this.load();
+            } catch (error) {
+                this.createNotificationError({
+                    message: error?.response?.data?.errors?.[0]?.detail ?? apiErrorMessage(error, this.$tc.bind(this)),
+                });
             }
         },
 

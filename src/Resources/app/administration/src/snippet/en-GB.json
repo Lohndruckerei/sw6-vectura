@@ -1,5 +1,9 @@
 {
     "ld-vectura": {
+        "sandbox": {
+            "band": "SANDBOX – test only",
+            "bandHelp": "The shipping sandbox is switched on (Vectura configuration \"Sandbox active\"): labels of the test carrier are samples, there is no connection to carriers."
+        },
         "general": {
             "mainMenuItem": "Shipping",
             "description": "Shipping, packaging and service costs, delivery dates and shipments (Vectura)",
@@ -271,6 +275,12 @@
             "helpNotes": "Internal only, e.g. source of the postcode list or date of the last check."
         },
         "carrier": {
+            "labelAdapter": "Connection",
+            "helpAdapter": "The interface Vectura uses to order labels and query tracking. \"Testversand (Sandbox)\" only in the test system: numbers TEST-…, sample PDF, tracking page in the shop. Example: in the test system DHL → Testversand (Sandbox).",
+            "adapters": {
+                "none": "None (tracking number by hand)",
+                "sandbox": "Testversand (Sandbox)"
+            },
             "newTitle": "New carrier",
             "placeholderSearch": "Search carriers …",
             "buttonAdd": "Add carrier",
@@ -427,6 +437,44 @@
             "pickupAllowed": "Vectura: pickup possible (all items may be picked up and are produced in-house)"
         },
         "shipments": {
+            "label": {
+                "button": "Create label",
+                "title": "Create label",
+                "intro": "Orders the parcel label from the selected carrier. The shipment then counts as shipped; with the checkbox the customer gets the shipping mail with the tracking link.",
+                "introSandbox": "Test carrier (sandbox): creates a tracking number TEST-… and a sample label without connecting to a carrier. The shipping mail goes to the MailCatcher.",
+                "carrier": "Carrier",
+                "helpCarrier": "Only carriers with a connection that is usable right now. Example: Testversand (Sandbox).",
+                "weight": "Weight (kg, optional)",
+                "helpWeight": "Weight of the parcel for the label. The test carrier refuses more than 31.5 kg so that this error can be tested too. Example: 2.5.",
+                "notifyCustomer": "Notify customer",
+                "helpNotify": "Sends the mail \"Your shipment is on its way\" with tracking number and link. Example: keep on unless the customer collects.",
+                "submit": "Create label",
+                "success": "Label created: {code}",
+                "successCancelled": "Label cancelled.",
+                "open": "Open label",
+                "cancel": "Cancel label",
+                "errorPdf": "The label could not be opened."
+            },
+            "tracking": {
+                "title": "Tracking",
+                "help": "Status at the carrier. When it changes, Vectura reports it to Ordo and the customer portal.",
+                "sandboxChip": "Sandbox",
+                "sandboxHelp": "Test shipment: move the status on by button. Without a click it moves on by itself after the minutes from the Vectura configuration.",
+                "status": {
+                    "label_created": "Label created",
+                    "handed_over": "Handed over",
+                    "in_transit": "In transit",
+                    "delivered": "Delivered",
+                    "delivery_failed": "Delivery failed",
+                    "returned": "Returned to sender"
+                },
+                "actions": {
+                    "next": "Next status",
+                    "delivered": "Deliver",
+                    "delivery_failed": "Delivery failed",
+                    "returned": "Return"
+                }
+            },
             "cardTitle": "Shipments",
             "cardSubtitle": "What has been shipped for this order – by a supplier, by in-house production or entered manually.",
             "buttonCreate": "Add shipment manually",
