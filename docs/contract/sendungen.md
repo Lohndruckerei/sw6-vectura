@@ -1,6 +1,7 @@
 # Vertrag Sendungen: Dienste und Ereignisse (Vectura ↔ Ordo, Opus, Partnerportal)
 
 *Entwurf 13.12.2026 (Stationen Stufe 4): Abschnitt 9 Ausgangskorb, Teillieferung, Abholung – wartet auf Freigabe des Benutzers.*
+*Entwurf 15.12.2026 (Versand-Sandbox S1, `fragenkatalog/KONZEPT-SANDBOX.md`, Branch `contract/paketschein`): Abschnitt 11 Paketschein-Dienst, Anbindung der Versanddienstleister, Sendungsverfolgung (`in_transit`, `delivered`, `exception`), nur ergänzend – wartet auf Zustimmung Opus/Ordo und Freigabe durch Umgebung (Regel 13.12.).*
 *Entwurf 14.12.2026 (Stationen Stufe 6, Ordo-Vertrag 1.26): Abschnitt 10 Retouren (`vectura.return_label`, `vectura.return.received`/`in_transit`, Station „Retouren-Eingang“), nur ergänzend – freigegeben vom Benutzer am 14.12.2026 (über Vectura-Entwicklung), Zustimmung Ordo-Entwicklung 14.12.2026.*
 
 **Stand 04.12.2026, schema 1, von Ordo gegengelesen, umgesetzt in v0.5.0. Ergänzung Runde 9 (04.12.2026, KONZEPT §9 Punkt 14): Kundenbenachrichtigung, Positionen in der Mail, Wiederholungen (Abschnitt 5). Ergänzung 05.12.2026 (Opus 0.12, N6a Sammelversand): Herkunft `internal` und `groupKey` (Abschnitt 6).**
@@ -177,7 +178,7 @@ Wie Ordo die Schlüssel abbildet: `shipped` → „Versendet“; `cancelled` →
 
 ## 4. Ausblick (nicht Teil von schema 1)
 
-Paketschein-Dienst (`LabelService::packaging`, `createLabel`, `cancelLabel`): Er steht in KONZEPT.md §9 Punkt 10 und wird mit dem Opus-Vertrag `contract/paketschein` verbindlich.
+Paketschein-Dienst (`LabelService::packaging`, `createLabel`, `cancelLabel`): Er steht in KONZEPT.md §9 Punkt 10 und wird mit dem Opus-Vertrag `contract/paketschein` verbindlich. **Umgesetzt in Abschnitt 11** (Versand-Sandbox S1, 15.12.2026).
 
 ## 5. Versandmail und Wiederholungen (Runde 9, 04.12.2026)
 
@@ -683,3 +684,94 @@ des buchenden Benutzers). Kein Flow-Ereignis: Mails zur Retoure verschickt Ordo.
 - **`vectura.return.in_transit`** (optional, nur Protokoll bei Ordo): gleicher Aufbau mit `key`, `returnId`, `returnNumber`, `orderId`,
   `orderNumber`, `shipmentId`, `carrierKey`, `trackingCode`, `occurredAt` statt `receivedAt`/`condition`/`note`/`actor`. Kommt erst mit der
   Sendungsverfolgung eingehender Sendungen (N6b/V2); bis dahin löst Vectura es nicht aus.
+
+## 11. Paketschein, Anbindung der Versanddienstleister und Sendungsverfolgung (Versand-Sandbox S1; nur ergänzend)
+
+Grundlage: `fragenkatalog/KONZEPT-SANDBOX.md` S1 (Umgebung, 15.12.2026), KONZEPT.md §9 Punkt 10, Opus `docs/INTEGRATION.md`
+„Opus → Vectura: Paketschein“. Löst Abschnitt 4 (Ausblick Paketschein) ein. **Nur ergänzt:** Schema, Dienste und Ereignisse aus 1–10
+bleiben, wie sie sind; neue Felder und Schlüssel kommen dazu. Ohne eingerichtete Anbindung ändert sich nichts.
+
+### 11.1 Anbindung (Adapter)
+- Schnittstelle `Lohndruckerei\Vectura\Service\Carrier\CarrierAdapterInterface`: Paketschein erstellen und stornieren, Rücksendeschein,
+  Status abfragen (`fetchTracking`) bzw. empfangen (`TrackingService::apply`), Link zur Sendungsverfolgung. Adapter sind Dienste mit dem Tag
+  `ld_vectura.carrier_adapter`. Ein echter Dienstleister (DHL, GLS …) kommt später nur als weiterer Adapter dazu; Abläufe, Ereignisse und
+  Oberfläche bleiben.
+- Je Versanddienstleister (`ld_vectura_carrier.adapter`) steht, welcher Adapter gilt: `null` = keine Anbindung (Nummern wie bisher von Hand),
+  `sandbox` = Testversand. Andere Plugins brauchen den Adapter nicht; sie rufen nur LabelService bzw. `vectura.return_label`.
+
+### 11.2 Dienst `Lohndruckerei\Vectura\Service\LabelService` (öffentlich, Dienst-ID = Klassenname)
+Opus prüft `container->has()`; beim internen Aufruf prüft der Dienst keine Vectura-Rechte. Er **wirft nie**.
+
+| Methode | Anfrage | Antwort |
+|---|---|---|
+| `packaging(string $orderId, Context)` | – | `[{ groupKey, orderDeliveryId, carrierKey, packages[{ weightKg, lengthMm, widthMm, heightMm }] }]`; bis die Sendungsgruppen (9.1) gebaut sind: eine Gruppe `default` je Lieferung, ein Paket ohne Maße, `carrierKey` = erster aktiver Versanddienstleister mit nutzbarer Anbindung |
+| `createLabel(array $request, Context)` | `{ orderId, orderDeliveryId?, groupKey?, carrierKey?, packages[]?, reference, lineItems[{orderLineItemId, quantity\|null}]?, notifyCustomer?, actor? }` | `{ success, shipmentId, reference, carrierKey, trackingCodes[], trackingUrls[], labelMediaId, created, errors[{ code, detail }] }` |
+| `cancelLabel(string $reference, Context, array $options = [])` | `$options`: `{ actor?, reason? }` | `{ success, shipmentId, reference, cancelled, errors[{ code, detail }] }` |
+
+- `reference`: Idempotenz-Schlüssel (Opus: `opus:<orderDeliveryId|orderId>:<groupKey>:<n>`, Administration: `vectura:<uuid>`), höchstens 200
+  Zeichen. Gleiche `reference` → derselbe Schein mit `created = false`. Ist der Schein zur `reference` storniert: `already_cancelled`; ein neuer
+  Schein braucht eine neue `reference` (Opus: `n + 1`).
+- Ohne `lineItems`: alle Warenpositionen der Lieferung mit ihrer offenen Menge. Ohne `carrierKey`: der erste aktive Versanddienstleister mit
+  nutzbarer Anbindung.
+- **Eine Sendung je Schein**, sofort `shipped` mit `origin = label` und `externalId = label:<reference>` (Abschnitt 3, Ereignis
+  `ld_vectura.shipment.shipped`, Versandmail mit Tracking-Link nach 5.1, Vorgabe `notifyCustomer = true`). **Kein Zwischenstand `prepared`;
+  `labelReference` in `registerExternal` (Abschnitt 6, „später“) entfällt.** Meldet Opus danach „Versand fertig“ per `registerExternal` mit
+  denselben `trackingCodes`, greift die Wiederholungsregel 5.3 (`created = false`, `duplicate_tracking`, keine zweite Mail).
+- `cancelLabel` storniert beim Adapter (nur vor der Übergabe, Stand `label_created`) und die Sendung (`ld_vectura.shipment.cancelled`,
+  `reasonCode = label_cancelled`); die Nummer verschwindet aus der Lieferung.
+- Fehler-`code`: `address_invalid`, `sender_missing`, `credentials_missing`, `carrier_unavailable`, `carrier_rejected`, `weight_exceeded`,
+  `dimensions_exceeded`, `already_cancelled` (wie mit Opus abgestimmt), dazu `invalid_input` (Anfrage unvollständig) und `not_found`
+  (Bestellung bzw. Schein unbekannt).
+- PDF: im privaten Medienordner (`labelMediaId`, Dateiname `paketschein-<nr>`), geöffnet über die Admin-API (11.6).
+- Ereignisse `ld_vectura.label.created` und `ld_vectura.label.cancelled`: PHP-Ereignis `Lohndruckerei\Vectura\Event\LabelEvent`, ausgelöst
+  unter dem Namen, `getPayload()`/`getValues()`:
+  `{ schema: 1, eventId, key, reference, shipmentId, orderId, orderNumber, orderDeliveryId, groupKey, carrierKey, trackingCodes[], labelMediaId,
+  occurredAt, actor{type, userId, name} }`. Zusätzlich zu `ld_vectura.shipment.shipped` bzw. `.cancelled`.
+
+### 11.3 Sendungsverfolgung
+Stände (`trackingStatus`): `label_created` (Paketschein erstellt) → `handed_over` (übergeben) → `in_transit` (unterwegs) → `delivered`
+(zugestellt); ab `handed_over` jederzeit `delivery_failed` (Zustellung fehlgeschlagen, danach neuer Versuch über `in_transit`) oder `returned`
+(Rücksendung an den Absender). `delivered` und `returned` sind Endstände. Ein Adapter darf Stände überspringen.
+
+| Stand | Ereignis (`ShipmentStatusEvent` + gleichnamiges Flow-Ereignis) | Lieferstatus (`order_delivery`) |
+|---|---|---|
+| `label_created` | keins (dafür `shipped` und `ld_vectura.label.created`) | wie bisher (`shipped`/`shipped_partially`) |
+| `handed_over`, `in_transit` | `ld_vectura.shipment.in_transit` | – |
+| `delivered` | `ld_vectura.shipment.delivered` | – (Shopware kennt keinen Zustand „zugestellt“) |
+| `delivery_failed` | `ld_vectura.shipment.exception` | – |
+| `returned` | `ld_vectura.shipment.exception` | `retour` (einzige Sendung der Lieferung) bzw. `retour_partially` |
+
+- Inhalt wie Abschnitt 3, dazu **neues Feld `trackingStatus`** (bei `shipped`/`cancelled` `null`). Bei den drei neuen Schlüsseln:
+  `notifyCustomer = false`, `supplement = false`, `reasonCode`/`reason`/`customerActionRequired` `null`, `actor` = Dienstleister
+  (`{type: integration, name}`) bzw. der Mitarbeiter am Sandbox-Knopf. Die Schlüssel stehen schon in Ordos `StageEvents::VECTURA`.
+- Flow-Ereignisse der drei Schlüssel gibt es immer; Vectura liefert dafür keine Mail aus (Flows nach Bedarf im Flow Builder).
+- `forOrder` (Abschnitt 2) liefert je Sendung zusätzlich `trackingStatus`, `trackingEvents[{ status, occurredAt, text, location, source }]`,
+  `labelReference`, `labelMediaId` (nur Plugins und Admin-API, nie Store-API).
+- Wege: **Empfangen** über `TrackingService::apply()` (Webhook, Sandbox-Knopf), **Abfragen** über die geplante Aufgabe
+  `ld_vectura.tracking_poll` (jede Minute, fällige Sendungen) und beim Öffnen der Sendungsliste bzw. der Tracking-Seite.
+
+### 11.4 Testversand (Sandbox)
+- Versanddienstleister `sandbox` „Testversand (Sandbox)“ (Migration, ab Werk **inaktiv**), Anbindung `sandbox`; jeder andere
+  Versanddienstleister kann im Testsystem dieselbe Anbindung bekommen.
+- Wirkt nur mit Schalter `LdVectura.config.sandboxActive` (ab Werk aus); sonst `carrier_unavailable`. Keine externe Verbindung.
+- Nummern `TEST-JJMMTT-XXXXXX`, Rücksendescheine `TEST-RJJMMTT-XXXXXX`; PDF A6 mit Aufdruck „MUSTER – nur Test“.
+- Tracking-Link `<APP_URL>/sandbox/sendung/<nr>` (Shop-Seite mit Stand und Verlauf, ohne Anschrift).
+- Simulation: alle `LdVectura.config.sandboxStepMinutes` Minuten (Vorgabe 5, 0 = nur per Knopf) ein Stand auf dem Regelweg; Knöpfe in der
+  Bestellung: nächster Stand, zustellen, Zustellung fehlgeschlagen, Retoure. Höchstgewicht 31,5 kg je Paket (`weight_exceeded` testbar).
+
+### 11.5 Rücksendeschein (`vectura.return_label`, Ergänzung zu 10.1)
+Ist ein aktiver Versanddienstleister mit nutzbarer Anbindung da, antwortet `create()` mit `{success: true, manual: false, carrier, trackingCode,
+mediaId, shipmentId: null, documentId: null, error: null}` (PDF `ruecksendeschein-<nr>` im privaten Medienordner). Eine eingehende Sendung
+legt Vectura noch nicht an (`shipmentId` bleibt `null`, `vectura.return.in_transit` kommt weiter nicht). Ohne Anbindung unverändert „von Hand“.
+
+### 11.6 Admin-API (Präfix `/api/_action/ld-vectura`)
+
+| Route | Recht | Inhalt |
+|---|---|---|
+| `GET sandbox` | angemeldet | `{active, stepMinutes}` (gelbes Band „SANDBOX – nur Test“) |
+| `GET label/carriers` | `ld_vectura.viewer` | `[{code, name, adapter, adapterName, available, reason}]` |
+| `GET order/{orderId}/packaging` | `ld_vectura.viewer` | wie `packaging()` |
+| `POST order/{orderId}/label` | `ld_vectura.ship` | Anfrage wie `createLabel` ohne `orderId`; 200 `{data}`, Fehler 422 `{errors[{code: LD_VECTURA__LABEL_<CODE>, detail}], data}` |
+| `POST label/cancel` | `ld_vectura.ship` | `{reference}`; wie `cancelLabel` |
+| `GET label/{mediaId}/pdf` | `ld_vectura.viewer` | PDF (nur Vectura-Scheine) |
+| `POST shipment/{id}/sandbox/{action}` | `ld_vectura.ship` | `next` \| `delivered` \| `delivery_failed` \| `returned`; nur Testversand, nur bei eingeschalteter Sandbox |
