@@ -89,6 +89,14 @@ export default {
             :error="patternError"
             :disabled="!canEdit || undefined"
         />
+        <mt-select
+            v-model="entity.adapter"
+            name="adapter"
+            :options="adapterOptions"
+            :label="$tc('ld-vectura.carrier.labelAdapter')"
+            :help-text="$tc('ld-vectura.carrier.helpAdapter')"
+            :disabled="!canEdit || undefined"
+        />
         <sw-container columns="repeat(auto-fit, minmax(250px, 1fr))" gap="0 30px">
             <mt-text-field
                 v-model="testCode"
@@ -187,6 +195,14 @@ export default {
             return { state, label: this.$tc(key) };
         },
 
+        /** Anbindung (sendungen.md 11.1): keine bzw. Testversand; weitere Adapter kommen hier dazu */
+        adapterOptions() {
+            return ['', 'sandbox'].map((value) => ({
+                value,
+                label: this.$tc(`ld-vectura.carrier.adapters.${value || 'none'}`),
+            }));
+        },
+
         colorOptions() {
             return CARRIER_COLORS.map((color) => ({ value: color, label: this.$tc(`ld-vectura.carrier.colors.${color}`) }));
         },
@@ -255,6 +271,7 @@ export default {
                 ? { detail: this.$tc('ld-vectura.carrier.errorTrackingUrl') }
                 : null;
 
+            this.entity.adapter = this.entity.adapter || null;
             const pattern = (this.entity.trackingPattern ?? '').trim();
             this.entity.trackingPattern = pattern || null;
             this.patternError = isValidRegex(pattern) ? null : { detail: this.$tc('ld-vectura.carrier.patternInvalid') };

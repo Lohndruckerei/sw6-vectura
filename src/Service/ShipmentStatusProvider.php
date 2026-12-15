@@ -91,6 +91,11 @@ class ShipmentStatusProvider
                 'complaintId' => $shipment->getComplaintId(),
                 'complaintNumber' => $shipment->getComplaintNumber(),
                 'damageReports' => $damage[$shipment->getId()] ?? [],
+                // Sendungsverfolgung und Paketschein (sendungen.md 11.3, nur ergänzend)
+                'trackingStatus' => $shipment->getTrackingStatus(),
+                'trackingEvents' => $shipment->getTrackingEvents(),
+                'labelReference' => $shipment->getLabelReference(),
+                'labelMediaId' => $shipment->getLabelMediaId(),
             ];
         }
 
@@ -121,6 +126,7 @@ class ShipmentStatusProvider
                 'trackingUrl' => $carrier->getTrackingUrl(),
                 'trackingPattern' => $carrier->getTrackingPattern(),
                 'active' => $carrier->isActive(),
+                'adapter' => $carrier->getAdapter(),
             ];
         }
 

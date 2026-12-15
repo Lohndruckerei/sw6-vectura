@@ -557,6 +557,23 @@ Shopware die Gesamtsumme aus Positionen **und** Versandkosten neu.
 
 ---
 
+### 4.x Paketschein, Anbindung und Versand-Sandbox (S1, 15.12.2026)
+
+Vertrag: `docs/contract/sendungen.md` Abschnitt 11. Konzept: `fragenkatalog/KONZEPT-SANDBOX.md` S1.
+
+| Baustein | Aufgabe |
+|---|---|
+| `Service/Carrier/CarrierAdapterInterface` | Schnittstelle je Versanddienstleister: Schein erstellen/stornieren, Rücksendeschein, Status abfragen, Tracking-Link. Adapter = Dienst mit Tag `ld_vectura.carrier_adapter`; Zuordnung über `ld_vectura_carrier.adapter` |
+| `Service/Sandbox/SandboxCarrierAdapter` | erster Adapter „Testversand (Sandbox)“: `TEST-…`, Muster-PDF (`Label/LabelPdfRenderer`, Dompdf), Simulation über `fetchTracking`; nur mit Schalter `sandboxActive` |
+| `Service/LabelService` | `packaging`, `createLabel`, `cancelLabel` (Opus und Administration); legt über `ShipmentService::registerLabel` eine Sendung `origin = label` an |
+| `Service/Tracking/TrackingService` | ein Weg für alle Stände: `apply()` (empfangen) und `pollDue()` (abfragen; geplante Aufgabe `ld_vectura.tracking_poll`, Nachholen beim Öffnen der Sendungsliste und der Tracking-Seite) |
+| `Service/Sandbox/SandboxSimulator` | Knöpfe in der Bestellung (nächster Stand, zustellen, fehlgeschlagen, Retoure) |
+| `Storefront/Controller/SandboxTrackingController` | Seite `/sandbox/sendung/<nr>` (Tracking-Link der Versandmail) |
+| Administration | `sandbox-band.js` (gelbes Band), `lv-order-shipments` (Paketschein, Stand, Knöpfe), Versanddienstleister: Feld „Anbindung“ |
+
+Einrichten im Testsystem: Vectura-Konfiguration „Sandbox aktiv“ an, Versanddienstleister „Testversand (Sandbox)“ aktivieren (oder einem
+anderen Dienstleister die Anbindung „Testversand (Sandbox)“ geben). Nach `plugin:update` `scheduled-task:register` aufrufen.
+
 ## 5. Administration (Designsystem, Präfix `lv-`)
 
 - Modul `ld-vectura`, Routen `ld.vectura.*`, eigener Hauptmenüpunkt **„Versand“** (`type: 'core'` wie Mensura),

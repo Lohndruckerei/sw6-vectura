@@ -61,6 +61,8 @@ class CarrierDefinition extends EntityDefinition
             new StringField('tracking_url', 'trackingUrl', 500),
             // regulärer Ausdruck ohne Begrenzer, z. B. ^1Z[0-9A-Z]{16}$
             new StringField('tracking_pattern', 'trackingPattern'),
+            // Anbindung (sendungen.md 11): null = keine, `sandbox` = Testversand
+            new StringField('adapter', 'adapter', 32),
             new ListField('mail_senders', 'mailSenders', StringField::class),
             (new StringField('color', 'color', 4))->addFlags(new Required()),
             new BoolField('active', 'active'),

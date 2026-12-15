@@ -154,6 +154,75 @@
             <argument type="service" id="Lohndruckerei\Vectura\Service\Shipment\DeliveryStateUpdater"/>
             <argument type="service" id="ld_vectura_damage_report.repository"/>
         </service>
+        <!-- Paketschein, Versanddienstleister-Anbindung und Sendungsverfolgung (sendungen.md 11, Versand-Sandbox S1) -->
+        <service id="Lohndruckerei\Vectura\Service\Carrier\CarrierAdapterRegistry">
+            <argument type="tagged_iterator" tag="ld_vectura.carrier_adapter"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Sandbox\SandboxConfig">
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Label\LabelPdfRenderer"/>
+        <service id="Lohndruckerei\Vectura\Service\Label\LabelMediaStore">
+            <argument type="service" id="Shopware\Core\Content\Media\MediaService"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Sandbox\SandboxCarrierAdapter">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Sandbox\SandboxConfig"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Label\LabelPdfRenderer"/>
+            <tag name="ld_vectura.carrier_adapter"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Tracking\TrackingService" public="true">
+            <argument type="service" id="ld_vectura_shipment.repository"/>
+            <argument type="service" id="order.repository"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentStatusProvider"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Carrier\CarrierAdapterRegistry"/>
+            <argument type="service" id="event_dispatcher"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="logger"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Shipment\DeliveryStateUpdater"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\LabelService" public="true">
+            <argument type="service" id="order.repository"/>
+            <argument type="service" id="ld_vectura_shipment.repository"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentService"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Tracking\TrackingService"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Carrier\CarrierAdapterRegistry"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Label\LabelMediaStore"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Sender\SenderProvider"/>
+            <argument type="service" id="event_dispatcher"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="logger"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Sandbox\SandboxSimulator">
+            <argument type="service" id="ld_vectura_shipment.repository"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Tracking\TrackingService"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Sandbox\SandboxConfig"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Tracking\TrackingPollTask">
+            <tag name="shopware.scheduled.task"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Service\Tracking\TrackingPollTaskHandler">
+            <argument type="service" id="scheduled_task.repository"/>
+            <argument type="service" id="logger"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Tracking\TrackingService"/>
+            <tag name="messenger.message_handler"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Controller\LabelController" public="true">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\LabelService"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Label\LabelMediaStore"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Sandbox\SandboxSimulator"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Sandbox\SandboxConfig"/>
+            <argument type="service" id="user.repository"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+        <service id="Lohndruckerei\Vectura\Storefront\Controller\SandboxTrackingController" public="true">
+            <argument type="service" id="Shopware\Storefront\Page\GenericPageLoader"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Tracking\TrackingService"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Sandbox\SandboxConfig"/>
+            <call method="setContainer">
+                <argument type="service" id="service_container"/>
+            </call>
+        </service>
         <service id="Lohndruckerei\Vectura\Service\Shipment\DeliveryStateUpdater">
             <argument type="service" id="Shopware\Core\System\StateMachine\StateMachineRegistry"/>
             <argument type="service" id="logger"/>
@@ -201,6 +270,7 @@
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentService"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\ShipmentStatusProvider"/>
             <argument type="service" id="user.repository"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Tracking\TrackingService"/>
         </service>
         <!-- Ausgangskorb: Ordos Lesedienst ordo.shipping_overview (Ordo-Vertrag 1.24, 5.15.7) nur, wenn Ordo aktiv ist -->
         <service id="Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader">
@@ -233,7 +303,13 @@
             <tag name="kernel.event_subscriber"/>
         </service>
         <!-- Retouren (Stufe 6, Vertrag sendungen.md 10): Rücksendeschein für Ordo (lose), Station „Retouren-Eingang“ -->
-        <service id="Lohndruckerei\Vectura\Service\Returns\ReturnLabelService" public="true"/>
+        <service id="Lohndruckerei\Vectura\Service\Returns\ReturnLabelService" public="true">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\LabelService"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Carrier\CarrierAdapterRegistry"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Label\LabelMediaStore"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Sender\SenderProvider"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
         <service id="vectura.return_label" alias="Lohndruckerei\Vectura\Service\Returns\ReturnLabelService" public="true"/>
         <service id="Lohndruckerei\Vectura\Service\Returns\ReturnInboxService">
             <argument type="service" id="Doctrine\DBAL\Connection"/>

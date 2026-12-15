@@ -60,6 +60,69 @@ class ShipmentEntity extends Entity
 
     protected ?OrderEntity $order = null;
 
+    protected ?string $trackingStatus = null;
+
+    /** @var list<array<string, mixed>>|null */
+    protected ?array $trackingEvents = null;
+
+    protected ?\DateTimeInterface $trackingNextAt = null;
+
+    protected ?string $labelReference = null;
+
+    protected ?string $labelMediaId = null;
+
+    public function getTrackingStatus(): ?string
+    {
+        return $this->trackingStatus;
+    }
+
+    public function setTrackingStatus(?string $trackingStatus): void
+    {
+        $this->trackingStatus = $trackingStatus;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function getTrackingEvents(): array
+    {
+        return array_values($this->trackingEvents ?? []);
+    }
+
+    /** @param list<array<string, mixed>>|null $trackingEvents */
+    public function setTrackingEvents(?array $trackingEvents): void
+    {
+        $this->trackingEvents = $trackingEvents;
+    }
+
+    public function getTrackingNextAt(): ?\DateTimeInterface
+    {
+        return $this->trackingNextAt;
+    }
+
+    public function setTrackingNextAt(?\DateTimeInterface $trackingNextAt): void
+    {
+        $this->trackingNextAt = $trackingNextAt;
+    }
+
+    public function getLabelReference(): ?string
+    {
+        return $this->labelReference;
+    }
+
+    public function setLabelReference(?string $labelReference): void
+    {
+        $this->labelReference = $labelReference;
+    }
+
+    public function getLabelMediaId(): ?string
+    {
+        return $this->labelMediaId;
+    }
+
+    public function setLabelMediaId(?string $labelMediaId): void
+    {
+        $this->labelMediaId = $labelMediaId;
+    }
+
     public function getComplaintId(): ?string
     {
         return $this->complaintId;

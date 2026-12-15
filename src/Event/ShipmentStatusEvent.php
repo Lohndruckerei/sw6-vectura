@@ -21,7 +21,15 @@ final class ShipmentStatusEvent extends Event implements ShopwareEvent
     public const SHIPPED = 'ld_vectura.shipment.shipped';
     public const CANCELLED = 'ld_vectura.shipment.cancelled';
 
-    public const KEYS = [self::SHIPPED, self::CANCELLED];
+    /** Sendungsverfolgung (sendungen.md 11.3, nur ergänzend): übergeben bzw. unterwegs; `trackingStatus` sagt welcher */
+    public const IN_TRANSIT = 'ld_vectura.shipment.in_transit';
+    public const DELIVERED = 'ld_vectura.shipment.delivered';
+    /** Zustellung fehlgeschlagen (`trackingStatus` delivery_failed) oder Rücksendung an den Absender (`returned`) */
+    public const EXCEPTION = 'ld_vectura.shipment.exception';
+
+    public const TRACKING_KEYS = [self::IN_TRANSIT, self::DELIVERED, self::EXCEPTION];
+
+    public const KEYS = [self::SHIPPED, self::CANCELLED, self::IN_TRANSIT, self::DELIVERED, self::EXCEPTION];
 
     /**
      * @param array<string, mixed> $payload

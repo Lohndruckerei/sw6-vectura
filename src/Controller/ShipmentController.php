@@ -7,6 +7,7 @@ namespace Lohndruckerei\Vectura\Controller;
 use Lohndruckerei\Vectura\Service\ShipmentException;
 use Lohndruckerei\Vectura\Service\ShipmentService;
 use Lohndruckerei\Vectura\Service\ShipmentStatusProvider;
+use Lohndruckerei\Vectura\Service\Tracking\TrackingService;
 use Shopware\Core\Framework\Api\Context\AdminApiSource;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
@@ -32,12 +33,16 @@ class ShipmentController
         private readonly ShipmentService $shipmentService,
         private readonly ShipmentStatusProvider $statusProvider,
         private readonly EntityRepository $userRepository,
+        private readonly ?TrackingService $tracking = null,
     ) {
     }
 
     #[Route(path: '/api/_action/ld-vectura/order/{orderId}/shipments', name: 'api.action.ld_vectura.shipment.list', defaults: ['_acl' => ['order:read']], methods: ['GET'])]
     public function list(string $orderId, Context $context): JsonResponse
     {
+        // Sendungsverfolgung: fällige Stände nachholen (sendungen.md 11.3), auch ohne laufende geplante Aufgaben
+        $this->tracking?->pollDue($context, 20, $orderId);
+
         return new JsonResponse(['data' => $this->statusProvider->forOrder($orderId, $context)]);
     }
 

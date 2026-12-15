@@ -218,3 +218,32 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
         grid-template-columns: 1fr;
     }
 }
+
+// Sendungsverfolgung und Sandbox-Knöpfe (sendungen.md 11.3, KONZEPT-SANDBOX S1)
+.lv-order-shipments__tracking {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px dashed $lv-border;
+}
+
+.lv-order-shipments__events {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    font-size: 13px;
+
+    li {
+        padding: 2px 0;
+    }
+}
+
+.lv-order-shipments__sandbox {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--ldd-warn-bg);
+}

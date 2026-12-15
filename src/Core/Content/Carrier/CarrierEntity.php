@@ -20,6 +20,18 @@ class CarrierEntity extends Entity
 
     protected ?string $trackingPattern = null;
 
+    protected ?string $adapter = null;
+
+    public function getAdapter(): ?string
+    {
+        return $this->adapter;
+    }
+
+    public function setAdapter(?string $adapter): void
+    {
+        $this->adapter = $adapter;
+    }
+
     /**
      * @var list<string>|null
      */

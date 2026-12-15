@@ -159,4 +159,29 @@
             <helpText lang="de-DE">An: Die Verpackung quittiert jede Position, die Station Versand sammelt je Bestellung und erzeugt den Paketschein erst, wenn alles da ist (oder für eine freigegebene Teillieferung). Aus: wie bisher, die Verpackung (Opus) sammelt und meldet die Sendung selbst. Braucht Ordo; ohne Ordo ist der Korb immer aus.</helpText>
         </input-field>
     </card>
+    <!-- Versand-Sandbox S1 (fragenkatalog/KONZEPT-SANDBOX.md, sendungen.md 11): Testversand ohne externe Verbindung.
+         Ab Werk aus; nur im Testsystem einschalten (Einrichtungs-Checkliste). -->
+    <card>
+        <title>Shipping sandbox (test system only)</title>
+        <title lang="de-DE">Versand-Sandbox (nur Testsystem)</title>
+
+        <input-field type="bool">
+            <name>sandboxActive</name>
+            <label>Sandbox active</label>
+            <label lang="de-DE">Sandbox aktiv</label>
+            <defaultValue>false</defaultValue>
+            <helpText>Only for the test system, never in a live shop. On: the carrier "Testversand (Sandbox)" creates labels with numbers TEST-… and a sample PDF, without any external connection; the tracking page /sandbox/sendung/&lt;number&gt; replaces the carrier's tracking. The administration shows a yellow band "SANDBOX – nur Test". Also activate the carrier "Testversand (Sandbox)" under Vectura → Carriers.</helpText>
+            <helpText lang="de-DE">Nur für das Testsystem, nie im Live-Shop. An: Der Versanddienstleister „Testversand (Sandbox)“ erzeugt Paketscheine mit Nummern TEST-… und einem Muster-PDF, ohne externe Verbindung; die Seite /sandbox/sendung/&lt;Nummer&gt; ersetzt die Sendungsverfolgung. Die Administration zeigt ein gelbes Band „SANDBOX – nur Test“. Zusätzlich unter Vectura → Versanddienstleister „Testversand (Sandbox)“ aktivieren.</helpText>
+        </input-field>
+        <input-field type="int">
+            <name>sandboxStepMinutes</name>
+            <label>Minutes per tracking step</label>
+            <label lang="de-DE">Minuten je Stand der Sendungsverfolgung</label>
+            <defaultValue>5</defaultValue>
+            <min>0</min>
+            <max>1440</max>
+            <helpText>A test shipment moves on automatically: label created → handed over → in transit → delivered, one step after this many minutes. 0 = only by button in the order (tab Vectura, shipments). Example: 5.</helpText>
+            <helpText lang="de-DE">Eine Testsendung läuft von selbst weiter: Paketschein erstellt → übergeben → unterwegs → zugestellt, ein Stand nach so vielen Minuten. 0 = nur per Knopf in der Bestellung (Sendungen). Beispiel: 5.</helpText>
+        </input-field>
+    </card>
 </config>

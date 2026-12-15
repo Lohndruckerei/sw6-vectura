@@ -1,5 +1,9 @@
 {
     "ld-vectura": {
+        "sandbox": {
+            "band": "SANDBOX – nur Test",
+            "bandHelp": "Die Versand-Sandbox ist eingeschaltet (Vectura-Konfiguration „Sandbox aktiv“): Paketscheine des Testversands sind Muster, es gibt keine Verbindung zu Versanddienstleistern."
+        },
         "general": {
             "mainMenuItem": "Versand",
             "description": "Versand-, Verpackungs- und Servicekosten, Zustelltermine und Sendungen (Vectura)",
@@ -271,6 +275,12 @@
             "helpNotes": "Nur intern sichtbar, z. B. Quelle der PLZ-Liste oder Datum der letzten Prüfung."
         },
         "carrier": {
+            "labelAdapter": "Anbindung",
+            "helpAdapter": "Über welche Schnittstelle Vectura Paketscheine bestellt und die Sendungsverfolgung abfragt. „Testversand (Sandbox)“ nur im Testsystem: Nummern TEST-…, Muster-PDF, Tracking-Seite im Shop. Beispiel: im Testsystem DHL → Testversand (Sandbox).",
+            "adapters": {
+                "none": "Keine (Sendungsnummer von Hand)",
+                "sandbox": "Testversand (Sandbox)"
+            },
             "newTitle": "Neuer Carrier",
             "placeholderSearch": "Carrier durchsuchen …",
             "buttonAdd": "Carrier hinzufügen",
@@ -427,6 +437,44 @@
             "pickupAllowed": "Vectura: Abholung möglich (alle Positionen abholbar und intern)"
         },
         "shipments": {
+            "label": {
+                "button": "Paketschein erstellen",
+                "title": "Paketschein erstellen",
+                "intro": "Bestellt den Paketschein beim gewählten Versanddienstleister. Die Sendung gilt danach als versendet; mit Häkchen bekommt der Kunde die Versandmail mit dem Link zur Sendungsverfolgung.",
+                "introSandbox": "Testversand (Sandbox): Es entsteht eine Sendungsnummer TEST-… und ein Muster-Paketschein, ohne Verbindung zu einem Versanddienstleister. Die Versandmail geht in den MailCatcher.",
+                "carrier": "Versanddienstleister",
+                "helpCarrier": "Nur Versanddienstleister mit Anbindung, die gerade nutzbar sind. Beispiel: Testversand (Sandbox).",
+                "weight": "Gewicht (kg, optional)",
+                "helpWeight": "Gewicht des Pakets für den Paketschein. Der Testversand lehnt mehr als 31,5 kg ab, damit sich auch dieser Fehler testen lässt. Beispiel: 2,5.",
+                "notifyCustomer": "Kunden benachrichtigen",
+                "helpNotify": "Schickt die Mail „Ihre Sendung ist unterwegs“ mit Sendungsnummer und Tracking-Link. Beispiel: an lassen, außer der Kunde holt selbst ab.",
+                "submit": "Paketschein erstellen",
+                "success": "Paketschein erstellt: {code}",
+                "successCancelled": "Paketschein storniert.",
+                "open": "Paketschein öffnen",
+                "cancel": "Paketschein stornieren",
+                "errorPdf": "Der Paketschein ließ sich nicht öffnen."
+            },
+            "tracking": {
+                "title": "Sendungsverfolgung",
+                "help": "Stand beim Versanddienstleister. Ändert sich der Stand, meldet Vectura ihn an Ordo und das Kundenportal.",
+                "sandboxChip": "Sandbox",
+                "sandboxHelp": "Testsendung: Den Stand per Knopf weiterschalten. Ohne Knopf läuft er nach den Minuten aus der Vectura-Konfiguration von selbst weiter.",
+                "status": {
+                    "label_created": "Paketschein erstellt",
+                    "handed_over": "Übergeben",
+                    "in_transit": "Unterwegs",
+                    "delivered": "Zugestellt",
+                    "delivery_failed": "Zustellung fehlgeschlagen",
+                    "returned": "Retoure an Absender"
+                },
+                "actions": {
+                    "next": "Nächster Stand",
+                    "delivered": "Zustellen",
+                    "delivery_failed": "Zustellung fehlgeschlagen",
+                    "returned": "Retoure"
+                }
+            },
             "cardTitle": "Sendungen",
             "cardSubtitle": "Was zu dieser Bestellung versendet wurde – vom Lieferanten, aus der internen Produktion oder von Hand.",
             "buttonCreate": "Sendung von Hand anlegen",

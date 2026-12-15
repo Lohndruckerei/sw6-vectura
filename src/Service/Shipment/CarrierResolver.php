@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Service\Shipment;
 
+use Lohndruckerei\Vectura\Service\Sandbox\SandboxCarrierAdapter;
+
 /**
  * Carrier und Sendungsnummern einer Sendung (reine PHP-Klasse, getestet; docs/contract/sendungen.md Abschnitt 1):
  * - Nummern bereinigen: Leerzeichen am Rand weg, Duplikate weg (TrackingMerger); ungültige Nummern (Zeichen außer
@@ -20,7 +22,7 @@ final class CarrierResolver
     public const WARNING_CARRIER_UNKNOWN = 'carrier_unknown';
 
     /**
-     * @param list<array{code: string, trackingUrl: ?string, trackingPattern: ?string, active: bool}> $carriers
+     * @param list<array{code: string, trackingUrl: ?string, trackingPattern: ?string, active: bool, adapter?: ?string}> $carriers
      */
     public function __construct(private readonly array $carriers)
     {
@@ -106,6 +108,13 @@ final class CarrierResolver
     public function trackingUrls(?string $carrierKey, array $codes): array
     {
         $carrier = $carrierKey !== null ? $this->find(strtolower($carrierKey), false) : null;
+        // Testversand (sendungen.md 11.4): Nummern TEST-… verweisen auf die Tracking-Seite im Shop
+        if (($carrier['adapter'] ?? null) === SandboxCarrierAdapter::KEY) {
+            return array_map(
+                static fn (string $code): string => SandboxCarrierAdapter::trackingPageUrl(preg_replace('/\s+/', '', $code) ?? $code),
+                $codes,
+            );
+        }
         $template = trim((string) ($carrier['trackingUrl'] ?? ''));
         if ($template === '') {
             return [];
