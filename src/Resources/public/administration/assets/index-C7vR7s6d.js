@@ -1,4 +1,4 @@
-import{l as n,m as s,n as l,g as a,q as d,u as o,v as c,R as u}from"./ld-vectura-8KFqbBE2.js";const v={template:`
+import{l as n,m as s,n as l,g as a,q as d,u as o,v as c,R as u}from"./ld-vectura-C8LWBrF_.js";const v={template:`
 <div class="lv-returns">
     <mt-banner v-if="loadError" variant="critical" class="lv-returns__banner">{{ loadError }}</mt-banner>
     <mt-banner v-if="data && !data.ordo" variant="attention" class="lv-returns__banner">{{ $tc('ld-vectura.dispatch.returns.noOrdo') }}</mt-banner>
