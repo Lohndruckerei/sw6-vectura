@@ -157,9 +157,9 @@ export default {
             class="lv-dispatch__empty"
             :icon="filtered ? 'regular-search' : 'regular-checkmark'"
             :headline="$tc(filtered ? 'ld-vectura.dispatch.noMatchTitle' : 'ld-vectura.dispatch.areas.' + activeArea + '.emptyTitle')"
-            :description="$tc(filtered ? 'ld-vectura.dispatch.noMatchText' : 'ld-vectura.dispatch.areas.' + activeArea + '.emptyText')"
-            :button-text="filtered ? $tc('ld-vectura.dispatch.resetFilter') : null"
-            @button-click="resetFilter"
+            :description="emptyDescription"
+            :button-text="emptyButton"
+            @button-click="onEmptyButton"
         />
 
         <section v-for="order in orders" :key="order.orderId" class="lv-dispatch__order" :class="['lv-dispatch__order--' + order.urgency, { 'lv-dispatch__order--incomplete': !order.complete }]">
@@ -257,7 +257,7 @@ export default {
                             <span v-if="position.pickupReady" class="lv-dispatch__pos-hint">· {{ $tc('ld-vectura.dispatch.outbox.pickupReady') }}</span>
                         </template>
                         <template v-else-if="position.status === 'missing'">
-                            {{ $tc('ld-vectura.dispatch.outbox.missing', 0, { stage: position.stage || stateLabel(position.state) }) }}
+                            {{ $tc('ld-vectura.dispatch.outbox.missing', 0, { stage: stageLabel(position.stage) || stateLabel(position.state) }) }}
                             <span v-if="position.holdReason" class="lv-dispatch__pos-hint">· {{ position.holdReason }}</span>
                         </template>
                         <template v-else>{{ $tc('ld-vectura.dispatch.outbox.status.' + position.status) }}</template>
@@ -342,72 +342,77 @@ export default {
     </template>
 
     <!-- Sammelaktion bestätigen -->
-    <sw-modal
-        v-if="bulkOpen"
-        :class="['lv-dispatch__modal', lddDesignClass]"
-        :title="$tc('ld-vectura.dispatch.bulkTitle')"
-        variant="small"
-        @modal-close="bulkOpen = false"
-    >
-        <p>{{ $tc('ld-vectura.dispatch.bulkText', checkedOrders.length, { count: checkedOrders.length, positions: checkedCount }) }}</p>
-        <mt-banner v-if="withoutTracking > 0" variant="attention">
-            {{ $tc('ld-vectura.dispatch.bulkNoTracking', withoutTracking, { count: withoutTracking }) }}
-        </mt-banner>
-        <template #modal-footer>
-            <mt-button size="small" variant="secondary" @click="bulkOpen = false">{{ $tc('global.default.cancel') }}</mt-button>
-            <mt-button size="small" variant="primary" :disabled="busy || undefined" @click="shipBulk">
-                {{ $tc('ld-vectura.dispatch.bulkConfirm') }}
-            </mt-button>
-        </template>
-    </sw-modal>
+    <div v-if="bulkOpen" class="lv-dispatch__modal-host">
+        <sw-modal
+            :class="['lv-dispatch__modal', lddDesignClass]"
+            :title="$tc('ld-vectura.dispatch.bulkTitle')"
+            variant="small"
+            @modal-close="bulkOpen = false"
+        >
+            <p>{{ $tc('ld-vectura.dispatch.bulkText', checkedOrders.length, { count: checkedOrders.length, positions: checkedCount }) }}</p>
+            <mt-banner v-if="withoutTracking > 0" variant="attention">
+                {{ $tc('ld-vectura.dispatch.bulkNoTracking', withoutTracking, { count: withoutTracking }) }}
+            </mt-banner>
+            <template #modal-footer>
+                <mt-button size="small" variant="secondary" @click="bulkOpen = false">{{ $tc('global.default.cancel') }}</mt-button>
+                <mt-button size="small" variant="primary" :disabled="busy || undefined" @click="shipBulk">
+                    {{ $tc('ld-vectura.dispatch.bulkConfirm') }}
+                </mt-button>
+            </template>
+        </sw-modal>
+    </div>
 
-    <!-- Teillieferung: Ordos Dialog (Ordo-Vertrag 1.24, 5.15.3; entscheidet nach Recht zwischen Freigeben und Anfragen) -->
-    <component
-        :is="ordoPartialModal"
-        v-if="partial && ordoPartialModal"
-        :ordo-order-id="partial.order.ordoOrderId"
-        :line-item-ids="partialCandidates.map((position) => position.orderLineItemId)"
-        @released="onOrdoPartial('partialDone')"
-        @requested="onOrdoPartial('partialRequested')"
-        @close="partial = null"
-    />
-
-    <!-- Rückfall ohne Ordos Dialog: eigener Dialog, ruft Ordos Route -->
-    <sw-modal
-        v-else-if="partial"
-        :class="['lv-dispatch__modal', lddDesignClass]"
-        :title="$tc('ld-vectura.dispatch.outbox.partialTitle', 0, { number: partial.order.orderNumber })"
-        variant="small"
-        @modal-close="partial = null"
-    >
-        <p>{{ $tc('ld-vectura.dispatch.outbox.partialText') }}</p>
-        <ul class="lv-dispatch__partial-list">
-            <li v-for="position in partialCandidates" :key="position.orderLineItemId">
-                <mt-checkbox
-                    :name="'partial-' + position.orderLineItemId"
-                    :checked="!!partial.selected[position.orderLineItemId]"
-                    :label="(position.positionNumber || '–') + ' · ' + position.label"
-                    @update:checked="partial.selected[position.orderLineItemId] = $event"
-                />
-            </li>
-        </ul>
-        <mt-textarea
-            name="partialReason"
-            :model-value="partial.reason"
-            :label="$tc('ld-vectura.dispatch.outbox.partialReason')"
-            :placeholder="$tc('ld-vectura.dispatch.outbox.partialReasonPlaceholder')"
-            :help-text="$tc('ld-vectura.dispatch.outbox.partialReasonHelp')"
-            required
-            @update:model-value="partial.reason = $event"
+    <!-- Teillieferung: eigener Behälter, weil sw-modal sich in den body verschiebt und Vue sonst `insertBefore` am verschobenen
+         Knoten versucht (Konsolenfehler, V4) -->
+    <div v-if="partial" class="lv-dispatch__modal-host">
+        <!-- Teillieferung: Ordos Dialog (Ordo-Vertrag 1.24, 5.15.3; entscheidet nach Recht zwischen Freigeben und Anfragen) -->
+        <component
+            :is="ordoPartialModal"
+            v-if="partial && ordoPartialModal"
+            :ordo-order-id="partial.order.ordoOrderId"
+            :line-item-ids="partialCandidates.map((position) => position.orderLineItemId)"
+            @released="onOrdoPartial('partialDone')"
+            @requested="onOrdoPartial('partialRequested')"
+            @close="partial = null"
         />
-        <mt-banner v-if="partial.error" variant="critical">{{ partial.error }}</mt-banner>
-        <template #modal-footer>
-            <mt-button size="small" variant="secondary" @click="partial = null">{{ $tc('global.default.cancel') }}</mt-button>
-            <mt-button size="small" variant="primary" :disabled="!partialValid || busy || undefined" @click="confirmPartial">
-                {{ $tc('ld-vectura.dispatch.outbox.partialConfirm') }}
-            </mt-button>
-        </template>
-    </sw-modal>
+
+        <!-- Rückfall ohne Ordos Dialog: eigener Dialog, ruft Ordos Route -->
+        <sw-modal
+            v-else-if="partial"
+            :class="['lv-dispatch__modal', lddDesignClass]"
+            :title="$tc('ld-vectura.dispatch.outbox.partialTitle', 0, { number: partial.order.orderNumber })"
+            variant="small"
+            @modal-close="partial = null"
+        >
+            <p>{{ $tc('ld-vectura.dispatch.outbox.partialText') }}</p>
+            <ul class="lv-dispatch__partial-list">
+                <li v-for="position in partialCandidates" :key="position.orderLineItemId">
+                    <mt-checkbox
+                        :name="'partial-' + position.orderLineItemId"
+                        :checked="!!partial.selected[position.orderLineItemId]"
+                        :label="(position.positionNumber || '–') + ' · ' + position.label"
+                        @update:checked="partial.selected[position.orderLineItemId] = $event"
+                    />
+                </li>
+            </ul>
+            <mt-textarea
+                name="partialReason"
+                :model-value="partial.reason"
+                :label="$tc('ld-vectura.dispatch.outbox.partialReason')"
+                :placeholder="$tc('ld-vectura.dispatch.outbox.partialReasonPlaceholder')"
+                :help-text="$tc('ld-vectura.dispatch.outbox.partialReasonHelp')"
+                required
+                @update:model-value="partial.reason = $event"
+            />
+            <mt-banner v-if="partial.error" variant="critical">{{ partial.error }}</mt-banner>
+            <template #modal-footer>
+                <mt-button size="small" variant="secondary" @click="partial = null">{{ $tc('global.default.cancel') }}</mt-button>
+                <mt-button size="small" variant="primary" :disabled="!partialValid || busy || undefined" @click="confirmPartial">
+                    {{ $tc('ld-vectura.dispatch.outbox.partialConfirm') }}
+                </mt-button>
+            </template>
+        </sw-modal>
+    </div>
 </ldd-workspace-frame>`,
 
     // Rahmen des Arbeitsplatzes: `canEdit` ist falsch im reinen Ansehen-Modus (DESIGN 7.12)
@@ -448,7 +453,7 @@ export default {
         canShip() {
             const acl = Shopware.Service('acl');
 
-            return (this.lddWorkspace?.canEdit ?? true) && acl.can('ld_vectura.ship') && acl.can('order:update');
+            return (this.lddWorkspace?.canEdit ?? true) && acl.can('ld_vectura.ship');
         },
 
         // Eingang buchen: Recht „Versenden“ (Vertrag 8), ohne Bestellrecht; im Ansehen-Modus nie
@@ -502,8 +507,46 @@ export default {
             return Shopware.Component.getComponentRegistry().has('lo-order-panel') ? 'lo-order-panel' : null;
         },
 
+        // Filter, die die Liste gerade einschränken (leerer Zustand nennt sie; V3)
+        activeFilters() {
+            const list = [];
+            if (!this.showAll && this.activeArea !== 'done') {
+                list.push(this.$tc(this.untilTomorrow ? 'ld-vectura.dispatch.filterUntilTomorrow' : 'ld-vectura.dispatch.filterToday'));
+            }
+            if (this.onlyComplete) {
+                list.push(this.$tc('ld-vectura.dispatch.filterComplete'));
+            }
+            if (this.term !== '') {
+                list.push(this.$tc('ld-vectura.dispatch.filterTerm', 0, { term: this.term }));
+            }
+
+            return list;
+        },
+
+        // Auch die Datumsansicht „Heute fällig“ zählt, wenn sie etwas ausblendet
         filtered() {
-            return this.term !== '' || this.untilTomorrow || this.onlyComplete;
+            return this.term !== '' || this.untilTomorrow || this.onlyComplete || this.hiddenLater > 0;
+        },
+
+        emptyDescription() {
+            if (!this.filtered) {
+                return this.$tc('ld-vectura.dispatch.areas.' + this.activeArea + '.emptyText');
+            }
+
+            return this.$tc('ld-vectura.dispatch.noMatchText') + ' ' + this.$tc('ld-vectura.dispatch.activeFilter', 0, { filters: this.activeFilters.join(', ') });
+        },
+
+        // Nur die Datumsansicht blendet aus: Knopf „Alle anzeigen“, sonst „Filter zurücksetzen“
+        emptyButton() {
+            if (!this.filtered) {
+                return null;
+            }
+
+            return this.$tc(this.onlyDateFilter ? 'ld-vectura.dispatch.showAllLink' : 'ld-vectura.dispatch.resetFilter');
+        },
+
+        onlyDateFilter() {
+            return this.term === '' && !this.untilTomorrow && !this.onlyComplete && this.hiddenLater > 0;
         },
 
         checkedOrders() {
@@ -639,6 +682,15 @@ export default {
             this.load();
         },
 
+        onEmptyButton() {
+            if (this.onlyDateFilter) {
+                this.onShowAll(true);
+
+                return;
+            }
+            this.resetFilter();
+        },
+
         resetFilter() {
             this.term = '';
             this.untilTomorrow = false;
@@ -693,6 +745,17 @@ export default {
         },
 
         /** Ordo-Status als Text, wenn Ordo keinen Stand liefert */
+        // Ordo liefert den Stand in der Systemsprache; bekannte Stufen deutsch, Unbekanntes bleibt wie geliefert (V4)
+        stageLabel(stage) {
+            if (!stage) {
+                return '';
+            }
+            const key = `ld-vectura.dispatch.stageName.${String(stage).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}`;
+            const text = this.$tc(key);
+
+            return text === key ? stage : text;
+        },
+
         stateLabel(state) {
             const key = `ld-vectura.dispatch.outbox.state.${state}`;
             const text = this.$tc(key);

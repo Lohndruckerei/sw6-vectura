@@ -22,7 +22,9 @@ final class ShipRightTest extends TestCase
     public static function routes(): iterable
     {
         $write = ['ld_vectura.ship', 'order:update'];
-        yield 'Melden aus der Liste' => [DispatchController::class, 'api.action.ld_vectura.dispatch.ship', $write];
+        // Welle 2 V1: Der Versand-Arbeitsplatz verlangt nur `ld_vectura.ship` (Logistik hat kein `order:update`)
+        yield 'Melden aus der Liste' => [DispatchController::class, 'api.action.ld_vectura.dispatch.ship', ['ld_vectura.ship']];
+        yield 'Abholbereit melden' => [DispatchController::class, 'api.action.ld_vectura.dispatch.pickup_ready', ['ld_vectura.ship']];
         yield 'Sendung von Hand' => [ShipmentController::class, 'api.action.ld_vectura.shipment.create', $write];
         yield 'Storno' => [ShipmentController::class, 'api.action.ld_vectura.shipment.cancel', $write];
         yield 'Versandart umstellen' => [ShippingMethodController::class, 'api.action.ld_vectura.order.shipping_method', $write];
