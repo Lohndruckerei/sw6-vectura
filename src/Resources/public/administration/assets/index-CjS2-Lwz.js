@@ -1,4 +1,4 @@
-import{J as o,K as u}from"./ld-vectura-B1xZE9-l.js";const{Criteria:t}=Shopware.Data,c={template:`
+import{J as o,K as u}from"./ld-vectura-DRUjyblL.js";const{Criteria:t}=Shopware.Data,c={template:`
 <lv-entity-list
     entity="ld_vectura_tariff"
     area="tariff"

@@ -1,4 +1,4 @@
-import{ab as r,ac as s,ad as d,H as c,ae as n}from"./ld-vectura-B1xZE9-l.js";const u={template:`
+import{ab as r,ac as s,ad as d,H as c,ae as n}from"./ld-vectura-DRUjyblL.js";const u={template:`
 <mt-card class="lv-source-profiles" position-identifier="lv-source-detail-profiles" :title="$tc('ld-vectura.profile.title')">
     <template #headerRight>
         <mt-button
