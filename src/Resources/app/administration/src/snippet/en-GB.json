@@ -1,7 +1,6 @@
 {
     "ld-vectura": {
         "sandbox": {
-            "band": "SANDBOX – test only",
             "bandHelp": "The shipping sandbox is switched on (Vectura configuration \"Sandbox active\"): labels of the test carrier are samples, there is no connection to carriers."
         },
         "general": {

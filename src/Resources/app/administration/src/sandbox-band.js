@@ -1,77 +1,24 @@
 /**
- * Gelbes Band „SANDBOX – nur Test“ (KONZEPT-SANDBOX, Vectura-Konfiguration „Sandbox aktiv“). Fest oben in der Mitte über
- * jeder Seite der Administration, klickt nicht dazwischen (pointer-events: none). Farben wie die Warn-Tokens des
- * Admin-Designs (--ldd-warn*), hier fest, weil das Band außerhalb der Design-Wurzel liegt.
+ * Sandbox-Band (KONZEPT-SANDBOX, Vectura-Konfiguration „Sandbox aktiv“) über den gemeinsamen Baustein der Vorlage
+ * (ab 4.5.0, DESIGN.md 7.32): ein gelbes Band „SANDBOX – nur Test“ je Seite, auch wenn weitere Plugins es melden.
+ * Vectura meldet nur seinen Schalter und den Hilfetext für den Tooltip.
  */
-const BAND_ID = 'lv-sandbox-band';
+import { registerSandboxBand } from './ld-admin-design/sandbox-band';
+import { apiClient } from './ld-admin-design/api';
+
+const HELP_KEY = 'ld-vectura.sandbox.bandHelp';
+const HELP_FALLBACK = 'Die Versand-Sandbox ist eingeschaltet (Vectura-Konfiguration „Sandbox aktiv“): Paketscheine des Testversands sind Muster, '
+    + 'es gibt keine Verbindung zu Versanddienstleistern.';
 
 // Shopware.Snippet.t ab 6.7; fehlt der Text, bleibt der Schlüssel stehen – dann der feste Text
-function text(key, fallback) {
-    const value = Shopware.Snippet?.t?.(key);
+function helpText() {
+    const value = Shopware.Snippet?.t?.(HELP_KEY);
 
-    return value && value !== key ? value : fallback;
+    return value && value !== HELP_KEY ? value : HELP_FALLBACK;
 }
 
-function showBand(active) {
-    const existing = document.getElementById(BAND_ID);
-    if (!active) {
-        existing?.remove();
-
-        return;
-    }
-    if (existing) {
-        return;
-    }
-    const band = document.createElement('div');
-    band.id = BAND_ID;
-    band.setAttribute('role', 'status');
-    band.textContent = text('ld-vectura.sandbox.band', 'SANDBOX – nur Test');
-    band.title = text('ld-vectura.sandbox.bandHelp', '');
-    Object.assign(band.style, {
-        position: 'fixed',
-        top: '0',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: '100000',
-        padding: '3px 18px',
-        background: '#fbaf18',
-        color: '#3d2600',
-        border: '1px solid #975a00',
-        borderTop: 'none',
-        borderRadius: '0 0 6px 6px',
-        font: '700 12px/1.4 Inter, -apple-system, sans-serif',
-        letterSpacing: '0.06em',
-        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.15)',
-        pointerEvents: 'none',
-    });
-    document.body.appendChild(band);
-}
-
-let lastCheck = 0;
-
-async function check() {
-    try {
-        const loginService = Shopware.Service('loginService');
-        if (!loginService?.isLoggedIn()) {
-            showBand(false);
-
-            return;
-        }
-        lastCheck = Date.now();
-        const { httpClient } = Shopware.Application.getContainer('init');
-        const response = await httpClient.get('/_action/ld-vectura/sandbox', {
-            headers: { Authorization: `Bearer ${loginService.getToken()}` },
-        });
-        showBand(response.data?.data?.active === true);
-    } catch {
-        // ohne Antwort kein Band
-    }
-}
-
-// Nach dem Start und bei Seitenwechseln prüfen (nach der Anmeldung sofort, sonst höchstens einmal je Minute)
-window.addEventListener('hashchange', () => {
-    if (lastCheck === 0 || Date.now() - lastCheck > 60000) {
-        check();
-    }
+registerSandboxBand({
+    key: 'vectura',
+    isActive: async () => (await apiClient('/_action/ld-vectura').get('/sandbox'))?.data?.active === true,
+    help: helpText(),
 });
-window.setTimeout(check, 1500);

@@ -1,3 +1,4 @@
+import { locale as userLocale } from '../../../../ld-admin-design/format';
 import { apiClient, apiError, apiErrorText } from '../../../../ld-admin-design/api';
 import { navTabs } from '../../nav-tabs';
 import { isValidCutoff } from '../../constants';
@@ -285,7 +286,7 @@ export default {
         },
 
         locale() {
-            return Shopware.Store.get('session').currentLocale ?? 'de-DE';
+            return userLocale();
         },
 
         countryCriteria() {

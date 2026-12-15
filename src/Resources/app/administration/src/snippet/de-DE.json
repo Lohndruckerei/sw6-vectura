@@ -1,7 +1,6 @@
 {
     "ld-vectura": {
         "sandbox": {
-            "band": "SANDBOX – nur Test",
             "bandHelp": "Die Versand-Sandbox ist eingeschaltet (Vectura-Konfiguration „Sandbox aktiv“): Paketscheine des Testversands sind Muster, es gibt keine Verbindung zu Versanddienstleistern."
         },
         "general": {
