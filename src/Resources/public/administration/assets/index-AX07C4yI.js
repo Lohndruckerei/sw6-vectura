@@ -1,4 +1,4 @@
-import{J as n,L as s,M as l,O as o,K as c,P as d}from"./ld-vectura-B1xZE9-l.js";import{d as m}from"./detail-page-CXxoO2qA.js";const h={template:`
+import{J as n,L as s,M as l,O as o,K as c,P as d}from"./ld-vectura-DRUjyblL.js";import{d as m}from"./detail-page-CXxoO2qA.js";const h={template:`
 <lv-detail-page
     icon="regular-euro"
     :title="pageTitle"
