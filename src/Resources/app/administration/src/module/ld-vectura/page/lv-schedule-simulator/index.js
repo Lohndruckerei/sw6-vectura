@@ -1,3 +1,6 @@
+import { locale as userLocale } from '../../../../ld-admin-design/format';
+import { apiClient, apiError, apiErrorText } from '../../../../ld-admin-design/api';
+import { navTabs } from '../../nav-tabs';
 import { isValidCutoff } from '../../constants';
 import { toYmd } from '../../component/lv-order-shipments/shipments';
 
@@ -27,7 +30,7 @@ function berlinOffset(ymd, hm) {
  */
 export default {
     template: `
-<lv-page :title="$tc('ld-vectura.areas.schedule.title')" active="schedule">
+<ldd-page :tabs="lvTabs" :tabs-label="$tc('ld-vectura.general.mainMenuItem')" :title="$tc('ld-vectura.areas.schedule.title')" active="schedule">
     <template #actions>
         <mt-button variant="primary" size="default" :is-loading="isLoading" :disabled="isLoading || undefined" @click="calculate">
             <mt-icon name="regular-play" size="14px" /> {{ $tc('ld-vectura.simulator.calculate') }}
@@ -247,11 +250,11 @@ export default {
             </details>
         </template>
     </div>
-</lv-page>`,
+</ldd-page>`,
 
     inject: ['repositoryFactory'],
 
-    mixins: [Shopware.Mixin.getByName('ldd-design')],
+    mixins: [Shopware.Mixin.getByName('ldd-design'), navTabs],
 
     data() {
         return {
@@ -283,7 +286,7 @@ export default {
         },
 
         locale() {
-            return Shopware.Store.get('session').currentLocale ?? 'de-DE';
+            return userLocale();
         },
 
         countryCriteria() {
@@ -424,14 +427,7 @@ export default {
 
             this.isLoading = true;
             try {
-                const { httpClient } = Shopware.Application.getContainer('init');
-                const { data } = await httpClient.post('/_action/ld-vectura/schedule', body, {
-                    headers: {
-                        Accept: 'application/json',
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${Shopware.Service('loginService').getToken()}`,
-                    },
-                });
+                const data = await apiClient('/_action/ld-vectura').post('/schedule', body);
                 this.result = data;
             } catch (exception) {
                 this.result = null;
@@ -442,16 +438,15 @@ export default {
         },
 
         errorMessage(exception) {
-            const status = exception?.response?.status;
-            const apiError = exception?.response?.data?.errors?.[0] ?? null;
-            if (status === 403) {
+            const failure = apiError(exception);
+            if (failure.status === 403) {
                 return this.$tc('ld-vectura.simulator.errorForbidden');
             }
-            if (apiError?.meta?.invalidFields) {
-                return this.$tc('ld-vectura.simulator.errorInvalid', { fields: apiError.meta.invalidFields.join(', ') }, 0);
+            if (failure.meta?.invalidFields) {
+                return this.$tc('ld-vectura.simulator.errorInvalid', { fields: failure.meta.invalidFields.join(', ') }, 0);
             }
 
-            return this.$tc('ld-vectura.simulator.errorUnknown', { status: status ?? '–' }, 0);
+            return apiErrorText(exception, this.$tc('ld-vectura.simulator.errorUnknown', { status: failure.status || '–' }, 0));
         },
 
         reachState(reachable, reason) {

@@ -1,3 +1,6 @@
+import { apiClient } from '../../../../ld-admin-design/api';
+import { formatPercent } from '../../../../ld-admin-design/format';
+import { navTabs } from '../../nav-tabs';
 import { NAV_ITEMS } from '../../constants';
 
 const { Criteria } = Shopware.Data;
@@ -28,8 +31,10 @@ const ROADMAP = {
  * (Route logistics/suggestions, nie Store-API).
  */
 export default {
+    mixins: [navTabs],
+
     template: `
-<lv-page :title="$tc('ld-vectura.areas.overview.title')" active="overview">
+<ldd-page :tabs="lvTabs" :tabs-label="$tc('ld-vectura.general.mainMenuItem')" :title="$tc('ld-vectura.areas.overview.title')" active="overview">
     <div class="lv-overview ldd-content">
         <div class="ldd-header">
             <span class="ldd-header__icon"><mt-icon name="regular-truck" size="24px" /></span>
@@ -108,7 +113,7 @@ export default {
             </div>
         </mt-card>
     </div>
-</lv-page>`,
+</ldd-page>`,
 
     inject: ['repositoryFactory', 'acl'],
 
@@ -283,13 +288,7 @@ export default {
         /** Deckung der Lieferanten-Versandkosten der letzten 3 Monate (Vorgabezeitraum der Route). */
         async loadCoverage() {
             try {
-                const { httpClient } = Shopware.Application.getContainer('init');
-                const { data } = await httpClient.get('/_action/ld-vectura/logistics/suggestions', {
-                    headers: {
-                        Accept: 'application/json',
-                        Authorization: `Bearer ${Shopware.Service('loginService').getToken()}`,
-                    },
-                });
+                const data = await apiClient('/_action/ld-vectura').get('/logistics/suggestions');
                 const summary = data?.summary;
                 this.coverage = summary && summary.costs > 0
                     ? { value: Number(summary.coverage), min: Number(data.corridor?.min ?? 1) }
@@ -300,10 +299,7 @@ export default {
         },
 
         percent(value) {
-            return new Intl.NumberFormat(this.$i18n?.locale ?? 'de-DE', {
-                style: 'percent',
-                maximumFractionDigits: 0,
-            }).format(value);
+            return formatPercent(Number(value) * 100, { digits: 0 });
         },
     },
 };

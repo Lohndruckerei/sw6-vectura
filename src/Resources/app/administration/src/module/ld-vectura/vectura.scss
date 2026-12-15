@@ -6,12 +6,7 @@ $lv-text2: var(--color-text-secondary-default, #52667a);
 $lv-border: var(--color-border-primary-default, #d1d9e0);
 $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
-// ---------- Seitenrahmen ----------
-.lv-page__content > .ldd-tabs {
-    margin-left: 24px;
-    margin-right: 24px;
-}
-
+// ---------- Seitenrahmen (ldd-page, ldd-entity-list, ldd-detail-page aus der Vorlage) ----------
 // Liste und Übersicht: Erklärkarte und Karten mit Seitenrand, Liste selbst randlos
 .ldd-content > .ldd-info-card,
 .ldd-content > .mt-card,
@@ -22,13 +17,6 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
 .ldd-content > .ldd-info-card {
     margin-top: 16px;
-}
-
-.lv-list__empty-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
 }
 
 // ---------- Einrichtungsschritte ----------
@@ -194,10 +182,6 @@ a.ldd-header__stat {
 }
 
 // ---------- Detailseiten ----------
-.lv-detail__panels {
-    min-width: 0;
-}
-
 .lv-carrier-detail__test {
     display: flex;
     align-items: center;

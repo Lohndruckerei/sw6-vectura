@@ -1,6 +1,8 @@
 /**
  * Hilfsfunktionen der Sendungskarte, ohne Vue (lassen sich für sich prüfen).
  */
+import { apiClient, apiError, apiErrorText } from '../../../../ld-admin-design/api';
+import { locale } from '../../../../ld-admin-design/format';
 
 /** Bekannte Fehlercodes der Sendungs-API (`LD_VECTURA__<CODE>`, ShipmentController::handle). */
 export const ERROR_CODES = [
@@ -12,47 +14,43 @@ export const ERROR_CODES = [
     'INVALID_INPUT',
 ];
 
+const api = apiClient();
+
 /**
- * Admin-API aufrufen, `data` der Antwort zurückgeben.
+ * Admin-API aufrufen (Helfer der Vorlage, DESIGN.md 7.26), `data` der Antwort zurückgeben. `Accept-Language` = Sprache der
+ * Administration, z. B. für den Datenblock der Schadensmeldung (sendungen.md 7.3).
  */
 export async function request(method, url, body = null) {
-    const { httpClient } = Shopware.Application.getContainer('init');
-    const headers = {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${Shopware.Service('loginService').getToken()}`,
-        // Sprache der Administration, z. B. für den Datenblock der Schadensmeldung (sendungen.md 7.3)
-        'Accept-Language': Shopware.Store.get('session').currentLocale ?? 'de-DE',
-    };
-    const response = method === 'get'
-        ? await httpClient.get(url, { headers })
-        : await httpClient.post(url, body ?? {}, { headers });
+    const options = { headers: { 'Accept-Language': locale() } };
+    const response = method === 'get' ? await api.get(url, options) : await api.post(url, body ?? {}, options);
 
-    return response.data?.data;
+    return response?.data;
 }
 
 /**
- * Fehler der API als lesbaren Satz: bekannter Code → Snippet (mit Grund der API dahinter), sonst Grund bzw. HTTP-Status.
+ * Paketschein-PDF (privater Medienordner, sendungen.md 11.6) über die Admin-API holen; gibt eine Blob-Adresse für ein neues Fenster.
+ */
+export async function labelPdfUrl(mediaId) {
+    const blob = await api.get(`/_action/ld-vectura/label/${mediaId}/pdf`, { responseType: 'blob', headers: { Accept: 'application/pdf' } });
+
+    return URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+}
+
+/**
+ * Fehler der API als lesbaren Satz: bekannter Vectura-Code → Snippet (mit Grund der API dahinter), sonst Text nach `apiErrorText`
+ * der Vorlage (403, offline, Grund vom Server) bzw. HTTP-Status.
  */
 export function apiErrorMessage(error, tc) {
-    const status = error?.response?.status;
-    const apiError = error?.response?.data?.errors?.[0] ?? null;
-    const code = String(apiError?.code ?? '').replace(/^LD_VECTURA__/, '');
-    const detail = apiError?.detail ?? null;
+    const failure = apiError(error);
+    const code = String(failure.code ?? '').replace(/^LD_VECTURA__/, '');
 
     if (ERROR_CODES.includes(code)) {
         const text = tc(`ld-vectura.shipments.errors.${code}`);
 
-        return code === 'INVALID_INPUT' && detail ? `${text} ${detail}` : text;
-    }
-    if (status === 403) {
-        return tc('ld-vectura.shipments.errors.FORBIDDEN');
-    }
-    if (detail) {
-        return detail;
+        return code === 'INVALID_INPUT' && failure.detail ? `${text} ${failure.detail}` : text;
     }
 
-    return tc('ld-vectura.shipments.errors.UNKNOWN', { status: status ?? '–' }, 0);
+    return apiErrorText(error, tc('ld-vectura.shipments.errors.UNKNOWN', { status: failure.status || '–' }, 0));
 }
 
 /**
@@ -87,18 +85,6 @@ export function warningMessages(warnings, lineItems, tc) {
                 return tc('ld-vectura.shipments.warnings.other', { code: warning.code ?? '–' }, 0);
         }
     });
-}
-
-/**
- * Datum `Y-m-d` (ohne Uhrzeit) in der Schreibweise der Administration, z. B. „09.12.2026“; sonst „–“.
- */
-export function dayLabel(value, locale = 'de-DE') {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value ?? ''))) {
-        return '–';
-    }
-
-    return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
-        .format(new Date(`${value}T00:00:00Z`));
 }
 
 /**

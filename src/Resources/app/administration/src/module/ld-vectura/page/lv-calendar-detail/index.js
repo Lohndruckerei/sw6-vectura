@@ -15,7 +15,8 @@ import { toYmd } from '../../component/lv-order-shipments/shipments';
  */
 export default {
     template: `
-<lv-detail-page
+<ldd-detail-page
+    :language-switch="false"
     icon="regular-calendar"
     :title="pageTitle"
     :ready="ready"
@@ -168,7 +169,7 @@ export default {
             </mt-card>
         </template>
     </template>
-</lv-detail-page>`,
+</ldd-detail-page>`,
 
     mixins: [detailPage({
         entity: 'ld_vectura_calendar',

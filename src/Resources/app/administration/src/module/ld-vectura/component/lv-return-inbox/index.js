@@ -1,6 +1,6 @@
 import './lv-return-inbox.scss';
 import { apiErrorMessage } from '../lv-order-shipments/shipments';
-import { dateTimeLabel, timeLabel } from '../../dispatch';
+import { formatDateTime, formatTime } from '../../../../ld-admin-design/format';
 import { CONDITION_STATE, RETURN_CONDITIONS, fetchReturnInbox, receiveReturn, singleMatch } from '../../returns';
 
 /**
@@ -85,7 +85,7 @@ export default {
                     </template>
                     <span v-else class="lv-returns__sub">{{ $tc('ld-vectura.dispatch.returns.labelNone') }}</span>
                 </td>
-                <td>{{ dateTimeLabel(item.since) }}</td>
+                <td>{{ formatDateTime(item.since, { short: true }) }}</td>
                 <td v-if="canEdit" class="lv-returns__action">
                     <mt-button size="small" variant="primary" :disabled="busy || undefined" @click="open(item)">
                         <mt-icon name="regular-inbox" size="14px" />
@@ -111,7 +111,7 @@ export default {
         </thead>
         <tbody>
             <tr v-for="entry in received" :key="entry.returnId">
-                <td>{{ timeLabel(entry.receivedAt) }}</td>
+                <td>{{ formatTime(entry.receivedAt) }}</td>
                 <td><strong>{{ entry.number }}</strong></td>
                 <td>
                     <router-link v-if="entry.orderId" :to="{ name: 'sw.order.detail.general', params: { id: entry.orderId } }">{{ entry.orderNumber || '–' }}</router-link>
@@ -198,8 +198,8 @@ export default {
     },
 
     methods: {
-        dateTimeLabel,
-        timeLabel,
+        formatDateTime,
+        formatTime,
 
         conditionState(condition) {
             return CONDITION_STATE[condition] ?? 'off';

@@ -1,9 +1,13 @@
 import './lv-dispatch-page.scss';
-import { apiErrorMessage } from '../../component/lv-order-shipments/shipments';
+import { apiErrorMessage, labelPdfUrl } from '../../component/lv-order-shipments/shipments';
 import {
-    DEFAULT_AREA, DISPATCH_AREAS, DISPATCH_ROUTE, POSITION_ICON, URGENCY_STATE, dateLabel, fetchList, fetchShippedToday,
-    dateTimeLabel, newExternalId, releasePartial, reportPickupReady, shipOrders, shippableSet, timeLabel,
+    DEFAULT_AREA, DISPATCH_AREAS, DISPATCH_ROUTE, POSITION_ICON, URGENCY_STATE, createLabel, fetchLabelCarriers, fetchList,
+    fetchShippedToday, newExternalId, newLabelReference, releasePartial, reportPickupReady, shipOrders, shippableSet,
 } from '../../dispatch';
+import { formatDate, formatDateTime, formatTime } from '../../../../ld-admin-design/format';
+import { notifyError } from '../../../../ld-admin-design/api';
+
+const CARRIER_STORAGE = 'lv.dispatch.labelCarrier';
 
 /**
  * Station „Versand“ als **Ausgangskorb** (V1, Stationen Stufe 4, Konzept 4.7) im gemeinsamen Rahmen ldd-workspace-frame (DESIGN 7.12).
@@ -26,14 +30,74 @@ export default {
     :heading="$tc('ld-vectura.dispatch.areas.' + activeArea + '.title')"
     :info="$tc('ld-vectura.dispatch.areas.' + activeArea + '.info')"
 >
-    <template #search>
-        <mt-text-field
-            class="lv-dispatch__search"
-            name="term"
-            :model-value="term"
-            :placeholder="$tc('ld-vectura.dispatch.searchPlaceholder')"
-            @update:model-value="onTerm"
-        />
+    <!-- Stationsleiste (DESIGN 7.30): links Filter und Suche, rechts Paketdienst, Etikett drucken, Sammelmeldung -->
+    <template #station-bar>
+        <ldd-station-bar
+            name="vectura-versand"
+            :active-filters="activeFilterCount"
+            :filter-summary="filterSummary"
+            :tools="stationTools"
+            @tool="onTool"
+            @reset-filters="resetFilters"
+        >
+            <template #search>
+                <mt-text-field
+                    class="lv-dispatch__search"
+                    name="term"
+                    :model-value="term"
+                    :placeholder="$tc('ld-vectura.dispatch.searchPlaceholder')"
+                    @update:model-value="onTerm"
+                />
+            </template>
+            <template v-if="listArea" #filters>
+                <div class="lv-dispatch__filter-group">
+                    <span class="lv-dispatch__filter-label">{{ $tc('ld-vectura.dispatch.filterDue') }}</span>
+                    <div class="ldd-filters" role="group" :aria-label="$tc('ld-vectura.dispatch.filterDue')">
+                        <button
+                            v-for="option in dueOptions"
+                            :key="option.name"
+                            type="button"
+                            class="ldd-filter"
+                            :class="{ 'is--active': dueFilter === option.name }"
+                            :aria-pressed="dueFilter === option.name ? 'true' : 'false'"
+                            @click="setDue(option.name)"
+                        >{{ option.label }}</button>
+                    </div>
+                </div>
+                <div class="lv-dispatch__filter-group">
+                    <span class="lv-dispatch__filter-label">{{ $tc('ld-vectura.dispatch.filterState') }}</span>
+                    <div class="ldd-filters" role="group" :aria-label="$tc('ld-vectura.dispatch.filterState')">
+                        <button
+                            type="button"
+                            class="ldd-filter"
+                            :class="{ 'is--active': !onlyComplete }"
+                            :aria-pressed="!onlyComplete ? 'true' : 'false'"
+                            @click="onOnlyComplete(false)"
+                        >{{ $tc('ld-vectura.dispatch.filterAll') }}</button>
+                        <button
+                            type="button"
+                            class="ldd-filter"
+                            :class="{ 'is--active': onlyComplete }"
+                            :aria-pressed="onlyComplete ? 'true' : 'false'"
+                            v-tooltip="$tc('ld-vectura.dispatch.outbox.onlyCompleteHelp')"
+                            @click="onOnlyComplete(true)"
+                        >{{ $tc('ld-vectura.dispatch.outbox.onlyComplete') }}</button>
+                    </div>
+                </div>
+            </template>
+            <template v-if="showCarrierPicker" #tools>
+                <label class="lv-dispatch__carrier">
+                    <span>{{ $tc('ld-vectura.dispatch.carrierLabel') }}</span>
+                    <select
+                        :value="carrierKey"
+                        :title="$tc('ld-vectura.dispatch.carrierHelp')"
+                        @change="setCarrier($event.target.value)"
+                    >
+                        <option v-for="carrier in labelCarriers" :key="carrier.code" :value="carrier.code">{{ carrier.name }}</option>
+                    </select>
+                </label>
+            </template>
+        </ldd-station-bar>
     </template>
 
     <mt-banner v-if="loadError" variant="critical" class="lv-dispatch__banner">{{ loadError }}</mt-banner>
@@ -51,6 +115,16 @@ export default {
         @close="dismissResult(result.orderId)"
     >
         {{ result.text }}
+        <mt-button
+            v-if="result.labelMediaId"
+            class="lv-dispatch__banner-action"
+            size="small"
+            variant="secondary"
+            @click="openLabel(result.labelMediaId)"
+        >
+            <mt-icon name="regular-file-text" size="14px" />
+            {{ $tc('ld-vectura.dispatch.labelPrint') }}
+        </mt-button>
     </mt-banner>
 
     <!-- Station „Retouren-Eingang“ (Stufe 6, Vertrag sendungen.md 10.2) -->
@@ -80,7 +154,7 @@ export default {
             </thead>
             <tbody>
                 <tr v-for="shipment in done.shipments" :key="shipment.shipmentId">
-                    <td>{{ timeLabel(shipment.shippedAt) }}</td>
+                    <td>{{ formatTime(shipment.shippedAt) }}</td>
                     <td>
                         <router-link :to="{ name: 'sw.order.detail.general', params: { id: shipment.orderId } }">{{ shipment.orderNumber }}</router-link>
                     </td>
@@ -101,49 +175,6 @@ export default {
 
     <!-- Bereiche „Zu versenden“ und „Abholung“ -->
     <template v-else>
-        <div class="lv-dispatch__toolbar">
-            <mt-switch
-                name="showAll"
-                :model-value="showAll"
-                :label="$tc('ld-vectura.dispatch.showAll')"
-                :help-text="$tc('ld-vectura.dispatch.showAllHelp')"
-                @update:model-value="onShowAll"
-            />
-            <mt-switch
-                name="onlyComplete"
-                :model-value="onlyComplete"
-                :label="$tc('ld-vectura.dispatch.outbox.onlyComplete')"
-                :help-text="$tc('ld-vectura.dispatch.outbox.onlyCompleteHelp')"
-                @update:model-value="onOnlyComplete"
-            />
-            <mt-switch
-                v-if="activeArea === 'ship' && !showAll"
-                name="untilTomorrow"
-                :model-value="untilTomorrow"
-                :label="$tc('ld-vectura.dispatch.untilTomorrow')"
-                @update:model-value="onUntilTomorrow"
-            />
-            <span class="lv-dispatch__spacer"></span>
-            <mt-button size="small" variant="secondary" :disabled="loading || undefined" @click="reload">
-                <mt-icon name="regular-undo" size="14px" />
-                {{ $tc('ld-vectura.dispatch.reload') }}
-            </mt-button>
-            <template v-if="activeArea === 'ship' && canShip">
-                <mt-button size="small" variant="secondary" :disabled="orders.length === 0 || undefined" @click="toggleAll">
-                    {{ allChecked ? $tc('ld-vectura.dispatch.selectNone') : $tc('ld-vectura.dispatch.selectAll') }}
-                </mt-button>
-                <mt-button
-                    size="small"
-                    variant="primary"
-                    :disabled="checkedOrders.length === 0 || busy || undefined"
-                    @click="askBulk"
-                >
-                    <mt-icon name="regular-truck" size="14px" />
-                    {{ $tc('ld-vectura.dispatch.bulkButton', 0, { count: checkedOrders.length }) }}
-                </mt-button>
-            </template>
-        </div>
-
         <ldd-help-hint :title="$tc('ld-vectura.dispatch.outbox.helpTitle')">{{ $tc('ld-vectura.dispatch.outbox.help.' + activeArea) }}</ldd-help-hint>
 
         <p v-if="data && hiddenLater > 0" class="lv-dispatch__hidden">
@@ -197,23 +228,13 @@ export default {
                     v-if="order.pickupReadyAt"
                     color="c3"
                     icon="regular-warehouse"
-                    :label="$tc('ld-vectura.dispatch.outbox.pickupReadyChip', 0, { date: dateTimeLabel(order.pickupReadyAt) })"
+                    :label="$tc('ld-vectura.dispatch.outbox.pickupReadyChip', 0, { date: formatDateTime(order.pickupReadyAt, { short: true }) })"
                 />
                 <span class="lv-dispatch__due">
-                    {{ $tc('ld-vectura.dispatch.dueLabel') }} {{ dateLabel(order.deliveryDate) }}
+                    {{ $tc('ld-vectura.dispatch.dueLabel') }} {{ formatDate(order.deliveryDate) }}
                     <ldd-status :state="urgencyState(order.urgency)" :label="$tc('ld-vectura.dispatch.urgency.' + order.urgency)" />
                 </span>
                 <ldd-workplace-jump :order-id="order.orderId" :order-number="order.orderNumber" />
-                <button
-                    v-if="ordoPanel"
-                    type="button"
-                    class="lv-dispatch__panel-toggle"
-                    :aria-expanded="!!panelOpen[order.orderId]"
-                    @click="panelOpen[order.orderId] = !panelOpen[order.orderId]"
-                >
-                    <mt-icon :name="panelOpen[order.orderId] ? 'regular-chevron-up-s' : 'regular-chevron-down-s'" size="14px" />
-                    {{ $tc('ld-vectura.dispatch.orderPanel') }}
-                </button>
             </header>
 
             <p v-if="order.related && order.related.length > 0" class="lv-dispatch__related">
@@ -224,10 +245,6 @@ export default {
                     <span class="lv-dispatch__related-state">({{ other.complete ? $tc('ld-vectura.dispatch.outbox.relatedComplete') : $tc('ld-vectura.dispatch.outbox.relatedIncomplete') }})</span><span v-if="index < order.related.length - 1">, </span>
                 </template>
             </p>
-
-            <div v-if="ordoPanel && panelOpen[order.orderId]" class="lv-dispatch__panel">
-                <component :is="ordoPanel" :order-id="order.orderId" />
-            </div>
 
             <ul class="lv-dispatch__positions">
                 <li
@@ -262,27 +279,19 @@ export default {
                         </template>
                         <template v-else>{{ $tc('ld-vectura.dispatch.outbox.status.' + position.status) }}</template>
                     </span>
-                    <span class="lv-dispatch__pos-due">{{ position.status === 'shipped' ? '' : dateLabel(position.deliveryDate) }}</span>
+                    <span class="lv-dispatch__pos-due">{{ position.status === 'shipped' ? '' : formatDate(position.deliveryDate) }}</span>
                 </li>
             </ul>
 
-            <!-- Unvollständig ohne Teillieferung: kein Paketschein, Hinweis und Knopf „Teillieferung“ -->
+            <!-- Unvollständig ohne Teillieferung: kein Paketschein, Hinweis; Hauptschritt „Teillieferung“ -->
             <footer v-if="order.shippable.length === 0" class="lv-dispatch__locked">
                 <mt-icon name="regular-lock" size="14px" />
                 <span>{{ $tc('ld-vectura.dispatch.outbox.locked.' + activeArea) }}</span>
                 <span class="lv-dispatch__spacer"></span>
-                <mt-button
-                    v-if="canShip && partialAvailable"
-                    size="small"
-                    variant="secondary"
-                    :disabled="busy || undefined"
-                    @click="openPartial(order)"
-                >
-                    <mt-icon name="regular-layer-group" size="14px" />
-                    {{ $tc('ld-vectura.dispatch.outbox.partialButton') }}
-                </mt-button>
+                <ldd-station-actions compact :actions="cardActions(order)" :busy="busy" @action="onCardAction(order, $event)" />
             </footer>
 
+            <!-- Zu versenden: Sendungsnummer und Mail, Hauptschritt Melden bzw. Paketschein (Aktionsleiste, DESIGN 7.20) -->
             <footer v-else-if="activeArea === 'ship' && canShip" class="lv-dispatch__ship">
                 <mt-text-field
                     class="lv-dispatch__tracking"
@@ -290,7 +299,7 @@ export default {
                     :model-value="entry(order).tracking"
                     :label="$tc('ld-vectura.dispatch.trackingLabel')"
                     :placeholder="$tc('ld-vectura.dispatch.trackingPlaceholder')"
-                    :help-text="$tc('ld-vectura.dispatch.trackingHelp')"
+                    :help-text="$tc(canLabel ? 'ld-vectura.dispatch.trackingHelpLabel' : 'ld-vectura.dispatch.trackingHelp')"
                     @update:model-value="entry(order).tracking = $event"
                 />
                 <mt-switch
@@ -300,44 +309,34 @@ export default {
                     :help-text="$tc('ld-vectura.dispatch.notifyHelp')"
                     @update:model-value="entry(order).notify = $event"
                 />
-                <mt-button
-                    variant="primary"
-                    size="small"
-                    :disabled="busy || undefined"
-                    @click="shipOne(order)"
-                >
-                    <mt-icon name="regular-truck" size="14px" />
-                    {{ order.complete ? $tc('ld-vectura.dispatch.shipButton') : $tc('ld-vectura.dispatch.outbox.shipPartialButton') }}
-                </mt-button>
+                <span class="lv-dispatch__spacer"></span>
+                <ldd-station-actions compact :actions="cardActions(order)" :busy="busy" @action="onCardAction(order, $event)" />
             </footer>
 
+            <!-- Abholung: Abholbereit melden bzw. Abgeholt -->
             <footer v-else-if="activeArea === 'pickup' && canShip" class="lv-dispatch__ship">
-                <template v-if="!pickupAllReady(order)">
-                    <mt-switch
-                        :name="'notify-' + order.orderId"
-                        :model-value="entry(order).notify ?? true"
-                        :label="$tc('ld-vectura.dispatch.outbox.pickupNotifyLabel')"
-                        :help-text="$tc('ld-vectura.dispatch.outbox.pickupNotifyHelp')"
-                        @update:model-value="entry(order).notify = $event"
-                    />
-                    <span class="lv-dispatch__spacer"></span>
-                    <mt-button variant="primary" size="small" :disabled="busy || undefined" @click="pickupReady(order)">
-                        <mt-icon name="regular-warehouse" size="14px" />
-                        {{ $tc('ld-vectura.dispatch.outbox.pickupReadyButton') }}
-                    </mt-button>
-                </template>
-                <template v-else>
-                    <span class="lv-dispatch__pickup-note">
-                        <mt-icon name="regular-info-circle" size="14px" />
-                        {{ $tc('ld-vectura.dispatch.outbox.pickupWaiting') }}
-                    </span>
-                    <span class="lv-dispatch__spacer"></span>
-                    <mt-button variant="primary" size="small" :disabled="busy || undefined" @click="pickedUp(order)">
-                        <mt-icon name="regular-checkmark" size="14px" />
-                        {{ $tc('ld-vectura.dispatch.outbox.pickedUpButton') }}
-                    </mt-button>
-                </template>
+                <mt-switch
+                    v-if="!pickupAllReady(order)"
+                    :name="'notify-' + order.orderId"
+                    :model-value="entry(order).notify ?? true"
+                    :label="$tc('ld-vectura.dispatch.outbox.pickupNotifyLabel')"
+                    :help-text="$tc('ld-vectura.dispatch.outbox.pickupNotifyHelp')"
+                    @update:model-value="entry(order).notify = $event"
+                />
+                <span v-else class="lv-dispatch__pickup-note">
+                    <mt-icon name="regular-info-circle" size="14px" />
+                    {{ $tc('ld-vectura.dispatch.outbox.pickupWaiting') }}
+                </span>
+                <span class="lv-dispatch__spacer"></span>
+                <ldd-station-actions compact :actions="cardActions(order)" :busy="busy" @action="onCardAction(order, $event)" />
             </footer>
+
+            <!-- Zusatzinfos eingeklappt (DESIGN 7.31): Ordos Auftragspanel erst beim Öffnen laden -->
+            <ldd-sections v-if="ordoPanel" plain class="lv-dispatch__sections">
+                <ldd-section kind="order" name="vectura-versand" :summary="orderSummary(order)">
+                    <component :is="ordoPanel" :order-id="order.orderId" />
+                </ldd-section>
+            </ldd-sections>
         </section>
     </template>
 
@@ -439,7 +438,9 @@ export default {
             showAll: this.$route.query.all === '1',
             onlyComplete: this.$route.query.complete === '1',
             partial: null,
-            panelOpen: {},
+            // Paketschein (sendungen.md 11.2): Versanddienstleister mit nutzbarer Anbindung, gewählter Paketdienst
+            labelCarriers: [],
+            carrierKey: window.localStorage?.getItem(CARRIER_STORAGE) ?? null,
             termTimer: null,
             requestId: 0,
         };
@@ -461,6 +462,94 @@ export default {
             return (this.lddWorkspace?.canEdit ?? true) && Shopware.Service('acl').can('ld_vectura.ship');
         },
 
+        // Zu versenden und Abholung: Karten mit Filtern; Heute versendet und Retouren ohne
+        listArea() {
+            return this.activeArea === 'ship' || this.activeArea === 'pickup';
+        },
+
+        // Paketschein im Versand-Arbeitsplatz: Recht „Versenden“ und mindestens eine nutzbare Anbindung (z. B. Testversand)
+        canLabel() {
+            return this.canShip && this.activeArea === 'ship' && this.labelCarriers.length > 0;
+        },
+
+        showCarrierPicker() {
+            return this.canLabel;
+        },
+
+        dueFilter() {
+            if (this.showAll) {
+                return 'all';
+            }
+
+            return this.untilTomorrow && this.activeArea === 'ship' ? 'tomorrow' : 'today';
+        },
+
+        dueOptions() {
+            return [
+                { name: 'today', label: this.$tc('ld-vectura.dispatch.filterToday') },
+                ...(this.activeArea === 'ship' ? [{ name: 'tomorrow', label: this.$tc('ld-vectura.dispatch.filterUntilTomorrow') }] : []),
+                { name: 'all', label: this.$tc('ld-vectura.dispatch.filterAll') },
+            ];
+        },
+
+        // Vorfilter „Heute fällig“ zählt wie jeder andere Filter (DESIGN 7.30)
+        activeFilterCount() {
+            if (!this.listArea) {
+                return 0;
+            }
+
+            return (this.showAll ? 0 : 1) + (this.onlyComplete ? 1 : 0);
+        },
+
+        filterSummary() {
+            if (!this.listArea) {
+                return '';
+            }
+
+            return [
+                this.showAll ? null : this.dueOptions.find((option) => option.name === this.dueFilter)?.label,
+                this.onlyComplete ? this.$tc('ld-vectura.dispatch.outbox.onlyComplete') : null,
+            ].filter(Boolean).join(' · ');
+        },
+
+        /** Sonderfunktionen rechts: Etikett drucken und Sammelmeldung für die Auswahl, dazu Auswahl und Neu laden im Menü. */
+        stationTools() {
+            const tools = [];
+            const count = this.checkedOrders.length;
+            if (this.activeArea === 'ship' && this.canShip) {
+                if (this.canLabel) {
+                    tools.push({
+                        key: 'labels',
+                        label: this.$tc('ld-vectura.dispatch.labelBulk', 0, { count }),
+                        icon: 'regular-file-text',
+                        disabled: count === 0 || this.busy,
+                        tooltip: count === 0 ? this.$tc('ld-vectura.dispatch.selectFirst') : this.$tc('ld-vectura.dispatch.labelBulkHelp'),
+                        edit: true,
+                    });
+                }
+                tools.push({
+                    key: 'bulk',
+                    label: this.$tc('ld-vectura.dispatch.bulkButton', 0, { count }),
+                    icon: 'regular-truck',
+                    disabled: count === 0 || this.busy,
+                    tooltip: count === 0 ? this.$tc('ld-vectura.dispatch.selectFirst') : '',
+                    edit: true,
+                });
+                tools.push({
+                    key: 'select',
+                    label: this.allChecked ? this.$tc('ld-vectura.dispatch.selectNone') : this.$tc('ld-vectura.dispatch.selectAll'),
+                    icon: 'regular-check-square',
+                    disabled: this.shippableOrders.length === 0,
+                    edit: true,
+                });
+            }
+            if (this.activeArea !== 'returns') {
+                tools.push({ key: 'reload', label: this.$tc('ld-vectura.dispatch.reload'), icon: 'regular-undo', disabled: this.loading });
+            }
+
+            return tools;
+        },
+
         allOrders() {
             return this.data?.orders ?? [];
         },
@@ -480,6 +569,10 @@ export default {
             const all = this.onlyComplete ? this.allOrders.filter((order) => order.shippable.length > 0) : this.allOrders;
 
             return all.length - this.orders.length;
+        },
+
+        carrierName() {
+            return this.carrierLabelOf(this.carrierKey);
         },
 
         ordoPartialModal() {
@@ -587,6 +680,7 @@ export default {
 
     created() {
         this.load();
+        this.loadLabelCarriers();
     },
 
     beforeUnmount() {
@@ -594,9 +688,96 @@ export default {
     },
 
     methods: {
-        dateLabel,
-        timeLabel,
-        dateTimeLabel,
+        formatDate,
+        formatTime,
+        formatDateTime,
+
+        /** Versanddienstleister mit nutzbarer Anbindung; ohne Recht oder Anbindung bleibt der Paketschein aus. */
+        async loadLabelCarriers() {
+            if (!this.canShip) {
+                return;
+            }
+            try {
+                this.labelCarriers = ((await fetchLabelCarriers()) ?? []).filter((carrier) => carrier.available);
+            } catch {
+                this.labelCarriers = [];
+            }
+            if (!this.labelCarriers.some((carrier) => carrier.code === this.carrierKey)) {
+                this.carrierKey = this.labelCarriers[0]?.code ?? null;
+            }
+        },
+
+        setCarrier(code) {
+            this.carrierKey = code;
+            window.localStorage?.setItem(CARRIER_STORAGE, code);
+        },
+
+        onTool(key) {
+            if (key === 'labels') {
+                this.labelBulk();
+            } else if (key === 'bulk') {
+                this.askBulk();
+            } else if (key === 'select') {
+                this.toggleAll();
+            } else if (key === 'reload') {
+                this.reload();
+            }
+        },
+
+        /**
+         * Aktionsleiste einer Karte (DESIGN 7.20, kompakt): Hauptschritt zuerst. Nur, was der Benutzer darf; ohne Recht keine Knöpfe.
+         * Zu versenden: „Melden“ (Sendungsnummer von Hand) ist der Hauptschritt; mit Anbindung daneben „Paketschein erstellen“.
+         */
+        cardActions(order) {
+            if (!this.canShip) {
+                return [];
+            }
+            if (order.shippable.length === 0) {
+                return this.partialAvailable
+                    ? [{ key: 'partial', label: this.$tc('ld-vectura.dispatch.outbox.partialButton'), icon: 'regular-layer-group', main: true }]
+                    : [];
+            }
+            if (this.activeArea === 'pickup') {
+                return this.pickupAllReady(order)
+                    ? [{ key: 'pickedUp', label: this.$tc('ld-vectura.dispatch.outbox.pickedUpButton'), icon: 'regular-checkmark', main: true }]
+                    : [{ key: 'pickupReady', label: this.$tc('ld-vectura.dispatch.outbox.pickupReadyButton'), icon: 'regular-warehouse', main: true }];
+            }
+            const actions = [{
+                key: 'ship',
+                label: order.complete ? this.$tc('ld-vectura.dispatch.shipButton') : this.$tc('ld-vectura.dispatch.outbox.shipPartialButton'),
+                icon: 'regular-truck',
+                main: true,
+            }];
+            if (this.canLabel) {
+                actions.push({
+                    key: 'label',
+                    label: this.$tc('ld-vectura.dispatch.labelButton'),
+                    icon: 'regular-file-text',
+                    tooltip: this.$tc('ld-vectura.dispatch.labelHelp', 0, { carrier: this.carrierName }),
+                });
+            }
+
+            return actions;
+        },
+
+        onCardAction(order, { key }) {
+            const run = {
+                ship: () => this.shipOne(order),
+                label: () => this.labelOne(order),
+                partial: () => this.openPartial(order),
+                pickupReady: () => this.pickupReady(order),
+                pickedUp: () => this.pickedUp(order),
+            }[key];
+
+            return run?.();
+        },
+
+        /** Kurzzeile für den eingeklappten Abschnitt „Auftrag & Positionen“ */
+        orderSummary(order) {
+            const positions = order.positions?.length ?? 0;
+
+            return [order.shippingMethod, this.$tc('ld-vectura.dispatch.positionsCount', positions, { count: positions })].filter(Boolean).join(' · ');
+        },
 
         urgencyState(urgency) {
             return URGENCY_STATE[urgency] ?? 'off';
@@ -676,12 +857,6 @@ export default {
             this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: this.query() });
         },
 
-        onUntilTomorrow(value) {
-            this.untilTomorrow = !!value;
-            this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: this.query() });
-            this.load();
-        },
-
         onEmptyButton() {
             if (this.onlyDateFilter) {
                 this.onShowAll(true);
@@ -689,6 +864,28 @@ export default {
                 return;
             }
             this.resetFilter();
+        },
+
+        setDue(name) {
+            const reload = this.untilTomorrow !== (name === 'tomorrow');
+            this.showAll = name === 'all';
+            this.untilTomorrow = name === 'tomorrow';
+            this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: this.query() });
+            if (reload) {
+                this.load();
+            }
+        },
+
+        /** „Zurücksetzen“ der Stationsleiste: alle Filter aus (auch „Heute fällig“), die Suche bleibt. */
+        resetFilters() {
+            const reload = this.untilTomorrow;
+            this.showAll = true;
+            this.untilTomorrow = false;
+            this.onlyComplete = false;
+            this.$router.replace({ name: DISPATCH_ROUTE, params: { area: this.activeArea }, query: this.query() });
+            if (reload) {
+                this.load();
+            }
         },
 
         resetFilter() {
@@ -722,7 +919,7 @@ export default {
         notifyOf(order) {
             const entry = this.entry(order);
 
-            return entry.notify ?? (entry.tracking ?? '').trim() !== '';
+            return entry.notify ?? (this.canLabel || (entry.tracking ?? '').trim() !== '');
         },
 
         toggle(id, value) {
@@ -767,7 +964,7 @@ export default {
             const release = order.release;
 
             return release
-                ? this.$tc('ld-vectura.dispatch.outbox.releaseTitle', 0, { reason: release.reason, user: release.userName || '–', date: dateTimeLabel(release.at) })
+                ? this.$tc('ld-vectura.dispatch.outbox.releaseTitle', 0, { reason: release.reason, user: release.userName || '–', date: formatDateTime(release.at, { short: true }) })
                 : null;
         },
 
@@ -934,6 +1131,93 @@ export default {
                 }
             } finally {
                 this.busy = false;
+            }
+        },
+
+        carrierLabelOf(code) {
+            return this.labelCarriers.find((carrier) => carrier.code === code)?.name ?? code;
+        },
+
+        /** Paketschein für eine Karte (sendungen.md 11.2): Positionen wie „Melden“, Paketdienst aus der Stationsleiste. */
+        labelOne(order) {
+            return this.labels([order], false);
+        },
+
+        /** „Etikett drucken“ der Stationsleiste: je ausgewählter Bestellung ein Paketschein mit den angehakten Positionen. */
+        labelBulk() {
+            return this.labels(this.checkedOrders, true);
+        },
+
+        async labels(orders, onlyChecked) {
+            if (this.busy || orders.length === 0 || !this.carrierKey) {
+                return;
+            }
+            this.busy = true;
+            this.loadError = null;
+            const results = [];
+            // Nacheinander: jeder Schein ist eine eigene Sendung; ein Fehler hält die übrigen nicht auf
+            for (const order of orders) {
+                const lineItemIds = this.linesOf(order, onlyChecked);
+                try {
+                    const data = await createLabel(order.orderId, {
+                        reference: this.labelReference(order),
+                        carrierKey: this.carrierKey,
+                        notifyCustomer: this.notifyOf(order),
+                        lineItems: lineItemIds.map((orderLineItemId) => ({ orderLineItemId, quantity: null })),
+                    });
+                    delete this.entries[order.orderId];
+                    results.push({
+                        orderId: order.orderId,
+                        ok: true,
+                        labelMediaId: data?.labelMediaId ?? null,
+                        text: this.$tc('ld-vectura.dispatch.labelDone', 0, {
+                            number: order.orderNumber,
+                            code: (data?.trackingCodes ?? []).join(', ') || '–',
+                            carrier: this.carrierLabelOf(data?.carrierKey ?? this.carrierKey),
+                        }),
+                    });
+                } catch (error) {
+                    results.push({
+                        orderId: order.orderId,
+                        ok: false,
+                        text: this.$tc('ld-vectura.dispatch.labelFailed', 0, { number: order.orderNumber, detail: apiErrorMessage(error, this.$tc) }),
+                    });
+                }
+            }
+            this.results = results;
+            this.busy = false;
+            await this.load();
+            window.ldAdminWorkspaces?.refresh?.();
+            // Ein einzelner Schein öffnet sich gleich zum Drucken; sonst über „Paketschein drucken“ im Ergebnis
+            const printable = results.filter((result) => result.labelMediaId);
+            if (printable.length === 1) {
+                this.openLabel(printable[0].labelMediaId);
+            }
+        },
+
+        /** Ein Schlüssel je Bestellung, bis der Schein da ist: ein Doppelklick liefert denselben Schein (Idempotenz, 11.2). */
+        labelReference(order) {
+            const entry = this.entry(order);
+            if (!entry.labelReference) {
+                entry.labelReference = newLabelReference();
+            }
+
+            return entry.labelReference;
+        },
+
+        /** PDF über die Admin-API (privater Medienordner) in einem neuen Fenster zum Drucken. */
+        async openLabel(mediaId) {
+            const win = window.open('', '_blank');
+            try {
+                const url = await labelPdfUrl(mediaId);
+                if (win) {
+                    win.location.href = url;
+                } else {
+                    window.open(url, '_blank');
+                }
+            } catch {
+                win?.close();
+                notifyError(this.$tc('ld-vectura.shipments.label.errorPdf'));
             }
         },
 

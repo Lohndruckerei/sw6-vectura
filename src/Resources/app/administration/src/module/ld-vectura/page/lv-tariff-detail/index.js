@@ -1,4 +1,5 @@
-import { FORMAT_SCOPES, DEFAULT_PACKAGE_MAX_WEIGHT, formatMoney, shippingFor, tariffState, tierFor } from '../../constants';
+import { FORMAT_SCOPES, DEFAULT_PACKAGE_MAX_WEIGHT, shippingFor, tariffState, tierFor } from '../../constants';
+import { formatMoney, formatNumber } from '../../../../ld-admin-design/format';
 import detailPage from '../../detail-page';
 
 /**
@@ -7,7 +8,8 @@ import detailPage from '../../detail-page';
  */
 export default {
     template: `
-<lv-detail-page
+<ldd-detail-page
+    :language-switch="false"
     icon="regular-euro"
     :title="pageTitle"
     :status="status"
@@ -341,7 +343,7 @@ export default {
             </mt-card>
         </template>
     </template>
-</lv-detail-page>`,
+</ldd-detail-page>`,
 
     mixins: [detailPage({
         entity: 'ld_vectura_tariff',
@@ -430,7 +432,7 @@ export default {
         },
 
         previewText() {
-            const length = new Intl.NumberFormat('de-DE').format(Number(this.previewMm) || 0);
+            const length = formatNumber(Number(this.previewMm) || 0);
             const surcharge = this.previewTier?.price ?? 0;
             const base = Number(this.entity?.basePrice) || 0;
 
@@ -440,7 +442,7 @@ export default {
 
             return this.$tc('ld-vectura.tariff.preview.result', {
                 length,
-                from: new Intl.NumberFormat('de-DE').format(this.previewTier.fromMm),
+                from: formatNumber(this.previewTier.fromMm),
                 base: this.money(base),
                 surcharge: this.money(surcharge),
                 total: this.money(base + surcharge),
@@ -493,11 +495,11 @@ export default {
         },
 
         mm(value) {
-            return new Intl.NumberFormat('de-DE').format(Number(value) || 0);
+            return formatNumber(Number(value) || 0);
         },
 
         kg(value) {
-            return `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(Number(value) || 0)} kg`;
+            return formatNumber(Number(value) || 0, { unit: 'kg' });
         },
 
         afterLoad() {
@@ -543,7 +545,7 @@ export default {
         rangeText(index) {
             const tier = this.tiers[index];
             const next = this.tiers[index + 1];
-            const fmt = (value) => new Intl.NumberFormat('de-DE').format(value);
+            const fmt = (value) => formatNumber(value);
 
             return next
                 ? this.$tc('ld-vectura.tariff.tiers.range', { from: fmt(tier.fromMm), to: fmt(next.fromMm - 1) }, 0)

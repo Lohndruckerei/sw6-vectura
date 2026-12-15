@@ -1,6 +1,7 @@
 import template from './lv-order-damage-reports.html.twig';
 import './lv-order-damage-reports.scss';
-import { request, apiErrorMessage, dayLabel, toYmd } from '../lv-order-shipments/shipments';
+import { request, apiErrorMessage, toYmd } from '../lv-order-shipments/shipments';
+import { formatDate } from '../../../../ld-admin-design/format';
 
 /** Höchstlänge des Aktenzeichens (Vertrag sendungen.md 7.3). */
 export const CARRIER_REFERENCE_MAX = 100;
@@ -55,10 +56,6 @@ export default {
 
         canReport() {
             return this.acl.can('ld_vectura.damage') && this.acl.can('order:update');
-        },
-
-        locale() {
-            return Shopware.Store.get('session').currentLocale ?? 'de-DE';
         },
 
         /**
@@ -136,7 +133,7 @@ export default {
         },
 
         day(value) {
-            return dayLabel(value, this.locale);
+            return formatDate(value);
         },
 
         /** Status der Reklamation: überschritten, wenn ein offener Fall überschritten ist; gemeldet, wenn alle gemeldet. */

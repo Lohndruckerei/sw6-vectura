@@ -1,3 +1,4 @@
+import { navTabs } from '../../nav-tabs';
 import { normalizeHolidays, workingDaysLabel } from '../../constants';
 
 const { Criteria } = Shopware.Data;
@@ -7,8 +8,13 @@ const { Criteria } = Shopware.Data;
  * zusätzliche freie Tage. Ein Kalender gilt für Produktion und Laufzeit der Quellen, denen er zugewiesen ist.
  */
 export default {
+    mixins: [navTabs],
+
     template: `
-<lv-entity-list
+<ldd-entity-list
+    privilege-prefix="ld_vectura"
+    default-sort="name"
+    :tabs="lvTabs"
     entity="ld_vectura_calendar"
     area="calendar"
     icon="regular-calendar"
@@ -37,7 +43,8 @@ export default {
         </span>
         <span v-else class="ldd-muted">{{ $tc('ld-vectura.calendar.unused') }}</span>
     </template>
-</lv-entity-list>`,
+    <template #empty-actions><lv-setup-steps :current="calendar" /></template>
+</ldd-entity-list>`,
 
     computed: {
         filters() {

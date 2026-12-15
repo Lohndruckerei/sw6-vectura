@@ -1,7 +1,6 @@
 {
     "ld-vectura": {
         "sandbox": {
-            "band": "SANDBOX – test only",
             "bandHelp": "The shipping sandbox is switched on (Vectura configuration \"Sandbox active\"): labels of the test carrier are samples, there is no connection to carriers."
         },
         "general": {
@@ -932,7 +931,21 @@
             "showAllHelp": "Unticked, the list shows only overdue orders, orders due today and orders without a date. Ticked, it also shows orders due later.",
             "hiddenLater": "{count} order due later is hidden. | {count} orders due later are hidden.",
             "showAllLink": "Show all",
-            "orderPanel": "Order",
+            "filterDue": "Due",
+            "filterState": "Status",
+            "filterAll": "All",
+            "carrierLabel": "Carrier",
+            "carrierHelp": "Carrier for “Create shipping label”. Only connections that can be used right now, e.g. test shipping (sandbox).",
+            "labelButton": "Create shipping label",
+            "labelHelp": "Orders the shipping label from {carrier} and reports the shipment as shipped. The PDF opens for printing.",
+            "labelBulk": "Create shipping labels ({count})",
+            "labelBulkHelp": "One shipping label per selected order with the chosen carrier; the shipments then count as shipped.",
+            "labelDone": "Order {number}: shipping label created ({carrier}), tracking number {code}.",
+            "labelFailed": "Order {number}: shipping label not created. {detail}",
+            "labelPrint": "Print shipping label",
+            "selectFirst": "Select orders or positions first.",
+            "trackingHelpLabel": "Only for “Mark as shipped”: enter the number by hand, e.g. when handing in at the counter. “Create shipping label” fetches the number itself.",
+            "positionsCount": "{count} position | {count} positions",
             "untilTomorrow": "Due by tomorrow only",
             "reload": "Refresh",
             "selectAll": "Select all",

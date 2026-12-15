@@ -9,7 +9,8 @@ const { Criteria } = Shopware.Data;
  */
 export default {
     template: `
-<lv-detail-page
+<ldd-detail-page
+    :language-switch="false"
     icon="regular-warehouse"
     :title="pageTitle"
     :status="status"
@@ -251,7 +252,7 @@ export default {
             />
         </template>
     </template>
-</lv-detail-page>`,
+</ldd-detail-page>`,
 
     mixins: [detailPage({
         entity: 'ld_vectura_source',

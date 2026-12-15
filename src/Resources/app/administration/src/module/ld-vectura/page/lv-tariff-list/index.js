@@ -1,10 +1,17 @@
-import { formatMoney, tariffState } from '../../constants';
+import { navTabs } from '../../nav-tabs';
+import { tariffState } from '../../constants';
+import { formatMoney } from '../../../../ld-admin-design/format';
 
 const { Criteria } = Shopware.Data;
 
 export default {
+    mixins: [navTabs],
+
     template: `
-<lv-entity-list
+<ldd-entity-list
+    privilege-prefix="ld_vectura"
+    default-sort="name"
+    :tabs="lvTabs"
     entity="ld_vectura_tariff"
     area="tariff"
     icon="regular-euro"
@@ -29,7 +36,8 @@ export default {
         <span v-if="item.formatTiers && item.formatTiers.length">{{ $tc('ld-vectura.tariff.tierCount', { count: item.formatTiers.length }, item.formatTiers.length) }}</span>
         <span v-else class="ldd-muted">{{ $tc('ld-vectura.tariff.noTiers') }}</span>
     </template>
-</lv-entity-list>`,
+    <template #empty-actions><lv-setup-steps :current="tariff" /></template>
+</ldd-entity-list>`,
 
     computed: {
         filters() {

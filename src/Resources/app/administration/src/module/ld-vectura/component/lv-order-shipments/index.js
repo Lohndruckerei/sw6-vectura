@@ -1,6 +1,7 @@
 import template from './lv-order-shipments.html.twig';
 import './lv-order-shipments.scss';
-import { request, apiErrorMessage, warningMessages, splitTrackingCodes, openQuantities, positionNumber } from './shipments';
+import { request, apiErrorMessage, labelPdfUrl, warningMessages, splitTrackingCodes, openQuantities, positionNumber } from './shipments';
+import { formatDate, formatDateTime } from '../../../../ld-admin-design/format';
 import { pickupNote } from '../lv-order-shipping-method/shipping-method';
 
 const { Criteria } = Shopware.Data;
@@ -300,7 +301,7 @@ export default {
         },
 
         dateLabel(value) {
-            return value ? Shopware.Utils.format.date(value) : '–';
+            return formatDate(value);
         },
 
         /** „Weiteres Paket ohne Stückzahl“ (Vertrag Sendungen 5.2): `quantity: null`, `quantityUnknown: true`. */
@@ -309,7 +310,7 @@ export default {
         },
 
         dateTimeLabel(value) {
-            return value ? Shopware.Utils.format.date(value, { hour: '2-digit', minute: '2-digit' }) : '–';
+            return formatDateTime(value);
         },
 
         trackingUrl(shipment, index) {
@@ -451,12 +452,7 @@ export default {
         async openLabel(mediaId) {
             const win = window.open('', '_blank');
             try {
-                const { httpClient } = Shopware.Application.getContainer('init');
-                const response = await httpClient.get(`/_action/ld-vectura/label/${mediaId}/pdf`, {
-                    headers: { Authorization: `Bearer ${Shopware.Service('loginService').getToken()}` },
-                    responseType: 'blob',
-                });
-                const url = URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+                const url = await labelPdfUrl(mediaId);
                 if (win) {
                     win.location.href = url;
                 } else {
@@ -506,7 +502,7 @@ export default {
                     this.openLabel(data.labelMediaId);
                 }
             } catch (error) {
-                this.labelErrors = [error?.response?.data?.errors?.[0]?.detail ?? apiErrorMessage(error, this.$tc.bind(this))];
+                this.labelErrors = [apiErrorMessage(error, this.$tc.bind(this))];
             } finally {
                 this.isLabeling = false;
             }
@@ -519,7 +515,7 @@ export default {
                 await this.load();
             } catch (error) {
                 this.createNotificationError({
-                    message: error?.response?.data?.errors?.[0]?.detail ?? apiErrorMessage(error, this.$tc.bind(this)),
+                    message: apiErrorMessage(error, this.$tc.bind(this)),
                 });
             }
         },

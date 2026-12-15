@@ -6,9 +6,6 @@ import { DISPATCH_ROUTE, dispatchSummary, hasOverdue, pickupSummary, visibleCoun
 import { returnSummary } from './returns';
 
 // Bausteine
-Shopware.Component.register('lv-page', () => import('./component/lv-page'));
-Shopware.Component.register('lv-entity-list', () => import('./component/lv-entity-list'));
-Shopware.Component.register('lv-detail-page', () => import('./component/lv-detail-page'));
 Shopware.Component.register('lv-setup-steps', () => import('./component/lv-setup-steps'));
 Shopware.Component.register('lv-order-shipments', () => import('./component/lv-order-shipments'));
 Shopware.Component.register('lv-order-damage-reports', () => import('./component/lv-order-damage-reports'));

@@ -1,7 +1,6 @@
 {
     "ld-vectura": {
         "sandbox": {
-            "band": "SANDBOX – nur Test",
             "bandHelp": "Die Versand-Sandbox ist eingeschaltet (Vectura-Konfiguration „Sandbox aktiv“): Paketscheine des Testversands sind Muster, es gibt keine Verbindung zu Versanddienstleistern."
         },
         "general": {
@@ -932,7 +931,21 @@
             "showAllHelp": "Ohne den Haken zeigt die Liste nur Überfälliges und heute Fälliges (und Aufträge ohne Termin). Mit Haken auch später Fälliges.",
             "hiddenLater": "{count} später fälliger Auftrag ausgeblendet. | {count} später fällige Aufträge ausgeblendet.",
             "showAllLink": "Alle anzeigen",
-            "orderPanel": "Auftrag",
+            "filterDue": "Fälligkeit",
+            "filterState": "Stand",
+            "filterAll": "Alle",
+            "carrierLabel": "Paketdienst",
+            "carrierHelp": "Versanddienstleister für „Paketschein erstellen“. Nur Anbindungen, die gerade nutzbar sind, z. B. Testversand (Sandbox).",
+            "labelButton": "Paketschein erstellen",
+            "labelHelp": "Bestellt den Paketschein bei {carrier} und meldet die Sendung als versendet. Das PDF öffnet sich zum Drucken.",
+            "labelBulk": "Paketscheine erstellen ({count})",
+            "labelBulkHelp": "Je ausgewählter Bestellung ein Paketschein beim gewählten Paketdienst; die Sendungen gelten danach als versendet.",
+            "labelDone": "Bestellung {number}: Paketschein erstellt ({carrier}), Sendungsnummer {code}.",
+            "labelFailed": "Bestellung {number}: Paketschein nicht erstellt. {detail}",
+            "labelPrint": "Paketschein drucken",
+            "selectFirst": "Zuerst Bestellungen oder Positionen auswählen.",
+            "trackingHelpLabel": "Nur für „Als versendet melden“: Nummer von Hand eintragen, z. B. bei Abgabe am Schalter. „Paketschein erstellen“ holt die Nummer selbst.",
+            "positionsCount": "{count} Position | {count} Positionen",
             "untilTomorrow": "Nur bis morgen fällig",
             "reload": "Aktualisieren",
             "selectAll": "Alle wählen",
