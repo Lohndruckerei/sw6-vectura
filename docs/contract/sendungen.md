@@ -515,7 +515,7 @@ markieren“, hängt von `ld_vectura.viewer` ab, keine eigenen Entity-Rechte). `
 verlieren das Melden von Schäden, bis `ld_vectura.damage` dazukommt; auf LD-DEV bekommen „Vectura – Versand“, „Vectura – Chef“ und
 „Vectura – Kundenservice“ beides bzw. `damage`. Keine Änderung an Schema, Diensten oder Ereignissen.
 
-### 8.2 Versand-Arbeitsplatz ohne `order:update` (Welle 2 V1, freigegeben vom Benutzer am 15.12.2026)
+### 8.2 Versand-Arbeitsplatz ohne `order:update` (Welle 2 V1, freigegeben vom Benutzer am 15.12.2026 in der Sitzung Vectura-Entwicklung, Antwort „Freigeben (Empfehlung)“)
 Anlass: Die Rolle Logistik (Lisa) hat `ld_vectura.ship`, aber kein `order:update`; „Melden“ im Versand-Arbeitsplatz war gesperrt.
 Die Routen `POST /api/_action/ld-vectura/dispatch/ship` und `…/dispatch/pickup-ready` verlangen künftig nur **`ld_vectura.ship`**
 (bisher zusätzlich `order:update`); Vectura schreibt dafür im Systembereich. Alle anderen Routen aus Abschnitt 8 bleiben unverändert.

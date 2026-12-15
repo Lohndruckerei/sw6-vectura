@@ -76,7 +76,7 @@ Die Rechenbausteine müssen sie ohne Shop exakt treffen (PHPUnit), das Frontend 
 
 ## Welle 2 (V1–V4, Branch arbeitsplatz/welle-2)
 - **V1:** „Melden“ und „Abholbereit melden“ im Versand-Arbeitsplatz nur mit `ld_vectura.ship` (Oberfläche `canShip`, Server `_acl`, Schreiben im
-  Systembereich); Vertrag sendungen.md 8.2 (freigegeben 15.12.2026).
+  Systembereich); Vertrag sendungen.md 8.2 (freigegeben vom Benutzer am 15.12.2026 in der Sitzung Vectura-Entwicklung, Antwort „Freigeben (Empfehlung)“).
 - **V2:** `Migration1798070400ShipmentMailFlows`: Standard-Flows „Shipment enters status (partially) shipped“ aus, Vectura-Versandmail-Flow an.
 - **V3:** Zähler der Leiste = Standardansicht „Heute fällig“ (Abholung eigene Abfrage); leerer Zustand nennt den aktiven Filter, Knopf „Alle anzeigen“.
 - **V4:** Standstexte der Ordo-Stufen deutsch (`stageName`), Dialoge in eigenem Behälter (`insertBefore`).
