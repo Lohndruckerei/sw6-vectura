@@ -7,7 +7,9 @@ namespace Lohndruckerei\Vectura\Service\Station;
 use Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader;
 use Lohndruckerei\Vectura\Service\Dispatch\OutboxService;
 use Lohndruckerei\Vectura\Service\Returns\ReturnInboxService;
+use Doctrine\DBAL\Connection;
 use Shopware\Core\Framework\Context;
+use Shopware\Core\Framework\Uuid\Uuid;
 
 /**
  * Stationen Stufe 5 (Ordo-Vertrag 1.25, 5.16.4): Vecturas Kacheln für `ordo.home_tiles.collect`. Regeln in HomeTileRules.
@@ -21,6 +23,7 @@ class HomeTileService
         private readonly DispatchLoader $loader,
         private readonly OutboxService $outbox,
         private readonly ?ReturnInboxService $returns = null,
+        private readonly ?Connection $connection = null,
     ) {
     }
 
@@ -29,12 +32,23 @@ class HomeTileService
         if (!method_exists($event, 'getStations') || !method_exists($event, 'addTile') || !method_exists($event, 'getContext')) {
             return;
         }
-        $own = HomeTileRules::ownStations((array) $event->getStations());
-        if ($own === []) {
-            return;
-        }
         $context = $event->getContext();
         if (!$context instanceof Context || !$context->isAllowed(HomeTileRules::PRIVILEGE)) {
+            return;
+        }
+        // Ordo ab 1.32 (§5.20): ★-Widget „Abholung bereit“ melden (in jedem Modus); ältere Ordo-Versionen ohne addWidget laufen wie bisher
+        $widgetMode = false;
+        if (method_exists($event, 'addWidget')) {
+            $language = HomeTileRules::language($this->userLocale(method_exists($event, 'getUserId') ? $event->getUserId() : null));
+            $event->addWidget(HomeTileRules::pickupReadyWidget($language));
+            if (method_exists($event, 'isCatalog') && $event->isCatalog()) {
+                return;
+            }
+            $widgetMode = method_exists($event, 'getMode') && $event->getMode() === 'widgets'
+                && method_exists($event, 'wants') && $event->wants(HomeTileRules::PLUGIN, HomeTileRules::WIDGET_PICKUP_READY);
+        }
+        $own = HomeTileRules::ownStations((array) $event->getStations());
+        if ($own === [] && !$widgetMode) {
             return;
         }
         $zone = method_exists($event, 'getTimeZone') && $event->getTimeZone() instanceof \DateTimeZone
@@ -43,6 +57,12 @@ class HomeTileService
 
         $data = $this->loader->homeData($today, $this->outbox->isActive());
         $tally = HomeTileRules::tally($data['ship'], $data['pickup']);
+        if ($widgetMode) {
+            $event->addTile(HomeTileRules::pickupReadyTile($tally, $language ?? 'de'));
+            if ($own === []) {
+                return;
+            }
+        }
         foreach (HomeTileRules::tiles($tally, $data['shippedToday']) as ['tile' => $tile, 'section' => $section]) {
             $event->addTile($tile, null, $section);
         }
@@ -55,5 +75,22 @@ class HomeTileService
                 $event->addTile($tile, $stationId);
             }
         }
+    }
+
+    private function userLocale(?string $userId): ?string
+    {
+        if ($this->connection === null || $userId === null || !Uuid::isValid($userId)) {
+            return null;
+        }
+        try {
+            $code = $this->connection->fetchOne(
+                'SELECT l.`code` FROM `user` u INNER JOIN `locale` l ON l.`id` = u.`locale_id` WHERE u.`id` = :id',
+                ['id' => Uuid::fromHexToBytes($userId)],
+            );
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return \is_string($code) ? $code : null;
     }
 }

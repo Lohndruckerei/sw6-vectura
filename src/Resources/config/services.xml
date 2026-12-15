@@ -296,6 +296,7 @@
             <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\OutboxService"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\Returns\ReturnInboxService"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
         </service>
         <service id="Lohndruckerei\Vectura\Service\Station\StationSubscriber">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Station\HomeTileService"/>
