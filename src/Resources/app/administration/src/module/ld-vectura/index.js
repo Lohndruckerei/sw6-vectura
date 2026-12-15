@@ -2,7 +2,7 @@ import './acl';
 import './vectura.scss';
 import { NAV_ITEMS } from './constants';
 import { registerWorkspace, workspaceRoutes } from '../../ld-admin-design/workspace';
-import { DISPATCH_ROUTE, dispatchSummary, hasOverdue } from './dispatch';
+import { DISPATCH_ROUTE, dispatchSummary, hasOverdue, pickupSummary, visibleCount } from './dispatch';
 import { returnSummary } from './returns';
 
 // Bausteine
@@ -121,6 +121,9 @@ registerWorkspace({
     privilegePrefix: 'ld_vectura.',
     // Ohne Recht „Versenden“ nur Ansehen: Aktionen sind ausgeblendet (Vertrag 8, kein neues Recht)
     editPrivilege: 'ld_vectura.ship',
+    // 4.4: Einrichtung in der Leiste nur mit Bearbeiten-Recht (Logistik mit „Versenden“ sieht sie nicht); Name „Vectura“ statt „Versand-Arbeitsplatz“
+    setupPrivilege: 'ld_vectura.editor',
+    setupTitle: 'ld-vectura.dispatch.setupTitle',
     // Bestellansicht (Karte „Sendungen“, Versandart, Schadensfälle) bleibt für reine Arbeitsplatz-Benutzer erreichbar
     routes: ['sw.order.detail', 'sw.order.detail.general', 'sw.order.detail.details', 'sw.order.detail.documents'],
     // `order.viewer` öffnet die Bestellansicht (Shopware sperrt die Route sonst selbst); Schreiben bleibt an `order:update`
@@ -146,12 +149,12 @@ registerWorkspace({
     ],
     // Zähler und Warnton aller Einträge in einer Abfrage (Liste „Zu versenden“; die Zahlen liefert der Server mit)
     counts: async () => {
-        const [data, returns] = await Promise.all([dispatchSummary(), returnSummary().catch(() => null)]);
+        const [data, pickup, returns] = await Promise.all([dispatchSummary(), pickupSummary().catch(() => null), returnSummary().catch(() => null)]);
 
         return {
             returns: { count: returns?.counts?.expected ?? 0 },
-            ship: { count: data?.counts?.ship ?? 0, warn: hasOverdue(data) },
-            pickup: { count: data?.counts?.pickup ?? 0 },
+            ship: { count: visibleCount(data), warn: hasOverdue(data) },
+            pickup: { count: visibleCount(pickup) },
             done: { count: data?.shippedToday ?? 0 },
         };
     },

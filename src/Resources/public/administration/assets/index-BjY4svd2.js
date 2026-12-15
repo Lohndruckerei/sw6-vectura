@@ -1,4 +1,4 @@
-import{m as n,l as u,_ as m,$ as o,a0 as v,g as d,a1 as c,a2 as b,a3 as f,a4 as y,a5 as p,a6 as k,a7 as h,a8 as g,a9 as $,aa as I}from"./ld-vectura-8KFqbBE2.js";const w={template:`
+import{m as n,l as u,_ as m,$ as o,a0 as v,g as d,a1 as c,a2 as b,a3 as f,a4 as y,a5 as p,a6 as k,a7 as h,a8 as g,a9 as $,aa as _}from"./ld-vectura-C8LWBrF_.js";const w={template:`
 <ldd-workspace-frame
     class="lv-dispatch"
     route="${o}"
@@ -139,9 +139,9 @@ import{m as n,l as u,_ as m,$ as o,a0 as v,g as d,a1 as c,a2 as b,a3 as f,a4 as 
             class="lv-dispatch__empty"
             :icon="filtered ? 'regular-search' : 'regular-checkmark'"
             :headline="$tc(filtered ? 'ld-vectura.dispatch.noMatchTitle' : 'ld-vectura.dispatch.areas.' + activeArea + '.emptyTitle')"
-            :description="$tc(filtered ? 'ld-vectura.dispatch.noMatchText' : 'ld-vectura.dispatch.areas.' + activeArea + '.emptyText')"
-            :button-text="filtered ? $tc('ld-vectura.dispatch.resetFilter') : null"
-            @button-click="resetFilter"
+            :description="emptyDescription"
+            :button-text="emptyButton"
+            @button-click="onEmptyButton"
         />
 
         <section v-for="order in orders" :key="order.orderId" class="lv-dispatch__order" :class="['lv-dispatch__order--' + order.urgency, { 'lv-dispatch__order--incomplete': !order.complete }]">
@@ -239,7 +239,7 @@ import{m as n,l as u,_ as m,$ as o,a0 as v,g as d,a1 as c,a2 as b,a3 as f,a4 as 
                             <span v-if="position.pickupReady" class="lv-dispatch__pos-hint">· {{ $tc('ld-vectura.dispatch.outbox.pickupReady') }}</span>
                         </template>
                         <template v-else-if="position.status === 'missing'">
-                            {{ $tc('ld-vectura.dispatch.outbox.missing', 0, { stage: position.stage || stateLabel(position.state) }) }}
+                            {{ $tc('ld-vectura.dispatch.outbox.missing', 0, { stage: stageLabel(position.stage) || stateLabel(position.state) }) }}
                             <span v-if="position.holdReason" class="lv-dispatch__pos-hint">· {{ position.holdReason }}</span>
                         </template>
                         <template v-else>{{ $tc('ld-vectura.dispatch.outbox.status.' + position.status) }}</template>
@@ -324,70 +324,75 @@ import{m as n,l as u,_ as m,$ as o,a0 as v,g as d,a1 as c,a2 as b,a3 as f,a4 as 
     </template>
 
     <!-- Sammelaktion bestätigen -->
-    <sw-modal
-        v-if="bulkOpen"
-        :class="['lv-dispatch__modal', lddDesignClass]"
-        :title="$tc('ld-vectura.dispatch.bulkTitle')"
-        variant="small"
-        @modal-close="bulkOpen = false"
-    >
-        <p>{{ $tc('ld-vectura.dispatch.bulkText', checkedOrders.length, { count: checkedOrders.length, positions: checkedCount }) }}</p>
-        <mt-banner v-if="withoutTracking > 0" variant="attention">
-            {{ $tc('ld-vectura.dispatch.bulkNoTracking', withoutTracking, { count: withoutTracking }) }}
-        </mt-banner>
-        <template #modal-footer>
-            <mt-button size="small" variant="secondary" @click="bulkOpen = false">{{ $tc('global.default.cancel') }}</mt-button>
-            <mt-button size="small" variant="primary" :disabled="busy || undefined" @click="shipBulk">
-                {{ $tc('ld-vectura.dispatch.bulkConfirm') }}
-            </mt-button>
-        </template>
-    </sw-modal>
+    <div v-if="bulkOpen" class="lv-dispatch__modal-host">
+        <sw-modal
+            :class="['lv-dispatch__modal', lddDesignClass]"
+            :title="$tc('ld-vectura.dispatch.bulkTitle')"
+            variant="small"
+            @modal-close="bulkOpen = false"
+        >
+            <p>{{ $tc('ld-vectura.dispatch.bulkText', checkedOrders.length, { count: checkedOrders.length, positions: checkedCount }) }}</p>
+            <mt-banner v-if="withoutTracking > 0" variant="attention">
+                {{ $tc('ld-vectura.dispatch.bulkNoTracking', withoutTracking, { count: withoutTracking }) }}
+            </mt-banner>
+            <template #modal-footer>
+                <mt-button size="small" variant="secondary" @click="bulkOpen = false">{{ $tc('global.default.cancel') }}</mt-button>
+                <mt-button size="small" variant="primary" :disabled="busy || undefined" @click="shipBulk">
+                    {{ $tc('ld-vectura.dispatch.bulkConfirm') }}
+                </mt-button>
+            </template>
+        </sw-modal>
+    </div>
 
-    <!-- Teillieferung: Ordos Dialog (Ordo-Vertrag 1.24, 5.15.3; entscheidet nach Recht zwischen Freigeben und Anfragen) -->
-    <component
-        :is="ordoPartialModal"
-        v-if="partial && ordoPartialModal"
-        :ordo-order-id="partial.order.ordoOrderId"
-        :line-item-ids="partialCandidates.map((position) => position.orderLineItemId)"
-        @released="onOrdoPartial('partialDone')"
-        @requested="onOrdoPartial('partialRequested')"
-        @close="partial = null"
-    />
-
-    <!-- Rückfall ohne Ordos Dialog: eigener Dialog, ruft Ordos Route -->
-    <sw-modal
-        v-else-if="partial"
-        :class="['lv-dispatch__modal', lddDesignClass]"
-        :title="$tc('ld-vectura.dispatch.outbox.partialTitle', 0, { number: partial.order.orderNumber })"
-        variant="small"
-        @modal-close="partial = null"
-    >
-        <p>{{ $tc('ld-vectura.dispatch.outbox.partialText') }}</p>
-        <ul class="lv-dispatch__partial-list">
-            <li v-for="position in partialCandidates" :key="position.orderLineItemId">
-                <mt-checkbox
-                    :name="'partial-' + position.orderLineItemId"
-                    :checked="!!partial.selected[position.orderLineItemId]"
-                    :label="(position.positionNumber || '–') + ' · ' + position.label"
-                    @update:checked="partial.selected[position.orderLineItemId] = $event"
-                />
-            </li>
-        </ul>
-        <mt-textarea
-            name="partialReason"
-            :model-value="partial.reason"
-            :label="$tc('ld-vectura.dispatch.outbox.partialReason')"
-            :placeholder="$tc('ld-vectura.dispatch.outbox.partialReasonPlaceholder')"
-            :help-text="$tc('ld-vectura.dispatch.outbox.partialReasonHelp')"
-            required
-            @update:model-value="partial.reason = $event"
+    <!-- Teillieferung: eigener Behälter, weil sw-modal sich in den body verschiebt und Vue sonst insertBefore am verschobenen
+         Knoten versucht (Konsolenfehler, V4) -->
+    <div v-if="partial" class="lv-dispatch__modal-host">
+        <!-- Teillieferung: Ordos Dialog (Ordo-Vertrag 1.24, 5.15.3; entscheidet nach Recht zwischen Freigeben und Anfragen) -->
+        <component
+            :is="ordoPartialModal"
+            v-if="partial && ordoPartialModal"
+            :ordo-order-id="partial.order.ordoOrderId"
+            :line-item-ids="partialCandidates.map((position) => position.orderLineItemId)"
+            @released="onOrdoPartial('partialDone')"
+            @requested="onOrdoPartial('partialRequested')"
+            @close="partial = null"
         />
-        <mt-banner v-if="partial.error" variant="critical">{{ partial.error }}</mt-banner>
-        <template #modal-footer>
-            <mt-button size="small" variant="secondary" @click="partial = null">{{ $tc('global.default.cancel') }}</mt-button>
-            <mt-button size="small" variant="primary" :disabled="!partialValid || busy || undefined" @click="confirmPartial">
-                {{ $tc('ld-vectura.dispatch.outbox.partialConfirm') }}
-            </mt-button>
-        </template>
-    </sw-modal>
-</ldd-workspace-frame>`,inject:{lddWorkspace:{default:null}},props:{area:{type:String,default:null}},data(){return{data:null,done:null,loading:!1,busy:!1,loadError:null,checked:{},entries:{},results:[],bulkOpen:!1,term:this.$route.query.term??"",untilTomorrow:this.$route.query.until==="1",showAll:this.$route.query.all==="1",onlyComplete:this.$route.query.complete==="1",partial:null,panelOpen:{},termTimer:null,requestId:0}},computed:{activeArea(){return I.includes(this.area)?this.area:$},canShip(){var t;const e=Shopware.Service("acl");return(((t=this.lddWorkspace)==null?void 0:t.canEdit)??!0)&&e.can("ld_vectura.ship")&&e.can("order:update")},canReceiveReturns(){var e;return(((e=this.lddWorkspace)==null?void 0:e.canEdit)??!0)&&Shopware.Service("acl").can("ld_vectura.ship")},allOrders(){var e;return((e=this.data)==null?void 0:e.orders)??[]},orders(){const e=this.onlyComplete?this.allOrders.filter(a=>a.shippable.length>0):this.allOrders;if(this.showAll||this.activeArea==="done")return e;const t=this.untilTomorrow?["overdue","today","tomorrow","none"]:["overdue","today","none"];return e.filter(a=>t.includes(a.urgency))},hiddenLater(){return(this.onlyComplete?this.allOrders.filter(t=>t.shippable.length>0):this.allOrders).length-this.orders.length},ordoPartialModal(){return Shopware.Component.getComponentRegistry().has("lo-partial-delivery-modal")?"lo-partial-delivery-modal":null},partialAvailable(){var e;return!!((e=this.data)!=null&&e.outbox)},partialCandidates(){var e;return(((e=this.partial)==null?void 0:e.order.positions)??[]).filter(t=>t.status==="ready")},partialValid(){return!!this.partial&&(this.partial.reason??"").trim()!==""&&this.partialCandidates.some(e=>this.partial.selected[e.orderLineItemId])},ordoPanel(){return Shopware.Component.getComponentRegistry().has("lo-order-panel")?"lo-order-panel":null},filtered(){return this.term!==""||this.untilTomorrow||this.onlyComplete},checkedOrders(){return this.orders.filter(e=>this.shippableOf(e).some(t=>this.checked[t.orderLineItemId]))},checkedCount(){return this.checkedOrders.reduce((e,t)=>e+this.shippableOf(t).filter(a=>this.checked[a.orderLineItemId]).length,0)},shippableOrders(){return this.orders.filter(e=>e.shippable.length>0)},allChecked(){return this.shippableOrders.length>0&&this.shippableOrders.every(e=>this.orderChecked(e))},withoutTracking(){return this.checkedOrders.filter(e=>(this.entry(e).tracking??"").trim()==="").length},resultMessages(){return this.results}},watch:{area(){this.results=[],this.load()}},created(){this.load()},beforeUnmount(){window.clearTimeout(this.termTimer)},methods:{dateLabel:m,timeLabel:u,dateTimeLabel:n,urgencyState(e){return g[e]??"off"},placeLabel(e){return[[e.zipcode,e.city].filter(Boolean).join(" "),e.country].filter(Boolean).join(", ")},query(){return{...this.term?{term:this.term}:{},...this.untilTomorrow?{until:"1"}:{},...this.showAll?{all:"1"}:{},...this.onlyComplete?{complete:"1"}:{}}},async load(){if(this.activeArea==="returns"){++this.requestId,this.loading=!1;return}const e=++this.requestId;this.loading=!0,this.loadError=null;try{if(this.activeArea==="done")this.done=await k(),this.data||(this.data=await h({area:"ship",term:"",untilTomorrow:!1}));else{const t=await h({area:this.activeArea,term:this.term,untilTomorrow:this.untilTomorrow&&this.activeArea==="ship"});if(e!==this.requestId)return;this.data=t,this.pruneChecked()}}catch(t){e===this.requestId&&(this.loadError=this.$tc("ld-vectura.dispatch.loadError",0,{detail:d(t,this.$tc)}))}finally{e===this.requestId&&(this.loading=!1)}},reload(){this.results=[],this.load()},onTerm(e){this.term=e??"",window.clearTimeout(this.termTimer),this.termTimer=window.setTimeout(()=>{this.$router.replace({name:o,params:{area:this.activeArea},query:this.query()}),this.load()},300)},onShowAll(e){this.showAll=!!e,this.$router.replace({name:o,params:{area:this.activeArea},query:this.query()})},onOnlyComplete(e){this.onlyComplete=!!e,this.$router.replace({name:o,params:{area:this.activeArea},query:this.query()})},onUntilTomorrow(e){this.untilTomorrow=!!e,this.$router.replace({name:o,params:{area:this.activeArea},query:this.query()}),this.load()},resetFilter(){this.term="",this.untilTomorrow=!1,this.showAll=!1,this.onlyComplete=!1,this.$router.replace({name:o,params:{area:this.activeArea},query:{}}),this.load()},pruneChecked(){const e=new Set(this.orders.flatMap(t=>this.shippableOf(t).map(a=>a.orderLineItemId)));Object.keys(this.checked).forEach(t=>{e.has(t)||delete this.checked[t]})},entry(e){return this.entries[e.orderId]||(this.entries[e.orderId]={tracking:"",notify:null}),this.entries[e.orderId]},notifyOf(e){const t=this.entry(e);return t.notify??(t.tracking??"").trim()!==""},toggle(e,t){this.checked[e]=!!t},shippableOf(e){const t=p(e);return e.positions.filter(a=>t.has(String(a.orderLineItemId).toLowerCase()))},isShippable(e,t){return p(e).has(String(t.orderLineItemId).toLowerCase())},positionIcon(e){return y[e.status]??"regular-circle"},stateLabel(e){const t=`ld-vectura.dispatch.outbox.state.${e}`,a=this.$tc(t);return a===t?e:a},releaseTitle(e){const t=e.release;return t?this.$tc("ld-vectura.dispatch.outbox.releaseTitle",0,{reason:t.reason,user:t.userName||"–",date:n(t.at)}):null},orderChecked(e){const t=this.shippableOf(e);return t.length>0&&t.every(a=>this.checked[a.orderLineItemId])},orderIndeterminate(e){return!this.orderChecked(e)&&this.shippableOf(e).some(t=>this.checked[t.orderLineItemId])},toggleOrder(e,t){this.shippableOf(e).forEach(a=>{this.checked[a.orderLineItemId]=!!t})},toggleAll(){const e=!this.allChecked;this.shippableOrders.forEach(t=>this.toggleOrder(t,e))},linesOf(e,t=!1){const a=this.shippableOf(e),i=a.filter(l=>this.checked[l.orderLineItemId]);return(i.length>0||t?i:a).map(l=>l.orderLineItemId)},toEntry(e,t){const a=this.entry(e);return{orderId:e.orderId,lineItemIds:this.linesOf(e,t),trackingText:a.tracking??"",notifyCustomer:this.notifyOf(e),externalId:c()}},shipOne(e){return this.send([this.toEntry(e,!1)],[e])},askBulk(){this.bulkOpen=!0},shipBulk(){return this.bulkOpen=!1,this.send(this.checkedOrders.map(e=>this.toEntry(e,!0)),this.checkedOrders)},async send(e,t){var a,i;if(!(this.busy||e.length===0)){this.busy=!0,this.loadError=null;try{const s=await f(e),l=Object.fromEntries(t.map(r=>[r.orderId,r.orderNumber]));this.results=((s==null?void 0:s.results)??[]).map(r=>({orderId:r.orderId,ok:r.ok,text:r.ok?this.$tc("ld-vectura.dispatch.shipped",0,{number:l[r.orderId]??r.orderId}):this.$tc("ld-vectura.dispatch.shipFailed",0,{number:l[r.orderId]??r.orderId,detail:r.error})})),((s==null?void 0:s.results)??[]).filter(r=>r.ok).forEach(r=>{delete this.entries[r.orderId]}),await this.load(),(i=(a=window.ldAdminWorkspaces)==null?void 0:a.refresh)==null||i.call(a)}catch(s){this.loadError=d(s,this.$tc)}finally{this.busy=!1}}},pickupAllReady(e){const t=this.shippableOf(e);return t.length>0&&t.every(a=>a.pickupReady)},async pickupReady(e){var t,a;if(!this.busy){this.busy=!0,this.loadError=null;try{await b(e.orderId,this.linesOf(e),this.entry(e).notify??!0),this.results=[{orderId:e.orderId,ok:!0,text:this.$tc("ld-vectura.dispatch.outbox.pickupReadyDone",0,{number:e.orderNumber})}],await this.load(),(a=(t=window.ldAdminWorkspaces)==null?void 0:t.refresh)==null||a.call(t)}catch(i){this.results=[{orderId:e.orderId,ok:!1,text:this.$tc("ld-vectura.dispatch.shipFailed",0,{number:e.orderNumber,detail:d(i,this.$tc)})}]}finally{this.busy=!1}}},pickedUp(e){return this.send([{orderId:e.orderId,lineItemIds:this.linesOf(e),trackingText:"",notifyCustomer:!1,externalId:c(),carrierName:this.$tc("ld-vectura.dispatch.outbox.pickupCarrier")}],[e])},openPartial(e){const t={};e.positions.filter(a=>a.status==="ready").forEach(a=>{t[a.orderLineItemId]=!0}),this.partial={order:e,selected:t,reason:"",error:null}},async onOrdoPartial(e){var a;const t=(a=this.partial)==null?void 0:a.order;this.partial=null,t&&(this.results=[{orderId:t.orderId,ok:!0,text:this.$tc(`ld-vectura.dispatch.outbox.${e}`,0,{number:t.orderNumber})}]),await this.load()},async confirmPartial(){if(!this.partialValid||this.busy)return;const{order:e}=this.partial,t=this.partialCandidates.filter(a=>this.partial.selected[a.orderLineItemId]);this.busy=!0,this.partial.error=null;try{const a=await v(e,t,this.partial.reason.trim());this.partial=null;const i=a==="requested"?"partialRequested":"partialDone";this.results=[{orderId:e.orderId,ok:!0,text:this.$tc(`ld-vectura.dispatch.outbox.${i}`,0,{number:e.orderNumber})}],await this.load()}catch(a){this.partial&&(this.partial.error=d(a,this.$tc))}finally{this.busy=!1}},dismissResult(e){this.results=this.results.filter(t=>t.orderId!==e)}}};export{w as default};
+
+        <!-- Rückfall ohne Ordos Dialog: eigener Dialog, ruft Ordos Route -->
+        <sw-modal
+            v-else-if="partial"
+            :class="['lv-dispatch__modal', lddDesignClass]"
+            :title="$tc('ld-vectura.dispatch.outbox.partialTitle', 0, { number: partial.order.orderNumber })"
+            variant="small"
+            @modal-close="partial = null"
+        >
+            <p>{{ $tc('ld-vectura.dispatch.outbox.partialText') }}</p>
+            <ul class="lv-dispatch__partial-list">
+                <li v-for="position in partialCandidates" :key="position.orderLineItemId">
+                    <mt-checkbox
+                        :name="'partial-' + position.orderLineItemId"
+                        :checked="!!partial.selected[position.orderLineItemId]"
+                        :label="(position.positionNumber || '–') + ' · ' + position.label"
+                        @update:checked="partial.selected[position.orderLineItemId] = $event"
+                    />
+                </li>
+            </ul>
+            <mt-textarea
+                name="partialReason"
+                :model-value="partial.reason"
+                :label="$tc('ld-vectura.dispatch.outbox.partialReason')"
+                :placeholder="$tc('ld-vectura.dispatch.outbox.partialReasonPlaceholder')"
+                :help-text="$tc('ld-vectura.dispatch.outbox.partialReasonHelp')"
+                required
+                @update:model-value="partial.reason = $event"
+            />
+            <mt-banner v-if="partial.error" variant="critical">{{ partial.error }}</mt-banner>
+            <template #modal-footer>
+                <mt-button size="small" variant="secondary" @click="partial = null">{{ $tc('global.default.cancel') }}</mt-button>
+                <mt-button size="small" variant="primary" :disabled="!partialValid || busy || undefined" @click="confirmPartial">
+                    {{ $tc('ld-vectura.dispatch.outbox.partialConfirm') }}
+                </mt-button>
+            </template>
+        </sw-modal>
+    </div>
+</ldd-workspace-frame>`,inject:{lddWorkspace:{default:null}},props:{area:{type:String,default:null}},data(){return{data:null,done:null,loading:!1,busy:!1,loadError:null,checked:{},entries:{},results:[],bulkOpen:!1,term:this.$route.query.term??"",untilTomorrow:this.$route.query.until==="1",showAll:this.$route.query.all==="1",onlyComplete:this.$route.query.complete==="1",partial:null,panelOpen:{},termTimer:null,requestId:0}},computed:{activeArea(){return _.includes(this.area)?this.area:$},canShip(){var t;const e=Shopware.Service("acl");return(((t=this.lddWorkspace)==null?void 0:t.canEdit)??!0)&&e.can("ld_vectura.ship")},canReceiveReturns(){var e;return(((e=this.lddWorkspace)==null?void 0:e.canEdit)??!0)&&Shopware.Service("acl").can("ld_vectura.ship")},allOrders(){var e;return((e=this.data)==null?void 0:e.orders)??[]},orders(){const e=this.onlyComplete?this.allOrders.filter(r=>r.shippable.length>0):this.allOrders;if(this.showAll||this.activeArea==="done")return e;const t=this.untilTomorrow?["overdue","today","tomorrow","none"]:["overdue","today","none"];return e.filter(r=>t.includes(r.urgency))},hiddenLater(){return(this.onlyComplete?this.allOrders.filter(t=>t.shippable.length>0):this.allOrders).length-this.orders.length},ordoPartialModal(){return Shopware.Component.getComponentRegistry().has("lo-partial-delivery-modal")?"lo-partial-delivery-modal":null},partialAvailable(){var e;return!!((e=this.data)!=null&&e.outbox)},partialCandidates(){var e;return(((e=this.partial)==null?void 0:e.order.positions)??[]).filter(t=>t.status==="ready")},partialValid(){return!!this.partial&&(this.partial.reason??"").trim()!==""&&this.partialCandidates.some(e=>this.partial.selected[e.orderLineItemId])},ordoPanel(){return Shopware.Component.getComponentRegistry().has("lo-order-panel")?"lo-order-panel":null},activeFilters(){const e=[];return!this.showAll&&this.activeArea!=="done"&&e.push(this.$tc(this.untilTomorrow?"ld-vectura.dispatch.filterUntilTomorrow":"ld-vectura.dispatch.filterToday")),this.onlyComplete&&e.push(this.$tc("ld-vectura.dispatch.filterComplete")),this.term!==""&&e.push(this.$tc("ld-vectura.dispatch.filterTerm",0,{term:this.term})),e},filtered(){return this.term!==""||this.untilTomorrow||this.onlyComplete||this.hiddenLater>0},emptyDescription(){return this.filtered?this.$tc("ld-vectura.dispatch.noMatchText")+" "+this.$tc("ld-vectura.dispatch.activeFilter",0,{filters:this.activeFilters.join(", ")}):this.$tc("ld-vectura.dispatch.areas."+this.activeArea+".emptyText")},emptyButton(){return this.filtered?this.$tc(this.onlyDateFilter?"ld-vectura.dispatch.showAllLink":"ld-vectura.dispatch.resetFilter"):null},onlyDateFilter(){return this.term===""&&!this.untilTomorrow&&!this.onlyComplete&&this.hiddenLater>0},checkedOrders(){return this.orders.filter(e=>this.shippableOf(e).some(t=>this.checked[t.orderLineItemId]))},checkedCount(){return this.checkedOrders.reduce((e,t)=>e+this.shippableOf(t).filter(r=>this.checked[r.orderLineItemId]).length,0)},shippableOrders(){return this.orders.filter(e=>e.shippable.length>0)},allChecked(){return this.shippableOrders.length>0&&this.shippableOrders.every(e=>this.orderChecked(e))},withoutTracking(){return this.checkedOrders.filter(e=>(this.entry(e).tracking??"").trim()==="").length},resultMessages(){return this.results}},watch:{area(){this.results=[],this.load()}},created(){this.load()},beforeUnmount(){window.clearTimeout(this.termTimer)},methods:{dateLabel:m,timeLabel:u,dateTimeLabel:n,urgencyState(e){return g[e]??"off"},placeLabel(e){return[[e.zipcode,e.city].filter(Boolean).join(" "),e.country].filter(Boolean).join(", ")},query(){return{...this.term?{term:this.term}:{},...this.untilTomorrow?{until:"1"}:{},...this.showAll?{all:"1"}:{},...this.onlyComplete?{complete:"1"}:{}}},async load(){if(this.activeArea==="returns"){++this.requestId,this.loading=!1;return}const e=++this.requestId;this.loading=!0,this.loadError=null;try{if(this.activeArea==="done")this.done=await k(),this.data||(this.data=await h({area:"ship",term:"",untilTomorrow:!1}));else{const t=await h({area:this.activeArea,term:this.term,untilTomorrow:this.untilTomorrow&&this.activeArea==="ship"});if(e!==this.requestId)return;this.data=t,this.pruneChecked()}}catch(t){e===this.requestId&&(this.loadError=this.$tc("ld-vectura.dispatch.loadError",0,{detail:d(t,this.$tc)}))}finally{e===this.requestId&&(this.loading=!1)}},reload(){this.results=[],this.load()},onTerm(e){this.term=e??"",window.clearTimeout(this.termTimer),this.termTimer=window.setTimeout(()=>{this.$router.replace({name:o,params:{area:this.activeArea},query:this.query()}),this.load()},300)},onShowAll(e){this.showAll=!!e,this.$router.replace({name:o,params:{area:this.activeArea},query:this.query()})},onOnlyComplete(e){this.onlyComplete=!!e,this.$router.replace({name:o,params:{area:this.activeArea},query:this.query()})},onUntilTomorrow(e){this.untilTomorrow=!!e,this.$router.replace({name:o,params:{area:this.activeArea},query:this.query()}),this.load()},onEmptyButton(){if(this.onlyDateFilter){this.onShowAll(!0);return}this.resetFilter()},resetFilter(){this.term="",this.untilTomorrow=!1,this.showAll=!1,this.onlyComplete=!1,this.$router.replace({name:o,params:{area:this.activeArea},query:{}}),this.load()},pruneChecked(){const e=new Set(this.orders.flatMap(t=>this.shippableOf(t).map(r=>r.orderLineItemId)));Object.keys(this.checked).forEach(t=>{e.has(t)||delete this.checked[t]})},entry(e){return this.entries[e.orderId]||(this.entries[e.orderId]={tracking:"",notify:null}),this.entries[e.orderId]},notifyOf(e){const t=this.entry(e);return t.notify??(t.tracking??"").trim()!==""},toggle(e,t){this.checked[e]=!!t},shippableOf(e){const t=p(e);return e.positions.filter(r=>t.has(String(r.orderLineItemId).toLowerCase()))},isShippable(e,t){return p(e).has(String(t.orderLineItemId).toLowerCase())},positionIcon(e){return y[e.status]??"regular-circle"},stageLabel(e){if(!e)return"";const t=`ld-vectura.dispatch.stageName.${String(e).toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"")}`,r=this.$tc(t);return r===t?e:r},stateLabel(e){const t=`ld-vectura.dispatch.outbox.state.${e}`,r=this.$tc(t);return r===t?e:r},releaseTitle(e){const t=e.release;return t?this.$tc("ld-vectura.dispatch.outbox.releaseTitle",0,{reason:t.reason,user:t.userName||"–",date:n(t.at)}):null},orderChecked(e){const t=this.shippableOf(e);return t.length>0&&t.every(r=>this.checked[r.orderLineItemId])},orderIndeterminate(e){return!this.orderChecked(e)&&this.shippableOf(e).some(t=>this.checked[t.orderLineItemId])},toggleOrder(e,t){this.shippableOf(e).forEach(r=>{this.checked[r.orderLineItemId]=!!t})},toggleAll(){const e=!this.allChecked;this.shippableOrders.forEach(t=>this.toggleOrder(t,e))},linesOf(e,t=!1){const r=this.shippableOf(e),i=r.filter(l=>this.checked[l.orderLineItemId]);return(i.length>0||t?i:r).map(l=>l.orderLineItemId)},toEntry(e,t){const r=this.entry(e);return{orderId:e.orderId,lineItemIds:this.linesOf(e,t),trackingText:r.tracking??"",notifyCustomer:this.notifyOf(e),externalId:c()}},shipOne(e){return this.send([this.toEntry(e,!1)],[e])},askBulk(){this.bulkOpen=!0},shipBulk(){return this.bulkOpen=!1,this.send(this.checkedOrders.map(e=>this.toEntry(e,!0)),this.checkedOrders)},async send(e,t){var r,i;if(!(this.busy||e.length===0)){this.busy=!0,this.loadError=null;try{const s=await f(e),l=Object.fromEntries(t.map(a=>[a.orderId,a.orderNumber]));this.results=((s==null?void 0:s.results)??[]).map(a=>({orderId:a.orderId,ok:a.ok,text:a.ok?this.$tc("ld-vectura.dispatch.shipped",0,{number:l[a.orderId]??a.orderId}):this.$tc("ld-vectura.dispatch.shipFailed",0,{number:l[a.orderId]??a.orderId,detail:a.error})})),((s==null?void 0:s.results)??[]).filter(a=>a.ok).forEach(a=>{delete this.entries[a.orderId]}),await this.load(),(i=(r=window.ldAdminWorkspaces)==null?void 0:r.refresh)==null||i.call(r)}catch(s){this.loadError=d(s,this.$tc)}finally{this.busy=!1}}},pickupAllReady(e){const t=this.shippableOf(e);return t.length>0&&t.every(r=>r.pickupReady)},async pickupReady(e){var t,r;if(!this.busy){this.busy=!0,this.loadError=null;try{await b(e.orderId,this.linesOf(e),this.entry(e).notify??!0),this.results=[{orderId:e.orderId,ok:!0,text:this.$tc("ld-vectura.dispatch.outbox.pickupReadyDone",0,{number:e.orderNumber})}],await this.load(),(r=(t=window.ldAdminWorkspaces)==null?void 0:t.refresh)==null||r.call(t)}catch(i){this.results=[{orderId:e.orderId,ok:!1,text:this.$tc("ld-vectura.dispatch.shipFailed",0,{number:e.orderNumber,detail:d(i,this.$tc)})}]}finally{this.busy=!1}}},pickedUp(e){return this.send([{orderId:e.orderId,lineItemIds:this.linesOf(e),trackingText:"",notifyCustomer:!1,externalId:c(),carrierName:this.$tc("ld-vectura.dispatch.outbox.pickupCarrier")}],[e])},openPartial(e){const t={};e.positions.filter(r=>r.status==="ready").forEach(r=>{t[r.orderLineItemId]=!0}),this.partial={order:e,selected:t,reason:"",error:null}},async onOrdoPartial(e){var r;const t=(r=this.partial)==null?void 0:r.order;this.partial=null,t&&(this.results=[{orderId:t.orderId,ok:!0,text:this.$tc(`ld-vectura.dispatch.outbox.${e}`,0,{number:t.orderNumber})}]),await this.load()},async confirmPartial(){if(!this.partialValid||this.busy)return;const{order:e}=this.partial,t=this.partialCandidates.filter(r=>this.partial.selected[r.orderLineItemId]);this.busy=!0,this.partial.error=null;try{const r=await v(e,t,this.partial.reason.trim());this.partial=null;const i=r==="requested"?"partialRequested":"partialDone";this.results=[{orderId:e.orderId,ok:!0,text:this.$tc(`ld-vectura.dispatch.outbox.${i}`,0,{number:e.orderNumber})}],await this.load()}catch(r){this.partial&&(this.partial.error=d(r,this.$tc))}finally{this.busy=!1}},dismissResult(e){this.results=this.results.filter(t=>t.orderId!==e)}}};export{w as default};

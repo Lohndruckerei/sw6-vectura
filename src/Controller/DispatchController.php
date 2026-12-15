@@ -75,7 +75,7 @@ class DispatchController
      * Bestellung `{ orderId, ok, created?, shipmentId?, warnings?, error? }`; ein Fehler stoppt die anderen nicht.
      * `externalId` erzeugt der Client je Bestellung und Klick, damit ein Doppelklick dieselbe Sendung liefert.
      */
-    #[Route(path: '/api/_action/ld-vectura/dispatch/ship', name: 'api.action.ld_vectura.dispatch.ship', defaults: ['_acl' => ['ld_vectura.ship', 'order:update']], methods: ['POST'])]
+    #[Route(path: '/api/_action/ld-vectura/dispatch/ship', name: 'api.action.ld_vectura.dispatch.ship', defaults: ['_acl' => ['ld_vectura.ship']], methods: ['POST'])]
     public function ship(Request $request, Context $context): JsonResponse
     {
         $orders = $request->request->all()['orders'] ?? null;
@@ -99,7 +99,9 @@ class DispatchController
                 $externalId = \is_string($order['externalId'] ?? null) && trim($order['externalId']) !== ''
                     ? trim($order['externalId'])
                     : 'manual:' . Uuid::randomHex();
-                $result = $this->shipmentService->registerExternal([
+                // Das Recht `ld_vectura.ship` prüft die Route; geschrieben wird im Systembereich, damit „Melden“
+                // kein `order:update` braucht (Logistik hat es nicht, Welle 2 V1)
+                $result = $context->scope(Context::SYSTEM_SCOPE, fn (Context $system): array => $this->shipmentService->registerExternal([
                     'orderId' => $orderId,
                     'lineItems' => $order['lineItems'] ?? [],
                     'carrierKey' => $order['carrierKey'] ?? null,
@@ -109,7 +111,7 @@ class DispatchController
                     'externalId' => $externalId,
                     'actor' => $actor,
                     'notifyCustomer' => ShipmentService::notifyCustomer($order['notifyCustomer'] ?? false, ShipmentService::SOURCE_MANUAL),
-                ], $context);
+                ], $system));
                 // Teillieferung: Ordo erkennt sie an den Positionen der Sendung und setzt sie auf versendet (Ordo-Vertrag 1.24, 5.15.3)
                 $results[] = [
                     'orderId' => $orderId,
@@ -132,7 +134,7 @@ class DispatchController
      * „Abholbereit“ aus (Flow `ld_vectura.pickup.ready`, `source = vectura`). Danach bleibt die Bestellung in „Abholung“, bis
      * „Abgeholt“ (= `ship` ohne Sendungsnummer) sie als versendet meldet; erst das erledigt eine Teillieferung.
      */
-    #[Route(path: '/api/_action/ld-vectura/dispatch/pickup-ready', name: 'api.action.ld_vectura.dispatch.pickup_ready', defaults: ['_acl' => ['ld_vectura.ship', 'order:update']], methods: ['POST'])]
+    #[Route(path: '/api/_action/ld-vectura/dispatch/pickup-ready', name: 'api.action.ld_vectura.dispatch.pickup_ready', defaults: ['_acl' => ['ld_vectura.ship']], methods: ['POST'])]
     public function pickupReady(Request $request, Context $context): JsonResponse
     {
         $orderId = (string) $request->request->get('orderId', '');
@@ -147,7 +149,7 @@ class DispatchController
             return self::error(400, 'LD_VECTURA__' . strtoupper($e->getErrorCode()), $e->getMessage());
         }
         $notify = $request->request->has('notifyCustomer') ? $request->request->getBoolean('notifyCustomer') : true;
-        if (!$this->pickupReady->report($orderId, $lineItemIds, $notify, $context)) {
+        if (!$context->scope(Context::SYSTEM_SCOPE, fn (Context $system): bool => $this->pickupReady->report($orderId, $lineItemIds, $notify, $system))) {
             return self::error(400, 'LD_VECTURA__NOT_PICKUP', 'Diese Bestellung wird nicht abgeholt.');
         }
 

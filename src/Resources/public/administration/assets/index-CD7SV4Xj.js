@@ -1,4 +1,4 @@
-import{h as _}from"./help-CEap9YvL.js";import{o as x,b as S,w as f,i as v,c as $}from"./ld-vectura-8KFqbBE2.js";const b=["light","dark","system"],N={template:`
+import{h as _}from"./help-CEap9YvL.js";import{o as x,b as S,w as f,i as v,c as $}from"./ld-vectura-C8LWBrF_.js";const b=["light","dark","system"],N={template:`
 <div class="ldd-workspace-frame" :class="[lddDesignClass, { 'is--collapsed': railCollapsed, 'ldd-help-mode': lddHelpMode, 'is--embedded': embedded, 'is--slim': slim || fileWindow }]">
     <nav
         v-if="!(slim || fileWindow)"

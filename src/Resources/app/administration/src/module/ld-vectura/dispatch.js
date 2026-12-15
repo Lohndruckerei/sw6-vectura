@@ -114,6 +114,7 @@ export function dateTimeLabel(value) {
 }
 
 let summary = null;
+let pickupSummaryCache = null;
 
 /**
  * Eine leichte Abfrage für Zähler und Hinweise der Leiste (Liste „Zu versenden“); kurz zwischengespeichert,
@@ -130,6 +131,28 @@ export function dispatchSummary() {
     }
 
     return summary.promise;
+}
+
+/** Abholung, gleiche Zwischenspeicherung wie `dispatchSummary` */
+export function pickupSummary() {
+    const now = Date.now();
+    if (!pickupSummaryCache || now - pickupSummaryCache.at > 5000) {
+        const promise = fetchList({ area: 'pickup', term: '', untilTomorrow: false });
+        pickupSummaryCache = { at: now, promise };
+        promise.catch(() => {
+            pickupSummaryCache = null;
+        });
+    }
+
+    return pickupSummaryCache.promise;
+}
+
+/** Dringlichkeiten der Standardansicht „Heute fällig“ (wie die Liste im Arbeitsplatz) */
+export const DEFAULT_VISIBLE_URGENCY = ['overdue', 'today', 'none'];
+
+/** Zähler = sichtbare Liste: nur, was die Standardansicht zeigt (V3) */
+export function visibleCount(data) {
+    return (data?.orders ?? []).filter((order) => DEFAULT_VISIBLE_URGENCY.includes(order.urgency)).length;
 }
 
 export function hasOverdue(data) {
