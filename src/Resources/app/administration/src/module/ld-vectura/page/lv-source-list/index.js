@@ -1,10 +1,16 @@
+import { navTabs } from '../../nav-tabs';
 import { sourceState } from '../../constants';
 
 const { Criteria } = Shopware.Data;
 
 export default {
+    mixins: [navTabs],
+
     template: `
-<lv-entity-list
+<ldd-entity-list
+    privilege-prefix="ld_vectura"
+    default-sort="name"
+    :tabs="lvTabs"
     entity="ld_vectura_source"
     area="source"
     icon="regular-warehouse"
@@ -30,7 +36,8 @@ export default {
         <span v-if="item.cutoff">{{ item.cutoff }}</span>
         <span v-else class="ldd-muted">–</span>
     </template>
-</lv-entity-list>`,
+    <template #empty-actions><lv-setup-steps :current="source" /></template>
+</ldd-entity-list>`,
 
     computed: {
         filters() {

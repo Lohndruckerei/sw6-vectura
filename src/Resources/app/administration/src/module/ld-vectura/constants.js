@@ -77,10 +77,6 @@ export function tariffState(tariff) {
     return { state: 'ok', key: 'ldd-design.states.ok' };
 }
 
-export function formatMoney(value, locale = 'de-DE') {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(Number(value) || 0);
-}
-
 export const SOURCE_TYPES = ['internal', 'supplier'];
 
 /**

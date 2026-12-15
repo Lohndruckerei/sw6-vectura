@@ -2,6 +2,7 @@
  * Hilfsfunktionen für „Versandart umstellen“ (Vertrag docs/contract/README.md, „Versandart umstellen per Admin-API“),
  * ohne Vue (lassen sich für sich prüfen).
  */
+import { apiError, apiErrorText } from '../../../../ld-admin-design/api';
 
 /**
  * ID der Versandart „Abholung“, die Vectura anlegt: `Uuid::fromStringToHex('vectura.shipping-method.pickup')`
@@ -47,24 +48,16 @@ export function primaryDelivery(order) {
  * Fehler der API als lesbarer Satz (bekannter Code → Snippet, sonst Grund bzw. HTTP-Status).
  */
 export function changeErrorMessage(error, tc) {
-    const status = error?.response?.status;
-    const apiError = error?.response?.data?.errors?.[0] ?? null;
-    const code = String(apiError?.code ?? '').replace(/^LD_VECTURA__/, '');
-    const detail = apiError?.detail ?? null;
+    const failure = apiError(error);
+    const code = String(failure.code ?? '').replace(/^LD_VECTURA__/, '');
 
     if (ERROR_CODES.includes(code)) {
         const text = tc(`ld-vectura.shippingMethod.errors.${code}`);
 
-        return code === 'INVALID_INPUT' && detail ? `${text} ${detail}` : text;
-    }
-    if (status === 403) {
-        return tc('ld-vectura.shippingMethod.errors.FORBIDDEN');
-    }
-    if (detail) {
-        return detail;
+        return code === 'INVALID_INPUT' && failure.detail ? `${text} ${failure.detail}` : text;
     }
 
-    return tc('ld-vectura.shippingMethod.errors.UNKNOWN', { status: status ?? '–' }, 0);
+    return apiErrorText(error, tc('ld-vectura.shippingMethod.errors.UNKNOWN', { status: failure.status || '–' }, 0));
 }
 
 /** Warnungen, deren Text im Ergebnis in der Vergangenheit steht und in der Vorschau eine eigene Form hat. */

@@ -48,6 +48,24 @@ export function shipOrders(entries) {
     });
 }
 
+/** Versanddienstleister mit Anbindung (sendungen.md 11.2/11.5): `[{ code, name, available, … }]` */
+export function fetchLabelCarriers() {
+    return request('get', '/_action/ld-vectura/label/carriers');
+}
+
+/**
+ * Paketschein über `LabelService::createLabel` (sendungen.md 11.2, Recht `ld_vectura.ship`): `{ reference, carrierKey, lineItems,
+ * notifyCustomer }`. Antwort `{ shipmentId, trackingCodes[], labelMediaId, carrierKey, created }`; im Testversand Nummern `TEST-…`.
+ */
+export function createLabel(orderId, body) {
+    return request('post', `/_action/ld-vectura/order/${orderId}/label`, body);
+}
+
+/** Idempotenz-Schlüssel der Administration für einen Paketschein (`vectura:<uuid>`, 11.2) */
+export function newLabelReference() {
+    return `vectura:${Shopware.Utils.createId()}`;
+}
+
 /** Abholung: „Abholbereit melden“ für die gewählten Positionen (Mail „Abholbereit“ mit notifyCustomer). */
 export function reportPickupReady(orderId, lineItemIds, notifyCustomer) {
     return request('post', `${BASE}/pickup-ready`, { orderId, lineItemIds, notifyCustomer });
@@ -87,30 +105,6 @@ export function newExternalId() {
     const random = window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
     return `manual:dispatch:${random.replace(/-/g, '')}`;
-}
-
-/** Y-m-d als „09.12.2026“ bzw. „–“ */
-export function dateLabel(value) {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? ''));
-
-    return match ? `${match[3]}.${match[2]}.${match[1]}` : '–';
-}
-
-/** ISO-Zeit als Uhrzeit „14:05“ */
-export function timeLabel(value) {
-    const date = new Date(value);
-
-    return Number.isNaN(date.getTime()) ? '–' : date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-}
-
-/** ISO-Zeit als „09.12. 14:05“ */
-export function dateTimeLabel(value) {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-        return '–';
-    }
-
-    return `${date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} ${timeLabel(value)}`;
 }
 
 let summary = null;

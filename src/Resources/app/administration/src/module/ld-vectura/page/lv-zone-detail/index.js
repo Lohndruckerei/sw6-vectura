@@ -6,7 +6,8 @@ import detailPage from '../../detail-page';
  */
 export default {
     template: `
-<lv-detail-page
+<ldd-detail-page
+    :language-switch="false"
     icon="regular-map-marker"
     :title="pageTitle"
     :status="status"
@@ -95,7 +96,7 @@ export default {
             :disabled="!canEdit || undefined"
         />
     </mt-card>
-</lv-detail-page>`,
+</ldd-detail-page>`,
 
     mixins: [detailPage({
         entity: 'ld_vectura_zone',

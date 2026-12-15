@@ -1,10 +1,16 @@
+import { navTabs } from '../../nav-tabs';
 import { carrierState } from '../../constants';
 
 const { Criteria } = Shopware.Data;
 
 export default {
+    mixins: [navTabs],
+
     template: `
-<lv-entity-list
+<ldd-entity-list
+    privilege-prefix="ld_vectura"
+    default-sort="name"
+    :tabs="lvTabs"
     entity="ld_vectura_carrier"
     area="carrier"
     icon="regular-truck"
@@ -24,7 +30,8 @@ export default {
         <span v-if="item.trackingUrl" class="lv-carrier-list__url">{{ item.trackingUrl }}</span>
         <span v-else class="ldd-muted">–</span>
     </template>
-</lv-entity-list>`,
+    <template #empty-actions><lv-setup-steps :current="carrier" /></template>
+</ldd-entity-list>`,
 
     computed: {
         filters() {

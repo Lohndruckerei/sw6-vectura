@@ -1,10 +1,16 @@
+import { navTabs } from '../../nav-tabs';
 import { zoneState } from '../../constants';
 
 const { Criteria } = Shopware.Data;
 
 export default {
+    mixins: [navTabs],
+
     template: `
-<lv-entity-list
+<ldd-entity-list
+    privilege-prefix="ld_vectura"
+    default-sort="name"
+    :tabs="lvTabs"
     entity="ld_vectura_zone"
     area="zone"
     icon="regular-map-marker"
@@ -26,7 +32,8 @@ export default {
         <span v-if="item.zipPatterns && item.zipPatterns.length">{{ $tc('ld-vectura.zone.zipCount', { count: item.zipPatterns.length }, item.zipPatterns.length) }}</span>
         <span v-else class="ldd-muted">{{ $tc('ld-vectura.zone.wholeCountry') }}</span>
     </template>
-</lv-entity-list>`,
+    <template #empty-actions><lv-setup-steps :current="zone" /></template>
+</ldd-entity-list>`,
 
     methods: {
         columns() {
