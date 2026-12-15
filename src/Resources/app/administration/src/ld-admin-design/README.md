@@ -1,7 +1,7 @@
 # ld-admin-design (generiert)
 
-GENERIERT aus ld-admin-design 4.3.0 (3d8c254) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen.
+GENERIERT aus ld-admin-design 4.4.0 (b6ea4ea) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen.
 
-Version: 4.3.0 · Stand: 3d8c254 · Plugin-Präfix: `lv-` · Design-Präfix: `ldd-` · Plugin: LdVectura
+Version: 4.4.0 · Stand: b6ea4ea · Plugin-Präfix: `lv-` · Design-Präfix: `ldd-` · Plugin: LdVectura
 
 Regeln und Bausteine: ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/DESIGN.md
