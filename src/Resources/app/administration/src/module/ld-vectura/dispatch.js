@@ -61,6 +61,11 @@ export function createLabel(orderId, body) {
     return request('post', `/_action/ld-vectura/order/${orderId}/label`, body);
 }
 
+/** Paketschein stornieren (11.2): `reference` des Scheins; der Dienstleister lehnt nach der Übergabe ab (Antwort mit `errors`). */
+export function cancelLabel(reference) {
+    return request('post', '/_action/ld-vectura/label/cancel', { reference });
+}
+
 /** Idempotenz-Schlüssel der Administration für einen Paketschein (`vectura:<uuid>`, 11.2) */
 export function newLabelReference() {
     return `vectura:${Shopware.Utils.createId()}`;

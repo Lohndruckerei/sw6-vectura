@@ -146,6 +146,32 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
         padding: 0;
     }
 
+    &__label-list li {
+        align-items: center;
+        display: flex;
+        gap: 12px;
+        justify-content: space-between;
+    }
+
+    &__label-qty {
+        align-items: center;
+        color: $lv-text2;
+        display: inline-flex;
+        flex: none;
+        gap: 6px;
+
+        input {
+            width: 64px;
+        }
+    }
+
+    &__label-carrier {
+        align-items: center;
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
     &__pos-number {
         font-variant-numeric: tabular-nums;
     }

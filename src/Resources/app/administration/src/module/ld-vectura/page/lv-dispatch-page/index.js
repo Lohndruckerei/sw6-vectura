@@ -1,13 +1,26 @@
 import './lv-dispatch-page.scss';
 import { apiErrorMessage, labelPdfUrl } from '../../component/lv-order-shipments/shipments';
 import {
-    DEFAULT_AREA, DISPATCH_AREAS, DISPATCH_ROUTE, POSITION_ICON, URGENCY_STATE, createLabel, fetchLabelCarriers, fetchList,
+    DEFAULT_AREA, DISPATCH_AREAS, DISPATCH_ROUTE, POSITION_ICON, URGENCY_STATE, cancelLabel, createLabel, fetchLabelCarriers, fetchList,
     fetchShippedToday, newExternalId, newLabelReference, releasePartial, reportPickupReady, shipOrders, shippableSet,
 } from '../../dispatch';
 import { formatDate, formatDateTime, formatTime } from '../../../../ld-admin-design/format';
 import { notifyError } from '../../../../ld-admin-design/api';
 
 const CARRIER_STORAGE = 'lv.dispatch.labelCarrier';
+const FILTER_STORAGE = 'lv.dispatch.filters';
+
+/** Zuletzt gewählte Filter (A4): gelten, wenn die Adresse selbst keinen Filter nennt. */
+function storedFilters(query) {
+    if (['until', 'all', 'complete'].some((key) => key in query)) {
+        return {};
+    }
+    try {
+        return JSON.parse(window.localStorage?.getItem(FILTER_STORAGE) ?? '{}') ?? {};
+    } catch {
+        return {};
+    }
+}
 
 /**
  * Station „Versand“ als **Ausgangskorb** (V1, Stationen Stufe 4, Konzept 4.7) im gemeinsamen Rahmen ldd-workspace-frame (DESIGN 7.12).
@@ -150,6 +163,7 @@ export default {
                     <th>{{ $tc('ld-vectura.dispatch.done.positions') }}</th>
                     <th>{{ $tc('ld-vectura.dispatch.done.actor') }}</th>
                     <th>{{ $tc('ld-vectura.dispatch.done.status') }}</th>
+                    <th v-if="canShip"></th>
                 </tr>
             </thead>
             <tbody>
@@ -167,6 +181,15 @@ export default {
                             :state="shipment.status === 'shipped' ? 'ok' : 'off'"
                             :label="$tc('ld-vectura.dispatch.done.status_' + shipment.status)"
                         />
+                    </td>
+                    <td v-if="canShip">
+                        <mt-button
+                            v-if="shipment.labelReference && shipment.status === 'shipped'"
+                            size="small"
+                            variant="secondary"
+                            :disabled="busy || undefined"
+                            @click="cancelDialog = shipment"
+                        >{{ $tc('ld-vectura.dispatch.cancelLabel.button') }}</mt-button>
                     </td>
                 </tr>
             </tbody>
@@ -280,6 +303,7 @@ export default {
                         <template v-else>{{ $tc('ld-vectura.dispatch.outbox.status.' + position.status) }}</template>
                     </span>
                     <span class="lv-dispatch__pos-due">{{ position.status === 'shipped' ? '' : formatDate(position.deliveryDate) }}</span>
+                    <ldd-urgency-chip v-if="position.status !== 'shipped' && position.deliveryDate" :due="position.deliveryDate" />
                 </li>
             </ul>
 
@@ -412,6 +436,79 @@ export default {
             </template>
         </sw-modal>
     </div>
+
+    <!-- Paketschein stornieren (B16): im Arbeitsplatz, ohne Umweg über die Shopware-Bestellung -->
+    <div v-if="cancelDialog" class="lv-dispatch__modal-host">
+        <sw-modal
+            :class="['lv-dispatch__modal', lddDesignClass]"
+            :title="$tc('ld-vectura.dispatch.cancelLabel.title', 0, { number: cancelDialog.orderNumber })"
+            variant="small"
+            @modal-close="cancelDialog = null"
+        >
+            <p>{{ $tc('ld-vectura.dispatch.cancelLabel.text', 0, { code: cancelDialog.trackingCodes.join(', ') || '–' }) }}</p>
+            <mt-banner v-if="cancelError" variant="critical">{{ cancelError }}</mt-banner>
+            <template #modal-footer>
+                <mt-button size="small" variant="secondary" @click="cancelDialog = null">{{ $tc('global.default.cancel') }}</mt-button>
+                <mt-button size="small" variant="critical" :disabled="busy || undefined" @click="confirmCancelLabel">
+                    {{ $tc('ld-vectura.dispatch.cancelLabel.confirm') }}
+                </mt-button>
+            </template>
+        </sw-modal>
+    </div>
+
+    <!-- Paketschein erstellen (B16): Positionen und Mengen, Paketdienst und Kundenmail vor dem Erstellen wählen -->
+    <div v-if="labelDialog" class="lv-dispatch__modal-host">
+        <sw-modal
+            :class="['lv-dispatch__modal', lddDesignClass]"
+            :title="$tc('ld-vectura.dispatch.labelDialog.title', 0, { number: labelDialog.order.orderNumber })"
+            variant="small"
+            @modal-close="labelDialog = null"
+        >
+            <p>{{ $tc('ld-vectura.dispatch.labelDialog.text') }}</p>
+            <ul class="lv-dispatch__partial-list lv-dispatch__label-list">
+                <li v-for="line in labelDialog.lines" :key="line.id">
+                    <mt-checkbox
+                        :name="'label-' + line.id"
+                        :checked="line.selected"
+                        :label="line.title"
+                        @update:checked="line.selected = $event"
+                    />
+                    <label class="lv-dispatch__label-qty">
+                        <input
+                            type="number"
+                            min="1"
+                            :max="line.open"
+                            :disabled="!line.selected || undefined"
+                            :value="line.quantity"
+                            :aria-label="$tc('ld-vectura.dispatch.labelDialog.quantity')"
+                            @input="line.quantity = $event.target.value"
+                        />
+                        {{ $tc('ld-vectura.dispatch.labelDialog.ofOpen', 0, { open: line.open }) }}
+                    </label>
+                </li>
+            </ul>
+            <label class="lv-dispatch__label-carrier">
+                <span>{{ $tc('ld-vectura.dispatch.labelDialog.carrier') }}</span>
+                <select v-model="labelDialog.carrierKey">
+                    <option v-for="carrier in labelCarriers" :key="carrier.code" :value="carrier.code">{{ carrier.name }}</option>
+                </select>
+            </label>
+            <mt-switch
+                name="labelNotify"
+                :model-value="labelDialog.notify"
+                :label="$tc('ld-vectura.dispatch.notifyLabel')"
+                :help-text="$tc('ld-vectura.dispatch.notifyHelp')"
+                @update:model-value="labelDialog.notify = $event"
+            />
+            <mt-banner v-if="labelDialog.error" variant="critical">{{ labelDialog.error }}</mt-banner>
+            <template #modal-footer>
+                <mt-button size="small" variant="secondary" @click="labelDialog = null">{{ $tc('global.default.cancel') }}</mt-button>
+                <mt-button size="small" variant="primary" :disabled="!labelDialogValid || busy || undefined" @click="confirmLabel">
+                    {{ $tc('ld-vectura.dispatch.labelDialog.confirm') }}
+                </mt-button>
+            </template>
+        </sw-modal>
+    </div>
 </ldd-workspace-frame>`,
 
     // Rahmen des Arbeitsplatzes: `canEdit` ist falsch im reinen Ansehen-Modus (DESIGN 7.12)
@@ -433,11 +530,14 @@ export default {
             results: [],
             bulkOpen: false,
             term: this.$route.query.term ?? '',
-            untilTomorrow: this.$route.query.until === '1',
+            untilTomorrow: this.$route.query.until === '1' || storedFilters(this.$route.query).until === true,
             // Standard: überfällig und heute fällig (B4); „Alle“ zeigt auch später Fälliges
-            showAll: this.$route.query.all === '1',
-            onlyComplete: this.$route.query.complete === '1',
+            showAll: this.$route.query.all === '1' || storedFilters(this.$route.query).all === true,
+            onlyComplete: this.$route.query.complete === '1' || storedFilters(this.$route.query).complete === true,
             partial: null,
+            labelDialog: null,
+            cancelDialog: null,
+            cancelError: null,
             // Paketschein (sendungen.md 11.2): Versanddienstleister mit nutzbarer Anbindung, gewählter Paketdienst
             labelCarriers: [],
             carrierKey: window.localStorage?.getItem(CARRIER_STORAGE) ?? null,
@@ -585,6 +685,13 @@ export default {
         },
 
         // Auswählbar sind die Positionen im Korb; was noch fehlt, bleibt im Korb
+        labelDialogValid() {
+            const lines = (this.labelDialog?.lines ?? []).filter((line) => line.selected);
+
+            return !!this.labelDialog?.carrierKey && lines.length > 0
+                && lines.every((line) => Number.isInteger(Number(line.quantity)) && Number(line.quantity) >= 1 && Number(line.quantity) <= line.open);
+        },
+
         partialCandidates() {
             return (this.partial?.order.positions ?? []).filter((position) => position.status === 'ready');
         },
@@ -788,6 +895,12 @@ export default {
         },
 
         query() {
+            window.localStorage?.setItem(FILTER_STORAGE, JSON.stringify({
+                until: this.untilTomorrow,
+                all: this.showAll,
+                complete: this.onlyComplete,
+            }));
+
             return {
                 ...(this.term ? { term: this.term } : {}),
                 ...(this.untilTomorrow ? { until: '1' } : {}),
@@ -1138,9 +1251,68 @@ export default {
             return this.labelCarriers.find((carrier) => carrier.code === code)?.name ?? code;
         },
 
-        /** Paketschein für eine Karte (sendungen.md 11.2): Positionen wie „Melden“, Paketdienst aus der Stationsleiste. */
+        /** Paketschein für eine Karte (sendungen.md 11.2, B16): erst der Dialog mit Positionen, Mengen, Paketdienst und Kundenmail. */
         labelOne(order) {
-            return this.labels([order], false);
+            if (!this.carrierKey) {
+                return;
+            }
+            const preselected = new Set(this.linesOf(order, false));
+            this.labelDialog = {
+                order,
+                reference: newLabelReference(),
+                carrierKey: this.carrierKey,
+                notify: this.notifyOf(order),
+                error: null,
+                lines: this.shippableOf(order).map((position) => {
+                    const open = Math.max(1, Number(position.open ?? position.quantity ?? 1));
+
+                    return {
+                        id: position.orderLineItemId,
+                        title: (position.positionNumber || '–') + ' · ' + position.label,
+                        selected: preselected.has(position.orderLineItemId),
+                        open,
+                        quantity: open,
+                    };
+                }),
+            };
+        },
+
+        async confirmCancelLabel() {
+            const shipment = this.cancelDialog;
+            if (!shipment || this.busy) {
+                return;
+            }
+            this.busy = true;
+            this.cancelError = null;
+            try {
+                const data = await cancelLabel(shipment.labelReference);
+                if (data && data.success === false) {
+                    this.cancelError = data.errors?.[0]?.detail ?? this.$tc('ld-vectura.dispatch.cancelLabel.failed');
+                    return;
+                }
+                this.cancelDialog = null;
+                this.results = [{ orderId: shipment.orderId, ok: true, text: this.$tc('ld-vectura.dispatch.cancelLabel.done', 0, { number: shipment.orderNumber }) }];
+                await this.load();
+                window.ldAdminWorkspaces?.refresh?.();
+            } catch (error) {
+                this.cancelError = apiErrorMessage(error, this.$tc);
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        async confirmLabel() {
+            const dialog = this.labelDialog;
+            if (!dialog || !this.labelDialogValid || this.busy) {
+                return;
+            }
+            this.labelDialog = null;
+            await this.labels([dialog.order], false, {
+                reference: dialog.reference,
+                carrierKey: dialog.carrierKey,
+                notify: dialog.notify,
+                lineItems: dialog.lines.filter((line) => line.selected).map((line) => ({ orderLineItemId: line.id, quantity: Number(line.quantity) })),
+            });
         },
 
         /** „Etikett drucken“ der Stationsleiste: je ausgewählter Bestellung ein Paketschein mit den angehakten Positionen. */
@@ -1148,7 +1320,7 @@ export default {
             return this.labels(this.checkedOrders, true);
         },
 
-        async labels(orders, onlyChecked) {
+        async labels(orders, onlyChecked, custom = null) {
             if (this.busy || orders.length === 0 || !this.carrierKey) {
                 return;
             }
@@ -1160,10 +1332,10 @@ export default {
                 const lineItemIds = this.linesOf(order, onlyChecked);
                 try {
                     const data = await createLabel(order.orderId, {
-                        reference: this.labelReference(order),
-                        carrierKey: this.carrierKey,
-                        notifyCustomer: this.notifyOf(order),
-                        lineItems: lineItemIds.map((orderLineItemId) => ({ orderLineItemId, quantity: null })),
+                        reference: custom?.reference ?? this.labelReference(order),
+                        carrierKey: custom?.carrierKey ?? this.carrierKey,
+                        notifyCustomer: custom ? custom.notify : this.notifyOf(order),
+                        lineItems: custom?.lineItems ?? lineItemIds.map((orderLineItemId) => ({ orderLineItemId, quantity: null })),
                     });
                     delete this.entries[order.orderId];
                     results.push({

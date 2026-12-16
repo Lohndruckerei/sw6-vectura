@@ -439,6 +439,9 @@
             "label": {
                 "button": "Paketschein erstellen",
                 "title": "Paketschein erstellen",
+                "quantitiesIntro": "Wählen Sie Positionen und Mengen für diesen Schein. Der Rest bleibt offen und geht später mit einem eigenen Schein raus.",
+                "quantity": "Menge",
+                "ofOpen": "von {open} offen",
                 "intro": "Bestellt den Paketschein beim gewählten Versanddienstleister. Die Sendung gilt danach als versendet; mit Häkchen bekommt der Kunde die Versandmail mit dem Link zur Sendungsverfolgung.",
                 "introSandbox": "Testversand (Sandbox): Es entsteht eine Sendungsnummer TEST-… und ein Muster-Paketschein, ohne Verbindung zu einem Versanddienstleister. Die Versandmail geht in den MailCatcher.",
                 "carrier": "Versanddienstleister",
@@ -942,6 +945,22 @@
             "labelBulkHelp": "Je ausgewählter Bestellung ein Paketschein beim gewählten Paketdienst; die Sendungen gelten danach als versendet.",
             "labelDone": "Bestellung {number}: Paketschein erstellt ({carrier}), Sendungsnummer {code}.",
             "labelFailed": "Bestellung {number}: Paketschein nicht erstellt. {detail}",
+            "cancelLabel": {
+                "button": "Paketschein stornieren",
+                "title": "Paketschein zu Bestellung {number} stornieren",
+                "text": "Der Paketschein mit der Sendungsnummer {code} wird beim Paketdienst storniert, die Sendung gilt danach als storniert und die Positionen sind wieder offen. Nach der Übergabe an den Paketdienst geht das nicht mehr.",
+                "confirm": "Paketschein stornieren",
+                "done": "Bestellung {number}: Paketschein storniert, die Positionen sind wieder offen.",
+                "failed": "Der Paketschein konnte nicht storniert werden."
+            },
+            "labelDialog": {
+                "title": "Paketschein für Bestellung {number}",
+                "text": "Wählen Sie die Positionen und Mengen, die in diesen Paketschein kommen. Der Rest bleibt offen und geht später mit einem eigenen Schein raus.",
+                "quantity": "Menge",
+                "ofOpen": "von {open} offen",
+                "carrier": "Paketdienst",
+                "confirm": "Paketschein erstellen"
+            },
             "labelPrint": "Paketschein drucken",
             "selectFirst": "Zuerst Bestellungen oder Positionen auswählen.",
             "trackingHelpLabel": "Nur für „Als versendet melden“: Nummer von Hand eintragen, z. B. bei Abgabe am Schalter. „Paketschein erstellen“ holt die Nummer selbst.",
