@@ -10,6 +10,7 @@ use Lohndruckerei\Vectura\Service\Pickup\PickupChange;
 use Lohndruckerei\Vectura\Service\Pickup\PickupSnapshot;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Defaults;
+use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\Uuid\Uuid;
 
 /**
@@ -61,7 +62,71 @@ class DispatchLoader
         [$rows, $releases] = $this->withOverview($rows, $orderIds);
         $board = DispatchBoard::build($rows, $shipments, $today, $area, $term, $untilTomorrow, $releases, $lock);
 
-        return ['ordo' => $ordo, 'outbox' => $ordo && $lock, 'today' => $today, 'area' => $area] + $board + ['shippedToday' => $this->shippedTodayCount($today)];
+        return ['ordo' => $ordo, 'outbox' => $ordo && $lock, 'today' => $today, 'area' => $area] + $board
+            + ['shippedToday' => $this->shippedTodayCount($today), 'replacements' => $this->replacementsFor($area)];
+    }
+
+    /**
+     * Ersatzteile aus Neuproduktion, die versandbereit sind (Ordo-Vertrag 1.38.2 `replacementsReady`, Testtag R-1): sie haben
+     * keine Position im Korb, weil die Original-Position abgeschlossen bleibt. Je Bereich: Abholbestellungen unter „Abholung“,
+     * alle anderen unter „Zu versenden“; sonst leer.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function replacementsFor(string $area): array
+    {
+        if (!\in_array($area, [DispatchBoard::AREA_SHIP, DispatchBoard::AREA_PICKUP], true)) {
+            return [];
+        }
+        $result = [];
+        foreach ($this->readyReplacements() as $entry) {
+            if ($this->isPickupOrder((string) $entry['orderId']) === ($area === DispatchBoard::AREA_PICKUP)) {
+                $result[] = $entry;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Offene Ersatzteile von Ordo, bereinigt (nur Einträge mit Bestellung, Position und Reklamation; Ersatzteile anderer
+     * Bestellungen fallen nicht weg). Ohne Ordo-Dienst oder bei Fehlern leer.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function readyReplacements(): array
+    {
+        if ($this->ordoOverview === null || !method_exists($this->ordoOverview, 'replacementsReady')) {
+            return [];
+        }
+        try {
+            $rows = $this->ordoOverview->replacementsReady(null, Context::createDefaultContext());
+        } catch (\Throwable $e) {
+            $this->logger?->warning('LdVectura: ordo.shipping_overview::replacementsReady nicht lesbar: ' . $e->getMessage());
+
+            return [];
+        }
+        $result = [];
+        foreach (\is_array($rows) ? $rows : [] as $row) {
+            if (!\is_array($row) || !\is_string($row['orderId'] ?? null) || !\is_string($row['orderLineItemId'] ?? null) || !\is_string($row['complaintId'] ?? null) || (int) ($row['quantity'] ?? 0) < 1) {
+                continue;
+            }
+            $result[] = [
+                'complaintId' => $row['complaintId'],
+                'complaintNumber' => \is_string($row['complaintNumber'] ?? null) ? $row['complaintNumber'] : null,
+                'orderId' => $row['orderId'],
+                'orderNumber' => (string) ($row['orderNumber'] ?? ''),
+                'orderLineItemId' => $row['orderLineItemId'],
+                'positionNumber' => \is_string($row['positionNumber'] ?? null) ? $row['positionNumber'] : null,
+                'reference' => \is_string($row['reference'] ?? null) ? $row['reference'] : null,
+                'label' => (string) ($row['label'] ?? ''),
+                'quantity' => (int) $row['quantity'],
+                'readyAt' => \is_string($row['readyAt'] ?? null) ? $row['readyAt'] : null,
+                'dueDate' => \is_string($row['dueDate'] ?? null) ? $row['dueDate'] : null,
+            ];
+        }
+
+        return $result;
     }
 
     /**

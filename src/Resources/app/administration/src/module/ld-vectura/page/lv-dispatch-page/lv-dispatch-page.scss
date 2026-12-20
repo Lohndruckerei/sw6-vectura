@@ -290,3 +290,24 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 .lv-dispatch__sections {
     padding: 0 14px 10px;
 }
+
+.lv-dispatch__replacements {
+    margin-bottom: 16px;
+}
+
+.lv-dispatch__replacements-title {
+    font-size: 14px;
+    margin: 0 0 8px;
+}
+
+.lv-dispatch__replacement {
+    align-items: center;
+    background: var(--color-background-primary-default, #fff);
+    border: 1px solid $lv-border;
+    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 8px;
+    padding: 8px 12px;
+}

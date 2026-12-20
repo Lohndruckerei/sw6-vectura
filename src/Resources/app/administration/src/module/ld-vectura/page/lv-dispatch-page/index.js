@@ -1,7 +1,7 @@
 import './lv-dispatch-page.scss';
 import { apiErrorMessage, labelPdfUrl } from '../../component/lv-order-shipments/shipments';
 import {
-    DEFAULT_AREA, DISPATCH_AREAS, DISPATCH_ROUTE, POSITION_ICON, URGENCY_STATE, cancelLabel, createLabel, fetchLabelCarriers, fetchList,
+    DEFAULT_AREA, DISPATCH_AREAS, DISPATCH_ROUTE, POSITION_ICON, URGENCY_STATE, cancelLabel, createLabel, shipReplacement, fetchLabelCarriers, fetchList,
     fetchShippedToday, newExternalId, newLabelReference, releasePartial, reportPickupReady, shipOrders, shippableSet,
 } from '../../dispatch';
 import { formatDate, formatDateTime, formatTime } from '../../../../ld-admin-design/format';
@@ -204,6 +204,35 @@ export default {
             {{ $tc('ld-vectura.dispatch.hiddenLater', hiddenLater, { count: hiddenLater }) }}
             <a href="#" @click.prevent="onShowAll(true)">{{ $tc('ld-vectura.dispatch.showAllLink') }}</a>
         </p>
+
+        <!-- Ersatz aus Neuproduktion (R-1): versandbereit, aber ohne Position im Korb; Versand als Ersatzsendung der Reklamation -->
+        <section v-if="replacements.length > 0" class="lv-dispatch__replacements">
+            <h3 class="lv-dispatch__replacements-title">{{ $tc('ld-vectura.dispatch.replacement.title', replacements.length, { count: replacements.length }) }}</h3>
+            <div v-for="item in replacements" :key="item.complaintId + item.orderLineItemId" class="lv-dispatch__replacement">
+                <ldd-chip color="c2" icon="regular-sync" :label="$tc('ld-vectura.dispatch.replacement.chip', 0, { number: item.complaintNumber || '–' })" />
+                <router-link :to="{ name: 'sw.order.detail.general', params: { id: item.orderId } }" class="lv-dispatch__order-number">{{ item.orderNumber }}</router-link>
+                <span class="lv-dispatch__pos-label">{{ (item.positionNumber ? item.positionNumber + ' · ' : '') + item.quantity + ' × ' + item.label }}</span>
+                <ldd-urgency-chip v-if="item.dueDate" :due="item.dueDate" />
+                <span class="lv-dispatch__spacer"></span>
+                <mt-text-field
+                    class="lv-dispatch__tracking"
+                    :name="'replacement-tracking-' + item.complaintId"
+                    :model-value="replacementEntry(item).tracking"
+                    :label="$tc('ld-vectura.dispatch.trackingLabel')"
+                    :placeholder="$tc('ld-vectura.dispatch.trackingPlaceholder')"
+                    @update:model-value="replacementEntry(item).tracking = $event"
+                />
+                <mt-switch
+                    :name="'replacement-notify-' + item.complaintId"
+                    :model-value="replacementEntry(item).notify"
+                    :label="$tc('ld-vectura.dispatch.notifyLabel')"
+                    @update:model-value="replacementEntry(item).notify = $event"
+                />
+                <mt-button size="small" variant="primary" :disabled="busy || !canShip || undefined" @click="sendReplacement(item)">
+                    {{ $tc('ld-vectura.dispatch.replacement.send') }}
+                </mt-button>
+            </div>
+        </section>
 
         <mt-loader v-if="loading && !data" />
         <mt-empty-state
@@ -536,6 +565,7 @@ export default {
             onlyComplete: this.$route.query.complete === '1' || storedFilters(this.$route.query).complete === true,
             partial: null,
             labelDialog: null,
+            replacementEntries: {},
             cancelDialog: null,
             cancelError: null,
             // Paketschein (sendungen.md 11.2): Versanddienstleister mit nutzbarer Anbindung, gewählter Paketdienst
@@ -685,6 +715,10 @@ export default {
         },
 
         // Auswählbar sind die Positionen im Korb; was noch fehlt, bleibt im Korb
+        replacements() {
+            return this.data?.replacements ?? [];
+        },
+
         labelDialogValid() {
             const lines = (this.labelDialog?.lines ?? []).filter((line) => line.selected);
 
@@ -1280,6 +1314,34 @@ export default {
                     };
                 }),
             };
+        },
+
+        replacementEntry(item) {
+            const key = item.complaintId + item.orderLineItemId;
+            if (!this.replacementEntries[key]) {
+                this.replacementEntries[key] = { tracking: '', notify: true, externalId: newExternalId() };
+            }
+
+            return this.replacementEntries[key];
+        },
+
+        async sendReplacement(item) {
+            if (this.busy) {
+                return;
+            }
+            const entry = this.replacementEntry(item);
+            this.busy = true;
+            try {
+                await shipReplacement({ ...item, trackingText: entry.tracking, notifyCustomer: entry.notify, externalId: entry.externalId });
+                delete this.replacementEntries[item.complaintId + item.orderLineItemId];
+                this.results = [{ orderId: item.orderId, ok: true, text: this.$tc('ld-vectura.dispatch.replacement.done', 0, { number: item.orderNumber, complaint: item.complaintNumber || '–' }) }];
+                await this.load();
+                window.ldAdminWorkspaces?.refresh?.();
+            } catch (error) {
+                this.results = [{ orderId: item.orderId, ok: false, text: apiErrorMessage(error, this.$tc) }];
+            } finally {
+                this.busy = false;
+            }
         },
 
         async confirmCancelLabel() {
