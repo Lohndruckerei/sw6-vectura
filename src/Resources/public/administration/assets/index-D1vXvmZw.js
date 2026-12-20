@@ -1,0 +1,245 @@
+import{V as n,X as s,U as d}from"./ld-vectura-BSlwg89z.js";import{d as u}from"./detail-page-CXxoO2qA.js";const{Criteria:c}=Shopware.Data,p={template:`
+<ldd-detail-page
+    :language-switch="false"
+    icon="regular-warehouse"
+    :title="pageTitle"
+    :status="status"
+    :ready="ready"
+    :is-loading="isLoading"
+    :can-edit="canEdit"
+    :tabs="tabItems"
+    v-model:active="activeTab"
+    v-model:save-success="isSaveSuccessful"
+    @save="onSave"
+    @cancel="onCancel"
+>
+    <template #header-meta>
+        <span>{{ $tc('ld-vectura.source.types.' + entity.type) }}</span>
+        <span v-if="entity.calendar">{{ $tc('ld-vectura.source.schedule.labelCalendar') }}: {{ entity.calendar.name }}</span>
+        <span v-if="entity.cutoff">{{ $tc('ld-vectura.source.labelCutoff') }}: {{ entity.cutoff }}</span>
+        <span v-if="entity.isDefault">{{ $tc('ld-vectura.source.labelIsDefault') }}</span>
+    </template>
+    <template #header-chips>
+        <ldd-chip v-for="carrier in carriers" :key="carrier.id" :color="carrier.color" icon="regular-truck" :label="carrier.name" />
+    </template>
+
+    <template #default="{ active }">
+        <template v-if="active === 'base'">
+            <ldd-info-card name="source-detail" :title="$tc('ld-vectura.source.info.title')">
+                {{ $tc('ld-vectura.source.info.detail') }}
+            </ldd-info-card>
+
+            <mt-card position-identifier="lv-source-detail-base" :title="$tc('ld-vectura.general.cardBase')">
+                <sw-container columns="repeat(auto-fit, minmax(250px, 1fr))" gap="0 30px">
+                    <mt-text-field
+                        v-model="entity.name"
+                        name="name"
+                        :label="$tc('ld-vectura.source.labelName')"
+                        :placeholder="$tc('ld-vectura.source.placeholderName')"
+                        :help-text="$tc('ld-vectura.source.helpName')"
+                        :error="entityNameError"
+                        :disabled="!canEdit || undefined"
+                        required
+                    />
+                    <mt-select
+                        v-model="entity.type"
+                        name="type"
+                        :options="typeOptions"
+                        :label="$tc('ld-vectura.source.labelType')"
+                        :help-text="$tc('ld-vectura.source.helpType')"
+                        :disabled="!canEdit || undefined"
+                    />
+                    <mt-text-field
+                        v-model="entity.cutoff"
+                        name="cutoff"
+                        :label="$tc('ld-vectura.source.labelCutoff')"
+                        :placeholder="$tc('ld-vectura.source.placeholderCutoff')"
+                        :help-text="$tc('ld-vectura.source.helpCutoff')"
+                        :error="cutoffError"
+                        :disabled="!canEdit || undefined"
+                    />
+                </sw-container>
+                <mt-switch
+                    v-model="entity.isDefault"
+                    name="isDefault"
+                    bordered
+                    :label="$tc('ld-vectura.source.labelIsDefault')"
+                    :help-text="$tc('ld-vectura.source.helpIsDefault')"
+                    :disabled="!canEdit || undefined"
+                />
+                <mt-switch
+                    v-model="entity.active"
+                    name="active"
+                    bordered
+                    :label="$tc('ld-vectura.source.labelActive')"
+                    :help-text="$tc('ld-vectura.source.helpActive')"
+                    :disabled="!canEdit || undefined"
+                />
+            </mt-card>
+
+            <mt-card v-if="entity.type === 'internal'" position-identifier="lv-source-detail-pickup" :title="$tc('ld-vectura.source.cardPickup')">
+                <mt-textarea
+                    v-model="entity.pickupAddress"
+                    name="pickupAddress"
+                    :label="$tc('ld-vectura.source.labelPickupAddress')"
+                    :placeholder="$tc('ld-vectura.source.placeholderPickupAddress')"
+                    :help-text="$tc('ld-vectura.source.helpPickupAddress')"
+                    :disabled="!canEdit || undefined"
+                />
+                <p class="ldd-muted">{{ $tc('ld-vectura.source.pickupHint') }}</p>
+            </mt-card>
+
+            <mt-card v-if="entity.type === 'supplier'" position-identifier="lv-source-detail-supplier" :title="$tc('ld-vectura.source.cardSupplier')">
+                <sw-entity-single-select
+                    v-if="hasLieferLotse"
+                    v-model:value="entity.supplierId"
+                    entity="ld_supplier"
+                    label-property="name"
+                    :label="$tc('ld-vectura.source.labelSupplier')"
+                    :placeholder="$tc('ld-vectura.source.placeholderSupplier')"
+                    :help-text="$tc('ld-vectura.source.helpSupplier')"
+                    :disabled="!canEdit || undefined"
+                    @update:value="onSupplierChange"
+                />
+                <mt-banner v-else variant="info" icon="regular-info-circle" :title="$tc('ld-vectura.source.noLieferLotseTitle')">
+                    {{ $tc('ld-vectura.source.noLieferLotseText') }}
+                </mt-banner>
+            </mt-card>
+
+            <mt-card position-identifier="lv-source-detail-carriers" :title="$tc('ld-vectura.source.labelCarriers')">
+                <sw-entity-multi-select
+                    :entity-collection="entity.carriers"
+                    :label="$tc('ld-vectura.source.labelCarriers')"
+                    :placeholder="$tc('ld-vectura.source.placeholderCarriers')"
+                    :help-text="$tc('ld-vectura.source.helpCarriers')"
+                    :disabled="!canEdit || undefined"
+                    @update:entity-collection="entity.carriers = $event"
+                />
+                <mt-textarea
+                    v-model="entity.notes"
+                    name="notes"
+                    :label="$tc('ld-vectura.general.labelNotes')"
+                    :help-text="$tc('ld-vectura.source.helpNotes')"
+                    :disabled="!canEdit || undefined"
+                />
+            </mt-card>
+        </template>
+
+        <template v-else-if="active === 'transit'">
+            <ldd-info-card name="source-transit" :title="$tc('ld-vectura.source.transit.infoTitle')">
+                {{ $tc('ld-vectura.source.transit.infoText') }}
+            </ldd-info-card>
+
+            <mt-card position-identifier="lv-source-detail-transit" :title="$tc('ld-vectura.source.transit.title')">
+                <sw-empty-state
+                    v-if="!transitRows.length"
+                    :title="$tc('ld-vectura.source.transit.noZonesTitle')"
+                    :subline="$tc('ld-vectura.source.transit.noZonesText')"
+                    icon="regular-map-marker"
+                    :absolute="false"
+                >
+                    <template #actions>
+                        <mt-button variant="primary" @click="$router.push({ name: 'ld.vectura.zoneCreate' })">
+                            {{ $tc('ld-vectura.zone.buttonAdd') }}
+                        </mt-button>
+                    </template>
+                </sw-empty-state>
+
+                <table v-else class="lv-transit">
+                    <thead>
+                        <tr>
+                            <th>{{ $tc('ld-vectura.source.transit.columnZone') }}</th>
+                            <th class="is--number">{{ $tc('ld-vectura.source.transit.columnMin') }}</th>
+                            <th class="is--number">{{ $tc('ld-vectura.source.transit.columnMax') }}</th>
+                            <th>{{ $tc('ld-vectura.source.transit.columnPreview') }}</th>
+                            <th class="is--action"><span class="ldd-muted">{{ $tc('ld-vectura.source.transit.columnAction') }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="row in transitRows" :key="row.zoneId" :class="{ 'is--inactive': !row.active }">
+                            <td>
+                                <b>{{ row.name }}</b>
+                                <small v-if="!row.active" class="ldd-muted"> · {{ $tc('ldd-design.states.off') }}</small>
+                            </td>
+                            <td class="is--number">
+                                <mt-number-field
+                                    v-model="row.min"
+                                    number-type="int"
+                                    :min="0"
+                                    :max="60"
+                                    :aria-label="$tc('ld-vectura.source.transit.columnMin') + ' ' + row.name"
+                                    :disabled="!canEdit || undefined"
+                                />
+                            </td>
+                            <td class="is--number">
+                                <mt-number-field
+                                    v-model="row.max"
+                                    number-type="int"
+                                    :min="0"
+                                    :max="60"
+                                    :aria-label="$tc('ld-vectura.source.transit.columnMax') + ' ' + row.name"
+                                    :error="row.error"
+                                    :disabled="!canEdit || undefined"
+                                />
+                            </td>
+                            <td class="ldd-muted">{{ preview(row) }}</td>
+                            <td class="is--action">
+                                <button
+                                    v-if="canEdit && (row.min !== null || row.max !== null)"
+                                    v-tooltip="$tc('ld-vectura.source.transit.clear')"
+                                    type="button"
+                                    class="lv-transit__clear"
+                                    :aria-label="$tc('ld-vectura.source.transit.clear') + ' ' + row.name"
+                                    @click="clearRow(row)"
+                                >
+                                    <mt-icon name="regular-times-s" size="14px" />
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </mt-card>
+        </template>
+
+        <template v-else-if="active === 'schedule'">
+            <ldd-info-card name="source-schedule" :title="$tc('ld-vectura.source.schedule.infoTitle')">
+                {{ $tc('ld-vectura.source.schedule.infoText') }}
+            </ldd-info-card>
+
+            <mt-banner v-if="profilesChanged" variant="attention" icon="regular-exclamation-triangle">
+                {{ $tc('ld-vectura.source.schedule.unsaved') }}
+            </mt-banner>
+
+            <mt-card position-identifier="lv-source-detail-calendar" :title="$tc('ld-vectura.source.schedule.calendarTitle')">
+                <sw-entity-single-select
+                    v-model:value="entity.calendarId"
+                    entity="ld_vectura_calendar"
+                    label-property="name"
+                    :label="$tc('ld-vectura.source.schedule.labelCalendar')"
+                    :placeholder="$tc('ld-vectura.source.schedule.placeholderCalendar')"
+                    :help-text="$tc('ld-vectura.source.schedule.helpCalendar')"
+                    :disabled="!canEdit || undefined"
+                />
+                <p v-if="!entity.calendarId" class="ldd-muted">{{ $tc('ld-vectura.source.schedule.noCalendarHint') }}</p>
+                <div class="lv-source-detail__links">
+                    <router-link v-if="entity.calendarId" :to="{ name: 'ld.vectura.calendarDetail', params: { id: entity.calendarId } }">
+                        <mt-icon name="regular-calendar" size="14px" /> {{ $tc('ld-vectura.source.schedule.openCalendar') }}
+                    </router-link>
+                    <router-link v-else-if="acl.can('ld_vectura.creator')" :to="{ name: 'ld.vectura.calendarCreate' }">
+                        <mt-icon name="regular-plus-circle" size="14px" /> {{ $tc('ld-vectura.calendar.buttonAdd') }}
+                    </router-link>
+                    <router-link v-if="!isNew" :to="{ name: 'ld.vectura.schedule', query: { sourceId: entity.id } }">
+                        <mt-icon name="regular-clock" size="14px" /> {{ $tc('ld-vectura.source.schedule.openSimulator') }}
+                    </router-link>
+                </div>
+            </mt-card>
+
+            <lv-source-profiles
+                :source="entity"
+                :can-edit="canEdit"
+                :fallback-cutoff="entity.cutoff || '11:30'"
+                @changed="profilesChanged = true"
+            />
+        </template>
+    </template>
+</ldd-detail-page>`,mixins:[u({entity:"ld_vectura_source",idProp:"sourceId",indexRoute:"ld.vectura.source",detailRoute:"ld.vectura.sourceDetail",headline:"ld-vectura.source.newTitle",associations:["carriers","productionProfiles","calendar"],defaults:{active:!0,isDefault:!1,type:"internal",transitDays:{}},tabs:["base","transit","schedule"]})],props:{sourceId:{type:String,required:!1,default:null}},data(){return{transitRows:[],zonesLoaded:!1,cutoffError:null,profilesChanged:!1}},computed:{status(){if(!this.entity)return null;const{state:e,key:t}=d(this.entity);return{state:e,label:this.$tc(t)}},hasLieferLotse(){return Shopware.EntityDefinition.has("ld_supplier")},carriers(){var e;return[...((e=this.entity)==null?void 0:e.carriers)??[]]},typeOptions(){return s.map(e=>({value:e,label:this.$tc(`ld-vectura.source.types.${e}`)}))},activeProfileCount(){var e;return[...((e=this.entity)==null?void 0:e.productionProfiles)??[]].filter(t=>t.active).length},transitCount(){return this.transitRows.filter(e=>e.min!==null||e.max!==null).length},tabItems(){const e=t=>this.$tc(`ld-vectura.source.tabs.${t}`);return[{name:"base",label:e("base"),icon:"regular-file-text"},{name:"transit",label:e("transit"),icon:"regular-history",count:this.transitCount,warn:this.transitCount===0,warnText:this.$tc("ld-vectura.source.transit.warnEmpty")},{name:"schedule",label:e("schedule"),icon:"regular-clock",count:this.activeProfileCount,warn:this.activeProfileCount===0,warnText:this.$tc("ld-vectura.source.schedule.warnNoProfile")}]}},methods:{afterLoad(){this.cutoffError=null,this.profilesChanged=!1,this.loadZones()},async loadZones(){const e=new c(1,100);e.addSorting(c.sort("priority","DESC")),e.addSorting(c.sort("name","ASC"));let t=[];this.zonesLoaded=!1;try{t=[...await this.repositoryFactory.create("ld_vectura_zone").search(e)],this.zonesLoaded=!0}catch{t=[]}const r=this.entity.transitDays??{};this.transitRows=t.map(a=>{var l,i;return{zoneId:a.id,name:a.name,active:a.active,min:Number.isInteger((l=r[a.id])==null?void 0:l.min)?r[a.id].min:null,max:Number.isInteger((i=r[a.id])==null?void 0:i.max)?r[a.id].max:null,error:null}})},preview(e){if(e.min===null&&e.max===null)return this.$tc("ld-vectura.source.transit.notSet");const t=e.min??e.max,r=e.max??e.min;return t>r?"–":t===r?this.$tc("ld-vectura.source.transit.previewExact",{days:t},t):this.$tc("ld-vectura.source.transit.previewRange",{min:t,max:r},r)},clearRow(e){e.min=null,e.max=null,e.error=null},onSupplierChange(e,t){e&&t&&!this.entity.name&&(this.entity.name=t.name)},beforeSave(){const e=(this.entity.cutoff??"").trim();this.entity.cutoff=e||null,this.cutoffError=n(e)?null:{detail:this.$tc("ld-vectura.source.errorCutoff")};let t=!0;const r={};return this.transitRows.forEach(a=>{if(a.error=null,a.min===null&&a.max===null)return;const l=a.min??a.max,i=a.max??a.min;if(l>i){a.error={detail:this.$tc("ld-vectura.source.transit.errorRange")},t=!1;return}r[a.zoneId]={min:l,max:i}}),this.zonesLoaded&&(this.entity.transitDays=r),this.entity.type!=="supplier"&&(this.entity.supplierId=null),t?this.cutoffError&&(this.activeTab="base"):this.activeTab="transit",t&&!this.cutoffError}}};export{p as default};
