@@ -439,6 +439,9 @@
             "label": {
                 "button": "Create label",
                 "title": "Create label",
+                "quantitiesIntro": "Choose the positions and quantities for this label. The rest stays open and ships later with its own label.",
+                "quantity": "Quantity",
+                "ofOpen": "of {open} open",
                 "intro": "Orders the parcel label from the selected carrier. The shipment then counts as shipped; with the checkbox the customer gets the shipping mail with the tracking link.",
                 "introSandbox": "Test carrier (sandbox): creates a tracking number TEST-… and a sample label without connecting to a carrier. The shipping mail goes to the MailCatcher.",
                 "carrier": "Carrier",
@@ -942,6 +945,22 @@
             "labelBulkHelp": "One shipping label per selected order with the chosen carrier; the shipments then count as shipped.",
             "labelDone": "Order {number}: shipping label created ({carrier}), tracking number {code}.",
             "labelFailed": "Order {number}: shipping label not created. {detail}",
+            "cancelLabel": {
+                "button": "Cancel shipping label",
+                "title": "Cancel shipping label for order {number}",
+                "text": "The shipping label with tracking number {code} is cancelled with the carrier; the shipment then counts as cancelled and the positions are open again. Not possible once the parcel has been handed over.",
+                "confirm": "Cancel shipping label",
+                "done": "Order {number}: shipping label cancelled, the positions are open again.",
+                "failed": "The shipping label could not be cancelled."
+            },
+            "labelDialog": {
+                "title": "Shipping label for order {number}",
+                "text": "Choose the positions and quantities for this label. The rest stays open and ships later with its own label.",
+                "quantity": "Quantity",
+                "ofOpen": "of {open} open",
+                "carrier": "Carrier",
+                "confirm": "Create shipping label"
+            },
             "labelPrint": "Print shipping label",
             "selectFirst": "Select orders or positions first.",
             "trackingHelpLabel": "Only for “Mark as shipped”: enter the number by hand, e.g. when handing in at the counter. “Create shipping label” fetches the number itself.",

@@ -474,7 +474,28 @@ export default {
                 carrierKey: this.availableLabelCarriers[0]?.code ?? null,
                 weightKg: null,
                 notifyCustomer: true,
+                // Mengenwahl je Position (B16): vorbelegt mit der offenen Menge, Teilmenge möglich
+                rows: this.shippableItems
+                    .filter((item) => (this.open[item.id] ?? item.quantity) > 0)
+                    .map((item) => {
+                        const open = this.open[item.id] ?? item.quantity;
+
+                        return {
+                            id: item.id,
+                            title: [positionNumber(this.orderNumber, item.position), item.label].filter(Boolean).join(' · '),
+                            open,
+                            selected: true,
+                            quantity: open,
+                        };
+                    }),
             };
+        },
+
+        /** Gewählte Positionen mit gültiger Menge (1 bis offen) */
+        labelRowsValid() {
+            const rows = (this.labelForm?.rows ?? []).filter((row) => row.selected);
+
+            return rows.length > 0 && rows.every((row) => Number.isInteger(Number(row.quantity)) && Number(row.quantity) >= 1 && Number(row.quantity) <= row.open);
         },
 
         closeLabelForm() {
@@ -491,6 +512,7 @@ export default {
                     reference: form.reference,
                     carrierKey: form.carrierKey,
                     notifyCustomer: !!form.notifyCustomer,
+                    lineItems: form.rows.filter((row) => row.selected).map((row) => ({ orderLineItemId: row.id, quantity: Number(row.quantity) })),
                     packages: [{ weightKg: weight > 0 ? weight : null }],
                 });
                 this.labelForm = null;

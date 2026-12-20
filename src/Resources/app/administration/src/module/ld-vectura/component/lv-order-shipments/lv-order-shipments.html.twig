@@ -565,6 +565,28 @@
         >
             {{ message }}
         </mt-banner>
+        <p>{{ $tc('ld-vectura.shipments.label.quantitiesIntro') }}</p>
+        <ul class="lv-order-shipments__label-rows">
+            <li v-for="row in labelForm.rows" :key="row.id">
+                <mt-checkbox
+                    :checked="row.selected"
+                    :label="row.title"
+                    @update:checked="row.selected = $event"
+                />
+                <label>
+                    <input
+                        type="number"
+                        min="1"
+                        :max="row.open"
+                        :disabled="!row.selected || undefined"
+                        :value="row.quantity"
+                        :aria-label="$tc('ld-vectura.shipments.label.quantity')"
+                        @input="row.quantity = $event.target.value"
+                    />
+                    {{ $tc('ld-vectura.shipments.label.ofOpen', 0, { open: row.open }) }}
+                </label>
+            </li>
+        </ul>
         <mt-select
             v-model="labelForm.carrierKey"
             :label="$tc('ld-vectura.shipments.label.carrier')"
@@ -597,7 +619,7 @@
                 size="small"
                 variant="primary"
                 :is-loading="isLabeling"
-                :disabled="!labelForm.carrierKey || isLabeling || undefined"
+                :disabled="!labelForm.carrierKey || !labelRowsValid() || isLabeling || undefined"
                 @click="submitLabel"
             >
                 {{ $tc('ld-vectura.shipments.label.submit') }}
