@@ -237,7 +237,7 @@ export default {
                 <ldd-status
                     :state="order.complete ? 'ok' : 'warn'"
                     :label="order.complete
-                        ? $tc('ld-vectura.dispatch.outbox.complete')
+                        ? $tc(partlyShipped(order) ? 'ld-vectura.dispatch.outbox.completeRest' : 'ld-vectura.dispatch.outbox.complete')
                         : $tc('ld-vectura.dispatch.outbox.inBox', 0, { ready: order.summary.ready, total: order.summary.ready + order.summary.missing })"
                 />
                 <ldd-chip
@@ -884,6 +884,11 @@ export default {
             const positions = order.positions?.length ?? 0;
 
             return [order.shippingMethod, this.$tc('ld-vectura.dispatch.positionsCount', positions, { count: positions })].filter(Boolean).join(' · ');
+        },
+
+        /** Teilmenge schon versendet („1 von 3 offen“): der Kartenkopf sagt dann „Rest vollständig“ statt „Vollständig“. */
+        partlyShipped(order) {
+            return (order.positions ?? []).some((position) => position.status !== 'shipped' && position.open > 0 && position.open < position.quantity);
         },
 
         urgencyState(urgency) {

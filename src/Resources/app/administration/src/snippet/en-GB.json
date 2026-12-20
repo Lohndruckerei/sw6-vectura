@@ -1080,6 +1080,7 @@
             },
             "outbox": {
                 "complete": "Complete",
+                "completeRest": "Remainder complete in the box",
                 "inBox": "{ready} of {total} in the outbox",
                 "releaseChip": "Partial delivery released",
                 "releaseTitle": "Partial delivery: {reason} (by {user}, {date})",

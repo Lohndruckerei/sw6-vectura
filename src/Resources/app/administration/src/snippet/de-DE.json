@@ -1080,6 +1080,7 @@
             },
             "outbox": {
                 "complete": "Vollständig",
+                "completeRest": "Rest vollständig im Korb",
                 "inBox": "{ready} von {total} im Korb",
                 "releaseChip": "Teillieferung freigegeben",
                 "releaseTitle": "Teillieferung: {reason} (von {user}, {date})",
