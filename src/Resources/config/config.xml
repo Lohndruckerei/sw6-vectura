@@ -81,6 +81,21 @@
         </input-field>
     </card>
 
+    <!-- Abholung: Öffnungszeiten erscheinen in der Mail „Abholbereit“ (Benutzer 20.12.2026: Mo–Fr 9–16 Uhr, einstellbar) -->
+    <card>
+        <title>Pickup</title>
+        <title lang="de-DE">Abholung</title>
+
+        <input-field type="text">
+            <name>pickupHours</name>
+            <label>Opening hours for pickup</label>
+            <label lang="de-DE">Öffnungszeiten für die Abholung</label>
+            <defaultValue>Mo–Fr 9–16 Uhr</defaultValue>
+            <helpText>Shown in the ready-for-pickup email below the pickup address. Leave empty to omit the line. Example: Mon–Fri 9am–4pm.</helpText>
+            <helpText lang="de-DE">Steht in der Mail „Abholbereit“ unter der Abholadresse. Leer lassen, dann entfällt die Zeile. Beispiel: Mo–Fr 9–16 Uhr.</helpText>
+        </input-field>
+    </card>
+
     <!-- Plattenmaterial (KONZEPT 9 Punkt 4, 9.2): nur Platten zählen für Verpackungs-Staffel und Überlänge.
          Vectura liest dazu lose den Mensura-Payload der Position (ldMensura.calculation, ldMensura.material.key). -->
     <card>

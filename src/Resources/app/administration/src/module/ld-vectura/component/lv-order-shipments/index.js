@@ -22,7 +22,7 @@ export const CANCEL_REASONS = ['manual', 'wrong_address', 'duplicate'];
 
 /**
  * Sendungen an der Bestellung (Runde 18-2): Liste, Sendung von Hand anlegen, Storno.
- * Lesen mit `order:read`, Anlegen und Storno mit `order:update` (wie die Vectura-API).
+ * Lesen mit `order:read`, Anlegen und Storno nur mit `ld_vectura.ship` (ohne `order:update`, Freigabe Benutzer 20.12.2026).
  */
 export default {
     template,
@@ -73,7 +73,7 @@ export default {
         },
 
         canEdit() {
-            return this.acl.can('ld_vectura.ship') && this.acl.can('order:update');
+            return this.acl.can('ld_vectura.ship');
         },
 
         /** Paketschein und Sandbox-Knöpfe: nur das Recht „Sendungen melden“ (sendungen.md 8.2, ohne order:update) */

@@ -242,6 +242,27 @@ final class PickupReadyTest extends TestCase
         }
     }
 
+    public function testMailShowsOpeningHoursOnlyWhenSet(): void
+    {
+        $order = (new \ReflectionMethod(self::class, 'order'))->invoke(null, self::PICKUP);
+        self::assertSame('Mo–Fr 9–16 Uhr', PickupReadySubscriber::flowEvent($order, [], Context::createDefaultContext(), 'vectura', 'Mo–Fr 9–16 Uhr')->getValues()['pickup']['hours']);
+        self::assertNull(PickupReadySubscriber::flowEvent($order, [], Context::createDefaultContext())->getValues()['pickup']['hours']);
+
+        $base = [
+            'order' => ['orderNumber' => '10350', 'orderCustomer' => ['firstName' => 'Test', 'lastName' => 'Kunde', 'salutation' => null],
+                'customFields' => ['ld_vectura_pickup' => self::PICKUP]],
+            'positions' => [],
+        ];
+        foreach ([[PickupReadyMailContent::german(), 'Öffnungszeiten'], [PickupReadyMailContent::english(), 'Opening hours']] as [$content, $label]) {
+            foreach (['content_html', 'content_plain'] as $part) {
+                $with = self::render($content[$part], $base + ['pickup' => ['hours' => 'Mo–Fr 9–16 Uhr']]);
+                self::assertTrue(str_contains($with, $label) && str_contains($with, 'Mo–Fr 9–16 Uhr'), $part);
+                self::assertFalse(str_contains(self::render($content[$part], $base + ['pickup' => ['hours' => null]]), $label), $part);
+                self::assertFalse(str_contains(self::render($content[$part], $base), $label), $part);
+            }
+        }
+    }
+
     public function testOnlyUnchangedTemplatesAreReplaced(): void
     {
         foreach ([PickupReadyMailContent::german(), PickupReadyMailContent::english()] as $content) {

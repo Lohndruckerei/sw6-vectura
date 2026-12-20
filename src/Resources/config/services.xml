@@ -234,6 +234,7 @@
             <argument type="service" id="order.repository"/>
             <argument type="service" id="event_dispatcher"/>
             <argument type="service" id="logger"/>
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
         </service>
         <!-- Wechsel der Versandart im Admin (Abholung <-> Versand): ld_vectura_pickup aktuell halten, ld_vectura.pickup.changed -->
         <service id="Lohndruckerei\Vectura\Service\Pickup\OrderCustomFieldWriter">

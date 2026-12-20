@@ -499,8 +499,8 @@ Shopware-Recht `order:update` prüfte, das Buchhaltung für Rechnungen und Dokum
 | Route | bisher |
 |---|---|
 | `POST /api/_action/ld-vectura/dispatch/ship` (Versand-Arbeitsplatz, Melden und Sammelmeldung) | `order:update` |
-| `POST /api/_action/ld-vectura/order/{orderId}/shipments` (Sendung von Hand) | `order:update` |
-| `POST /api/_action/ld-vectura/shipment/{id}/cancel` (Storno) | `order:update` |
+| `POST /api/_action/ld-vectura/order/{orderId}/shipments` (Sendung von Hand) | `order:update` (ab 8.3 entfällt, nur `ld_vectura.ship`) |
+| `POST /api/_action/ld-vectura/shipment/{id}/cancel` (Storno) | `order:update` (ab 8.3 entfällt, nur `ld_vectura.ship`) |
 | `POST /api/_action/ld-vectura/order/{orderId}/shipping-method` (Versandart umstellen) | `order:update` |
 | `POST /api/_action/ld-vectura/damage-report/{id}/reported` („Als gemeldet markieren“, 7.3) | `order:update` (ab v0.20.0 `ld_vectura.ship`, ab 8.1 `ld_vectura.damage`, die Oberfläche verlangte bis dahin zusätzlich `ld_vectura.editor`) |
 
@@ -529,6 +529,11 @@ Anlass: Die Rolle Logistik (Lisa) hat `ld_vectura.ship`, aber kein `order:update
 Die Routen `POST /api/_action/ld-vectura/dispatch/ship` und `…/dispatch/pickup-ready` verlangen künftig nur **`ld_vectura.ship`**
 (bisher zusätzlich `order:update`); Vectura schreibt dafür im Systembereich. Alle anderen Routen aus Abschnitt 8 bleiben unverändert.
 Rückwärtsverträglich: Wer beides hatte, kann weiter melden; es kommt nur ein Weg hinzu. Keine Änderung an Schema, Diensten, Ereignissen.
+
+### 8.3 Sendung von Hand und Storno ohne `order:update` (Freigabe des Benutzers 20.12.2026, Wortlaut „Nur eigenes Recht (Empfohlen)“, weitergegeben von Umgebung LD-DEV)
+`POST …/order/{orderId}/shipments` und `POST …/shipment/{id}/cancel` verlangen künftig nur **`ld_vectura.ship`** (bisher zusätzlich
+`order:update`); Vectura schreibt im Systembereich, wie in 8.2. Unverändert bleiben `…/shipping-method` (ändert Bestellung und Summen)
+und `…/damage-report/{id}/reported` (`ld_vectura.damage` + `order:update`). Rückwärtsverträglich: Wer beides hat, arbeitet wie bisher.
 
 ## 9. Ausgangskorb, Teillieferung und Abholung (Stationen Stufe 4; freigegeben vom Benutzer am 13.12.2026)
 

@@ -22,11 +22,11 @@ final class ShipRightTest extends TestCase
     public static function routes(): iterable
     {
         $write = ['ld_vectura.ship', 'order:update'];
-        // Welle 2 V1: Der Versand-Arbeitsplatz verlangt nur `ld_vectura.ship` (Logistik hat kein `order:update`)
+        // Welle 2 V1 und 8.3 (Benutzer 20.12.): Melden, Sendung von Hand und Storno verlangen nur `ld_vectura.ship` (Logistik hat kein `order:update`)
         yield 'Melden aus der Liste' => [DispatchController::class, 'api.action.ld_vectura.dispatch.ship', ['ld_vectura.ship']];
         yield 'Abholbereit melden' => [DispatchController::class, 'api.action.ld_vectura.dispatch.pickup_ready', ['ld_vectura.ship']];
-        yield 'Sendung von Hand' => [ShipmentController::class, 'api.action.ld_vectura.shipment.create', $write];
-        yield 'Storno' => [ShipmentController::class, 'api.action.ld_vectura.shipment.cancel', $write];
+        yield 'Sendung von Hand' => [ShipmentController::class, 'api.action.ld_vectura.shipment.create', ['ld_vectura.ship']];
+        yield 'Storno' => [ShipmentController::class, 'api.action.ld_vectura.shipment.cancel', ['ld_vectura.ship']];
         yield 'Versandart umstellen' => [ShippingMethodController::class, 'api.action.ld_vectura.order.shipping_method', $write];
         yield 'Schaden gemeldet' => [DamageReportController::class, 'api.action.ld_vectura.damage_report.reported', ['ld_vectura.damage', 'order:update']];
         yield 'Sendungen lesen' => [ShipmentController::class, 'api.action.ld_vectura.shipment.list', ['order:read']];

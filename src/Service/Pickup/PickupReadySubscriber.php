@@ -12,6 +12,7 @@ use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\Uuid\Uuid;
+use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -37,6 +38,7 @@ final class PickupReadySubscriber implements EventSubscriberInterface
         private readonly EntityRepository $orderRepository,
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly LoggerInterface $logger,
+        private readonly ?SystemConfigService $systemConfig = null,
     ) {
     }
 
@@ -68,7 +70,7 @@ final class PickupReadySubscriber implements EventSubscriberInterface
         $group = \is_array($opus) && \is_array($opus['shipmentGroup'] ?? null) ? $opus['shipmentGroup'] : [];
 
         $order = $this->loadOrder(strtolower($orderId), $context);
-        $flowEvent = self::flowEvent($order, $group, $context);
+        $flowEvent = self::flowEvent($order, $group, $context, 'opus', $this->hours());
         if ($order === null || $flowEvent === null) {
             return;
         }
@@ -87,7 +89,7 @@ final class PickupReadySubscriber implements EventSubscriberInterface
     public function report(string $orderId, array $lineItemIds, bool $notifyCustomer, Context $context): bool
     {
         $order = $this->loadOrder(strtolower($orderId), $context);
-        $flowEvent = self::flowEvent($order, ['lineItemIds' => $lineItemIds], $context, 'vectura');
+        $flowEvent = self::flowEvent($order, ['lineItemIds' => $lineItemIds], $context, 'vectura', $this->hours());
         if ($order === null || $flowEvent === null) {
             return false;
         }
@@ -124,7 +126,7 @@ final class PickupReadySubscriber implements EventSubscriberInterface
      *
      * @param array<string, mixed> $group `shipmentGroup` aus Opus (lineItems ab 0.13, lineItemIds, groupKey, label)
      */
-    public static function flowEvent(?OrderEntity $order, array $group, Context $context, string $source = 'opus'): ?PickupReadyFlowEvent
+    public static function flowEvent(?OrderEntity $order, array $group, Context $context, string $source = 'opus', ?string $hours = null): ?PickupReadyFlowEvent
     {
         $pickup = $order?->getCustomFields()[PickupSnapshot::CUSTOM_FIELD] ?? null;
         if ($order === null || !\is_array($pickup) || (int) ($pickup['schema'] ?? 0) !== PickupSnapshot::SCHEMA) {
@@ -138,6 +140,8 @@ final class PickupReadySubscriber implements EventSubscriberInterface
                     'address' => \is_string($pickup['address'] ?? null) ? $pickup['address'] : null,
                     'hint' => \is_string($pickup['hint'] ?? null) ? $pickup['hint'] : null,
                     'date' => \is_string($pickup['date'] ?? null) ? $pickup['date'] : null,
+                    // Öffnungszeiten aus der Plugin-Konfiguration (`pickupHours`), nicht aus dem Bestell-Schnappschuss
+                    'hours' => $hours,
                 ],
                 'groupKey' => \is_string($group['groupKey'] ?? null) ? $group['groupKey'] : null,
                 'groupLabel' => \is_string($group['label'] ?? null) ? $group['label'] : null,
@@ -149,6 +153,14 @@ final class PickupReadySubscriber implements EventSubscriberInterface
             $context,
             PickupReadyFlowEvent::positionsFor($order, $group['lineItemIds'] ?? null, $group['lineItems'] ?? null),
         );
+    }
+
+    /** Öffnungszeiten der Abholung aus der Plugin-Konfiguration; leer = keine Zeile in der Mail. */
+    private function hours(): ?string
+    {
+        $value = $this->systemConfig?->get('LdVectura.config.pickupHours');
+
+        return \is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 
     private static function text(mixed $value, int $max): ?string

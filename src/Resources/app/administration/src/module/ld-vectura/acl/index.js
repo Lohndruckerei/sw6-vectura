@@ -76,7 +76,7 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
             privileges: [],
             dependencies: ['ld_vectura.viewer'],
         },
-        // Sendungen melden, stornieren, Versandart umstellen, (sendungen.md 8); zusätzlich `order:update`
+        // Sendungen melden und stornieren (sendungen.md 8, ohne `order:update`); Versandart umstellen braucht zusätzlich `order:update`
         ship: {
             privileges: [],
             dependencies: ['ld_vectura.viewer'],

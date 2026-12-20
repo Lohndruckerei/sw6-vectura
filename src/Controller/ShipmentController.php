@@ -52,7 +52,7 @@ class ShipmentController
      * `externalId` erzeugt der Admin-Client je Formular (z. B. `manual:<uuid>`), damit ein Doppelklick dieselbe Sendung
      * liefert; ohne Angabe gilt eine Zufalls-ID.
      */
-    #[Route(path: '/api/_action/ld-vectura/order/{orderId}/shipments', name: 'api.action.ld_vectura.shipment.create', defaults: ['_acl' => ['ld_vectura.ship', 'order:update']], methods: ['POST'])]
+    #[Route(path: '/api/_action/ld-vectura/order/{orderId}/shipments', name: 'api.action.ld_vectura.shipment.create', defaults: ['_acl' => ['ld_vectura.ship']], methods: ['POST'])]
     public function create(string $orderId, Request $request, Context $context): JsonResponse
     {
         $body = $request->request->all();
@@ -60,7 +60,8 @@ class ShipmentController
             ? trim($body['externalId'])
             : 'manual:' . Uuid::randomHex();
 
-        return $this->handle(fn (): array => $this->shipmentService->registerExternal([
+        // Das Recht `ld_vectura.ship` prüft die Route; geschrieben wird im Systembereich, damit „Melden“ kein `order:update` braucht
+        return $this->handle(fn (): array => $context->scope(Context::SYSTEM_SCOPE, fn (Context $system): array => $this->shipmentService->registerExternal([
             'orderId' => $orderId,
             'lineItems' => $body['lineItems'] ?? [],
             'carrierKey' => $body['carrierKey'] ?? null,
@@ -75,23 +76,26 @@ class ShipmentController
             // Ersatzsendung zu einer Reklamation (sendungen.md 7.5)
             'complaintId' => $body['complaintId'] ?? null,
             'complaintNumber' => $body['complaintNumber'] ?? null,
-        ], $context));
+        ], $system)));
     }
 
     /**
      * Storno von Hand: `{ reasonCode?, reason?, customerActionRequired? }`.
      */
-    #[Route(path: '/api/_action/ld-vectura/shipment/{shipmentId}/cancel', name: 'api.action.ld_vectura.shipment.cancel', defaults: ['_acl' => ['ld_vectura.ship', 'order:update']], methods: ['POST'])]
+    #[Route(path: '/api/_action/ld-vectura/shipment/{shipmentId}/cancel', name: 'api.action.ld_vectura.shipment.cancel', defaults: ['_acl' => ['ld_vectura.ship']], methods: ['POST'])]
     public function cancel(string $shipmentId, Request $request, Context $context): JsonResponse
     {
         $body = $request->request->all();
 
-        return $this->handle(fn (): array => $this->shipmentService->cancel($shipmentId, [
+        $actor = $this->actor($context);
+
+        // Recht `ld_vectura.ship` prüft die Route; Schreiben im Systembereich, ohne `order:update`
+        return $this->handle(fn (): array => $context->scope(Context::SYSTEM_SCOPE, fn (Context $system): array => $this->shipmentService->cancel($shipmentId, [
             'reasonCode' => $body['reasonCode'] ?? null,
             'reason' => $body['reason'] ?? null,
             'customerActionRequired' => (bool) ($body['customerActionRequired'] ?? false),
-            'actor' => $this->actor($context),
-        ], $context));
+            'actor' => $actor,
+        ], $system)));
     }
 
     /**
