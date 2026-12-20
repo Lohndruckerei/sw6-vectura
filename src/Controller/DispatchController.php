@@ -129,6 +129,52 @@ class DispatchController
     }
 
     /**
+     * Ersatz versenden (Testtag R-1, Ordo-Vertrag 1.38.2): `{ orderId, complaintId, orderLineItemId, quantity?, carrierKey?, carrierName?,
+     * trackingCodes?, notifyCustomer?, externalId? }`. Nur für Ersatzteile, die Ordo als versandbereit meldet
+     * (`replacementsReady`); die Sendung ist eine Ersatzsendung der Reklamation (Vertrag 7.5) und braucht keine Position im Korb.
+     */
+    #[Route(path: '/api/_action/ld-vectura/dispatch/ship-replacement', name: 'api.action.ld_vectura.dispatch.ship_replacement', defaults: ['_acl' => ['ld_vectura.ship']], methods: ['POST'])]
+    public function shipReplacement(Request $request, Context $context): JsonResponse
+    {
+        $body = $request->request->all();
+        $entry = null;
+        foreach ($this->loader->readyReplacements() as $candidate) {
+            if ($candidate['complaintId'] === ($body['complaintId'] ?? null) && $candidate['orderId'] === ($body['orderId'] ?? null)
+                && $candidate['orderLineItemId'] === ($body['orderLineItemId'] ?? null)) {
+                $entry = $candidate;
+                break;
+            }
+        }
+        if ($entry === null) {
+            return self::error(409, 'LD_VECTURA__REPLACEMENT_NOT_READY', 'Dieser Ersatz ist nicht (mehr) als versandbereit gemeldet.');
+        }
+        $quantity = is_numeric($body['quantity'] ?? null) ? (int) $body['quantity'] : $entry['quantity'];
+        if ($quantity < 1 || $quantity > $entry['quantity']) {
+            return self::error(400, 'LD_VECTURA__INVALID_INPUT', 'Die Menge muss zwischen 1 und ' . $entry['quantity'] . ' liegen.');
+        }
+        try {
+            $externalId = \is_string($body['externalId'] ?? null) && trim($body['externalId']) !== '' ? trim($body['externalId']) : 'manual:' . Uuid::randomHex();
+            $result = $context->scope(Context::SYSTEM_SCOPE, fn (Context $system): array => $this->shipmentService->registerExternal([
+                'orderId' => $entry['orderId'],
+                'lineItems' => [['orderLineItemId' => $entry['orderLineItemId'], 'quantity' => $quantity]],
+                'carrierKey' => $body['carrierKey'] ?? null,
+                'carrierName' => $body['carrierName'] ?? null,
+                'trackingCodes' => $body['trackingCodes'] ?? [],
+                'complaintId' => $entry['complaintId'],
+                'complaintNumber' => $entry['complaintNumber'],
+                'source' => ShipmentService::SOURCE_MANUAL,
+                'externalId' => $externalId,
+                'actor' => $this->actor($context),
+                'notifyCustomer' => ShipmentService::notifyCustomer($body['notifyCustomer'] ?? false, ShipmentService::SOURCE_MANUAL),
+            ], $system));
+        } catch (ShipmentException $e) {
+            return self::error(422, 'LD_VECTURA__' . strtoupper($e->getErrorCode()), $e->getMessage());
+        }
+
+        return new JsonResponse(['data' => ['created' => $result['created'], 'shipmentId' => $result['shipmentId'], 'warnings' => $result['warnings']]]);
+    }
+
+    /**
      * „Abholbereit melden“ (Station Abholung, Stufe 4): `{ orderId, lineItemIds[], notifyCustomer? }`. Gleiche Sperre wie beim
      * Paketschein. Setzt den Merker `ld_vectura_pickup_ready` (mit Positionen) und löst mit `notifyCustomer` (Vorgabe an) die Mail
      * „Abholbereit“ aus (Flow `ld_vectura.pickup.ready`, `source = vectura`). Danach bleibt die Bestellung in „Abholung“, bis

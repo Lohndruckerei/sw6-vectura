@@ -61,6 +61,19 @@ export function createLabel(orderId, body) {
     return request('post', `/_action/ld-vectura/order/${orderId}/label`, body);
 }
 
+/** Ersatz versenden (R-1, Ordo-Vertrag 1.38.2): Ersatzsendung der Reklamation ohne Position im Korb. */
+export function shipReplacement(entry) {
+    return request('post', `${BASE}/ship-replacement`, {
+        orderId: entry.orderId,
+        complaintId: entry.complaintId,
+        orderLineItemId: entry.orderLineItemId,
+        quantity: entry.quantity,
+        trackingCodes: splitTrackingCodes(entry.trackingText),
+        notifyCustomer: entry.notifyCustomer,
+        externalId: entry.externalId,
+    });
+}
+
 /** Paketschein stornieren (11.2): `reference` des Scheins; der Dienstleister lehnt nach der Übergabe ab (Antwort mit `errors`). */
 export function cancelLabel(reference) {
     return request('post', '/_action/ld-vectura/label/cancel', { reference });
