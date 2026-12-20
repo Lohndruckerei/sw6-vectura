@@ -214,21 +214,7 @@ export default {
                 <span class="lv-dispatch__pos-label">{{ (item.positionNumber ? item.positionNumber + ' · ' : '') + item.quantity + ' × ' + item.label }}</span>
                 <ldd-urgency-chip v-if="item.dueDate" :due="item.dueDate" />
                 <span class="lv-dispatch__spacer"></span>
-                <mt-text-field
-                    class="lv-dispatch__tracking"
-                    :name="'replacement-tracking-' + item.complaintId"
-                    :model-value="replacementEntry(item).tracking"
-                    :label="$tc('ld-vectura.dispatch.trackingLabel')"
-                    :placeholder="$tc('ld-vectura.dispatch.trackingPlaceholder')"
-                    @update:model-value="replacementEntry(item).tracking = $event"
-                />
-                <mt-switch
-                    :name="'replacement-notify-' + item.complaintId"
-                    :model-value="replacementEntry(item).notify"
-                    :label="$tc('ld-vectura.dispatch.notifyLabel')"
-                    @update:model-value="replacementEntry(item).notify = $event"
-                />
-                <mt-button size="small" variant="primary" :disabled="busy || !canShip || undefined" @click="sendReplacement(item)">
+                <mt-button size="small" variant="primary" :disabled="busy || !canShip || undefined" @click="openReplacement(item)">
                     {{ $tc('ld-vectura.dispatch.replacement.send') }}
                 </mt-button>
             </div>
@@ -466,6 +452,43 @@ export default {
         </sw-modal>
     </div>
 
+    <!-- Ersatz versenden (R-1): gleicher Aufbau wie der Paketschein-Dialog, Sendungsnummer und Kundenmail vor dem Versand -->
+    <div v-if="replacementDialog" class="lv-dispatch__modal-host">
+        <sw-modal
+            :class="['lv-dispatch__modal', lddDesignClass]"
+            :title="$tc('ld-vectura.dispatch.replacement.dialogTitle', 0, { number: replacementDialog.item.orderNumber })"
+            variant="small"
+            @modal-close="replacementDialog = null"
+        >
+            <p>{{ $tc('ld-vectura.dispatch.replacement.dialogText', 0, { complaint: replacementDialog.item.complaintNumber || '–' }) }}</p>
+            <ul class="lv-dispatch__partial-list">
+                <li>{{ (replacementDialog.item.positionNumber ? replacementDialog.item.positionNumber + ' · ' : '') + replacementDialog.item.quantity + ' × ' + replacementDialog.item.label }}</li>
+            </ul>
+            <mt-text-field
+                name="replacementTracking"
+                :model-value="replacementDialog.tracking"
+                :label="$tc('ld-vectura.dispatch.trackingLabel')"
+                :placeholder="$tc('ld-vectura.dispatch.trackingPlaceholder')"
+                :help-text="$tc('ld-vectura.dispatch.trackingHelp')"
+                @update:model-value="replacementDialog.tracking = $event"
+            />
+            <mt-switch
+                name="replacementNotify"
+                :model-value="replacementDialog.notify"
+                :label="$tc('ld-vectura.dispatch.notifyLabel')"
+                :help-text="$tc('ld-vectura.dispatch.notifyHelp')"
+                @update:model-value="replacementDialog.notify = $event"
+            />
+            <mt-banner v-if="replacementDialog.error" variant="critical">{{ replacementDialog.error }}</mt-banner>
+            <template #modal-footer>
+                <mt-button size="small" variant="secondary" @click="replacementDialog = null">{{ $tc('global.default.cancel') }}</mt-button>
+                <mt-button size="small" variant="primary" :disabled="busy || undefined" @click="sendReplacement">
+                    {{ $tc('ld-vectura.dispatch.replacement.send') }}
+                </mt-button>
+            </template>
+        </sw-modal>
+    </div>
+
     <!-- Paketschein stornieren (B16): im Arbeitsplatz, ohne Umweg über die Shopware-Bestellung -->
     <div v-if="cancelDialog" class="lv-dispatch__modal-host">
         <sw-modal
@@ -565,7 +588,7 @@ export default {
             onlyComplete: this.$route.query.complete === '1' || storedFilters(this.$route.query).complete === true,
             partial: null,
             labelDialog: null,
-            replacementEntries: {},
+            replacementDialog: null,
             cancelDialog: null,
             cancelError: null,
             // Paketschein (sendungen.md 11.2): Versanddienstleister mit nutzbarer Anbindung, gewählter Paketdienst
@@ -1316,29 +1339,26 @@ export default {
             };
         },
 
-        replacementEntry(item) {
-            const key = item.complaintId + item.orderLineItemId;
-            if (!this.replacementEntries[key]) {
-                this.replacementEntries[key] = { tracking: '', notify: true, externalId: newExternalId() };
-            }
-
-            return this.replacementEntries[key];
+        openReplacement(item) {
+            this.replacementDialog = { item, tracking: '', notify: true, externalId: newExternalId(), error: null };
         },
 
-        async sendReplacement(item) {
-            if (this.busy) {
+        async sendReplacement() {
+            const dialog = this.replacementDialog;
+            if (!dialog || this.busy) {
                 return;
             }
-            const entry = this.replacementEntry(item);
+            const item = dialog.item;
             this.busy = true;
+            dialog.error = null;
             try {
-                await shipReplacement({ ...item, trackingText: entry.tracking, notifyCustomer: entry.notify, externalId: entry.externalId });
-                delete this.replacementEntries[item.complaintId + item.orderLineItemId];
+                await shipReplacement({ ...item, trackingText: dialog.tracking, notifyCustomer: dialog.notify, externalId: dialog.externalId });
+                this.replacementDialog = null;
                 this.results = [{ orderId: item.orderId, ok: true, text: this.$tc('ld-vectura.dispatch.replacement.done', 0, { number: item.orderNumber, complaint: item.complaintNumber || '–' }) }];
                 await this.load();
                 window.ldAdminWorkspaces?.refresh?.();
             } catch (error) {
-                this.results = [{ orderId: item.orderId, ok: false, text: apiErrorMessage(error, this.$tc) }];
+                dialog.error = apiErrorMessage(error, this.$tc);
             } finally {
                 this.busy = false;
             }

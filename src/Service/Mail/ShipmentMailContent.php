@@ -30,8 +30,8 @@ final class ShipmentMailContent
         // v0.13 (kern/sendung-intern, Link-Satz nur mit Link); v0.14 (kern/abholung-wechsel, weiteres Paket ohne Stückzahl);
         // v0.15 (kern/positionsnummer, „Best.-Nr. - Pos.“); kern/reklamation 8668dcb (Testshop, Zeilenumbruch fehlte);
         // Testshop-Fassung mit Begrüßung ohne Herr/Frau bei Firmen (59049c…, de), v0.22 vor kern/abschluss-mail (b76191…, a696b0…)
-        'de-DE' => ['658368e82f293a7bd7e3d98b9ca74aed2f20f252', '036610ec6884bbd2c356eef72dc7a1ecd304fda4', 'e90043d60fddb86aefd424922aebe6dc1cdec578', 'ea1746d86da1a6be1ec3b3bb8efa7e4221d48d7c', 'ecef061d8193f2cfd5e5f6507bb633f60a6d99d3', 'b451c12b20d697ccc08f5b0a47eea3a6e69d1d86', '59049c029a4f02a79be567472746f6cc4154a1f8', 'b761919131938a27069b430904636f6ce4bda6f4'],
-        'en-GB' => ['a99ea99321784e36709c18fb654b0a6fea9a842e', 'b2dae86e949203945f46686600ac50af2c98e842', '77fca10abc1bfb9d527f1b59711e484740c833b2', 'd2d9c1139816c32012c049a7a777d05d448746ea', '0f29f830c07d6645b9ec941ed6b45f6ffa404a88', 'edc82850eedc059bf43653db4c971ac97a973e86', 'a696b00e9cd4705367f69f42232cac63703acca0'],
+        'de-DE' => ['658368e82f293a7bd7e3d98b9ca74aed2f20f252', '036610ec6884bbd2c356eef72dc7a1ecd304fda4', 'e90043d60fddb86aefd424922aebe6dc1cdec578', 'ea1746d86da1a6be1ec3b3bb8efa7e4221d48d7c', 'ecef061d8193f2cfd5e5f6507bb633f60a6d99d3', 'b451c12b20d697ccc08f5b0a47eea3a6e69d1d86', '59049c029a4f02a79be567472746f6cc4154a1f8', 'b761919131938a27069b430904636f6ce4bda6f4', '8f5ed01b08ef9a0ba215ae777fa286538da4ba28'],
+        'en-GB' => ['a99ea99321784e36709c18fb654b0a6fea9a842e', 'b2dae86e949203945f46686600ac50af2c98e842', '77fca10abc1bfb9d527f1b59711e484740c833b2', 'd2d9c1139816c32012c049a7a777d05d448746ea', '0f29f830c07d6645b9ec941ed6b45f6ffa404a88', 'edc82850eedc059bf43653db4c971ac97a973e86', 'a696b00e9cd4705367f69f42232cac63703acca0', '33c46933e922d360dfe4488c71fec85593e2477a'],
     ];
 
     /**
@@ -73,7 +73,7 @@ final class ShipmentMailContent
     {% else %}
         <p>Die Sendung geht per Spedition bzw. ohne Sendungsnummer; wir melden uns bei Fragen zur Zustellung.</p>
     {% endif %}
-    <p>Mit freundlichen Grüßen<br/>Ihr Versand-Team</p>
+    <p>Mit freundlichen Grüßen<br/>Lohndruckerei.eu</p>
 </div>
 TWIG,
             'content_plain' => <<<'TWIG'
@@ -94,7 +94,7 @@ Die Sendung geht per Spedition bzw. ohne Sendungsnummer; wir melden uns bei Frag
 {% endif %}{{ '' }}
 
 Mit freundlichen Grüßen
-Ihr Versand-Team
+Lohndruckerei.eu
 TWIG,
         ];
     }
@@ -130,7 +130,7 @@ TWIG,
     {% else %}
         <p>The shipment travels by freight forwarder or without a tracking number; we will contact you about delivery if needed.</p>
     {% endif %}
-    <p>Kind regards<br/>Your shipping team</p>
+    <p>Kind regards<br/>Lohndruckerei.eu</p>
 </div>
 TWIG,
             'content_plain' => <<<'TWIG'
@@ -151,7 +151,7 @@ The shipment travels by freight forwarder or without a tracking number; we will 
 {% endif %}{{ '' }}
 
 Kind regards
-Your shipping team
+Lohndruckerei.eu
 TWIG,
         ];
     }
