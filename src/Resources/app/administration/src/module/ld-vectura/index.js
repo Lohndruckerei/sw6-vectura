@@ -1,6 +1,6 @@
 import './acl';
 import './vectura.scss';
-import { NAV_ITEMS } from './constants';
+import { mainMenuEntry } from '../../ld-admin-design/mainmenu';
 import { registerWorkspace, workspaceRoutes } from '../../ld-admin-design/workspace';
 import { DISPATCH_ROUTE, dispatchSummary, hasOverdue, pickupSummary, visibleCount } from './dispatch';
 import { returnSummary } from './returns';
@@ -53,11 +53,11 @@ function areaRoutes(name, list, detail, propName) {
 }
 
 /**
- * Eigener Hauptmenüpunkt „Versand“ mit Untermenüs (DESIGN 7.4, wie Mensura). Shopware lässt Plugin-Module
- * (type: 'plugin') nicht auf die erste Menüebene, deshalb type 'core'.
+ * Menüeintrag „Vectura“ unter dem gemeinsamen Hauptpunkt „Lohndruckerei“ (DESIGN 7.44, 4.14): ein Eintrag zur Einrichtung
+ * (Übersicht); die früheren Unterpunkte (Tarife, Zonen, Quellen, Carrier, Kalender, Terminrechner) sind Karten der Übersicht und Reiter.
  */
 Shopware.Module.register('ld-vectura', {
-    type: 'core',
+    type: 'plugin',
     name: 'ld-vectura',
     title: 'ld-vectura.general.mainMenuItem',
     description: 'ld-vectura.general.description',
@@ -81,24 +81,7 @@ Shopware.Module.register('ld-vectura', {
         ...workspaceRoutes({ component: 'lv-dispatch-page', path: '/versand', privilege: 'ld_vectura.viewer', name: 'dispatch' }),
     },
 
-    navigation: [
-        {
-            id: 'ld-vectura',
-            label: 'ld-vectura.general.mainMenuItem',
-            color: COLOR,
-            icon: 'regular-truck',
-            position: 46,
-        },
-        ...NAV_ITEMS.map((item, index) => ({
-            id: `ld-vectura-${item.name}`,
-            parent: 'ld-vectura',
-            path: item.route,
-            label: `ld-vectura.areas.${item.name}.title`,
-            color: COLOR,
-            privilege: 'ld_vectura.viewer',
-            position: (index + 1) * 10,
-        })),
-    ],
+    navigation: [mainMenuEntry({ path: 'ld.vectura.overview', privilege: 'ld_vectura.viewer', icon: 'regular-truck', color: COLOR })],
 });
 
 // Hinweistexte sind fertige Texte (kein Snippet-Schlüssel): außerhalb einer Komponente über das globale i18n übersetzen
