@@ -948,6 +948,8 @@
             "replacement": {
                 "title": "Replacements from new production to ship ({count})",
                 "chip": "Replacement · {number}",
+                "dialogTitle": "Ship replacement for order {number}",
+                "dialogText": "The replacement for {complaint} goes to the customer as a replacement shipment. The tracking number is optional; with the switch the customer gets the replacement mail.",
                 "send": "Ship replacement",
                 "done": "Order {number}: replacement for {complaint} shipped."
             },

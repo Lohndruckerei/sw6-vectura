@@ -25,8 +25,8 @@ final class PickupReadyMailContent
      */
     public const PREVIOUS_VERSIONS = [
         // Fassung 1 (v0.12.0, kern/sendung-intern), mit Abholhinweis aus dem Checkout; Fassung 2 (v0.13, Bestellnummer)
-        'de-DE' => ['b9fba84c17e49f304725ca97e966f0a052b16a88', 'ee09ea3c55f60730a96687cbe693905a0e56208a'],
-        'en-GB' => ['cbadcdf5ae78329c7fd14b4c0bfefffff0bb528f', '49a1f484870172b627a5fcc64e9ea0b44283d16a'],
+        'de-DE' => ['b9fba84c17e49f304725ca97e966f0a052b16a88', 'ee09ea3c55f60730a96687cbe693905a0e56208a', 'b93e056c051dda903da33a52ba8d5ff100578c41', '5fb589a9f01113c2072b2bf8f0d5d721e8ac7742'],
+        'en-GB' => ['cbadcdf5ae78329c7fd14b4c0bfefffff0bb528f', '49a1f484870172b627a5fcc64e9ea0b44283d16a', '3165d349e9a150eb4d55e1af872a229d88c18c2e'],
     ];
 
     /**
@@ -68,7 +68,7 @@ final class PickupReadyMailContent
             'content_html' => <<<'TWIG'
 {% set lvPickup = order.customFields.ld_vectura_pickup|default(null) %}
 <div style="font-family:Arial, Helvetica, sans-serif; font-size:12px;">
-    <p>{% if order.orderCustomer.salutation %}{{ order.orderCustomer.salutation.translated.letterName ~ ' ' }}{% endif %}{{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }},</p>
+    <p>{% if order.orderCustomer.salutation and order.orderCustomer.salutation.salutationKey != 'not_specified' and not order.orderCustomer.company %}{{ order.orderCustomer.salutation.translated.letterName }} {{ order.orderCustomer.lastName }}{% else %}Guten Tag {{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }}{% endif %},</p>
     <p>Ihre Bestellung {{ order.orderNumber }} ist abholbereit.</p>
     {% if positions is defined and positions is not empty %}
         <p>Zur Abholung bereit:</p>
@@ -81,12 +81,12 @@ final class PickupReadyMailContent
     <p><strong>Abholadresse:</strong><br/>
     {% if lvPickup and lvPickup.address|default(null) %}{{ lvPickup.address|nl2br }}{% else %}Die Abholadresse teilen wir Ihnen gesondert mit.{% endif %}</p>
     <p>Bitte nennen Sie bei der Abholung Ihre Bestellnummer {{ order.orderNumber }}.</p>
-    <p>Mit freundlichen Grüßen<br/>Ihr Versand-Team</p>
+    <p>Mit freundlichen Grüßen<br/>Lohndruckerei.eu</p>
 </div>
 TWIG,
             'content_plain' => <<<'TWIG'
 {% set lvPickup = order.customFields.ld_vectura_pickup|default(null) %}
-{% if order.orderCustomer.salutation %}{{ order.orderCustomer.salutation.translated.letterName ~ ' ' }}{% endif %}{{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }},
+{% if order.orderCustomer.salutation and order.orderCustomer.salutation.salutationKey != 'not_specified' and not order.orderCustomer.company %}{{ order.orderCustomer.salutation.translated.letterName }} {{ order.orderCustomer.lastName }}{% else %}Guten Tag {{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }}{% endif %},
 
 Ihre Bestellung {{ order.orderNumber }} ist abholbereit.
 {% if positions is defined and positions is not empty %}
@@ -101,7 +101,7 @@ Abholadresse:
 Bitte nennen Sie bei der Abholung Ihre Bestellnummer {{ order.orderNumber }}.
 
 Mit freundlichen Grüßen
-Ihr Versand-Team
+Lohndruckerei.eu
 TWIG,
         ];
     }
@@ -130,7 +130,7 @@ TWIG,
     <p><strong>Pickup address:</strong><br/>
     {% if lvPickup and lvPickup.address|default(null) %}{{ lvPickup.address|nl2br }}{% else %}We will send you the pickup address separately.{% endif %}</p>
     <p>Please quote your order number {{ order.orderNumber }} when collecting.</p>
-    <p>Kind regards<br/>Your shipping team</p>
+    <p>Kind regards<br/>Lohndruckerei.eu</p>
 </div>
 TWIG,
             'content_plain' => <<<'TWIG'
@@ -150,7 +150,7 @@ Pickup address:
 Please quote your order number {{ order.orderNumber }} when collecting.
 
 Kind regards
-Your shipping team
+Lohndruckerei.eu
 TWIG,
         ];
     }

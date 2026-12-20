@@ -948,6 +948,8 @@
             "replacement": {
                 "title": "Ersatz aus Neuproduktion zu versenden ({count})",
                 "chip": "Ersatz · {number}",
+                "dialogTitle": "Ersatz zu Bestellung {number} versenden",
+                "dialogText": "Der Ersatz zu {complaint} geht als Ersatzsendung an den Kunden. Die Sendungsnummer ist optional; mit dem Schalter bekommt der Kunde die Mail „Ersatzlieferung“.",
                 "send": "Ersatz versenden",
                 "done": "Bestellung {number}: Ersatz zu {complaint} versendet."
             },
