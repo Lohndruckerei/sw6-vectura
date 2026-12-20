@@ -261,6 +261,14 @@ Sendung und keine Mail.“ und bei `addedLineItems` „… Positionen ergänzt.�
 Der Flow „Vectura: Versandmail …“ wird weiter **ausgeschaltet** ausgeliefert und im Live-Shop von Hand eingeschaltet.
 Im Testshop LD-DEV ist er eingeschaltet.
 
+### 5.4a Abschluss-Fassung der Versandmail: `orderCompleted` (ergänzt 20.12.2026, Testtag B15, Freigabe durch Umgebung nach Regel 13.12.)
+
+Das Flow-Ereignis `ld_vectura.shipment.shipped` trägt zusätzlich den Mail-Wert `orderCompleted` (bool, oberste Ebene wie `complaintId`; nicht Teil der Nutzlast `shipment`):
+- Vectura liest den Bestellstatus **kurz vor dem Auslösen frisch** aus der Datenbank: `completed` (Ordo setzt ihn vor dem Ereignis, auch bei Lieferantensendungen aus `registerExternal`) oder, ohne Ordo, alle Lieferungen `shipped`, ergibt `true`. Bei Fehlern gilt `false`.
+- Ersatzsendungen (`complaintId` gesetzt) und andere Ereignisse als `shipped` haben immer `false`.
+- Die Vorlage „Sendung versendet“ zeigt bei `true` die Abschluss-Fassung („… komplett versandt“, „Mit dieser Sendung ist Ihre Bestellung Nr. … vollständig unterwegs.“), sonst „… unterwegs“ und „teilweise unterwegs; weitere Sendungen folgen.“. Der Betreff bleibt wegen der 255-Zeichen-Spalte kurz. Es geht immer genau eine Mail je Sendung hinaus; der Shopware-Flow „Order enters status completed“ bleibt aus.
+- Reine Ergänzung: bestehende Werte und Texte anderer Plugins ändern sich nicht. Eigene Vorlagen ohne den Wert zeigen weiter ihren bisherigen Text.
+
 ### 5.5 Positionsnummer „Best.-Nr. - Pos.“ (umgesetzt in v0.15.0, 06.12.2026, Benutzer vec-24-1 b, Ordo F27 a)
 
 Vectura nennt Positionen überall mit der Positionsnummer vorweg, in derselben Schreibweise wie Ordo, Opus, Proba,
