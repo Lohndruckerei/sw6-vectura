@@ -47,6 +47,7 @@ class ShipmentFlowEvent extends Event implements FlowEventAware, OrderAware, Mai
         private readonly array $payload,
         Context $context,
         private readonly array $positions = [],
+        private readonly bool $orderCompleted = false,
     ) {
         $this->name = $name;
         $this->context = self::orderContext($context, $order);
@@ -140,6 +141,8 @@ class ShipmentFlowEvent extends Event implements FlowEventAware, OrderAware, Mai
             'carrierKey' => $this->payload['carrierKey'] ?? null,
             'carrierName' => $this->payload['carrierName'] ?? null,
             'positions' => $this->positions,
+            // Letzte Sendung: die Bestellung ist vollständig versandt (Ordo `completed` bzw. alle Lieferungen `shipped`), Abschluss-Fassung der Mail
+            'orderCompleted' => $this->orderCompleted,
             // Ersatzsendung (sendungen.md 7.5): kurz für den Betreff (VARCHAR 255)
             'complaintId' => $this->payload['complaintId'] ?? null,
             'complaintNumber' => $this->payload['complaintNumber'] ?? null,
