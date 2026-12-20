@@ -109,9 +109,15 @@ final class ShipmentMailContentTest extends TestCase
 
         // normale Sendung wie bisher
         $normal = ['shipment' => ['complaintId' => null]] + self::values();
-        self::assertSame('Ihre Sendung zur Bestellung 10001 ist unterwegs', self::render($de['subject'], $normal));
-        self::assertSame('Ihre Sendung zur Bestellung 10001 ist unterwegs', self::render($de['subject'], self::values()));
-        self::assertTrue(str_contains(self::render($de['content_plain'], self::values()), "Ihre Bestellung 10001 ist ganz oder teilweise unterwegs.\nIn dieser Sendung:\n"));
+        self::assertSame('Bestellung Nr. 10001: unterwegs', self::render($de['subject'], $normal));
+        self::assertSame('Bestellung Nr. 10001: unterwegs', self::render($de['subject'], self::values()));
+        self::assertTrue(str_contains(self::render($de['content_plain'], self::values()), "Ihre Bestellung Nr. 10001 ist teilweise unterwegs; weitere Sendungen folgen.\nIn dieser Sendung:\n"));
+
+        // letzte Sendung (Mail-Wert `orderCompleted`, Testtag B15): Abschluss-Fassung
+        $done = ['orderCompleted' => true] + self::values();
+        self::assertSame('Bestellung Nr. 10001: komplett versandt', self::render($de['subject'], $done));
+        self::assertTrue(str_contains(self::render($de['content_plain'], $done), 'Mit dieser Sendung ist Ihre Bestellung Nr. 10001 vollständig unterwegs.'));
+        self::assertSame('Order no. 10001: shipped in full', self::render($en['subject'], $done));
     }
 
     public function testWithoutPositionsBlockIsLeftOut(): void

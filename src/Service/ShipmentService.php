@@ -755,7 +755,36 @@ class ShipmentService
         $this->eventDispatcher->dispatch(new ShipmentStatusEvent($key, $payload, $context));
         if (!$supplement && ($key !== ShipmentStatusEvent::SHIPPED || $notifyCustomer === true)) {
             $positions = ShipmentFlowEvent::positions($order, $payload['lineItems']);
-            $this->eventDispatcher->dispatch(new ShipmentFlowEvent($key, $order, $payload, $context, $positions), $key);
+            $completed = $key === ShipmentStatusEvent::SHIPPED && empty($payload['complaintId']) && $this->orderCompleted($order, $context);
+            $this->eventDispatcher->dispatch(new ShipmentFlowEvent($key, $order, $payload, $context, $positions, $completed), $key);
+        }
+    }
+
+    /**
+     * Ist die Bestellung mit dieser Sendung vollständig versandt? Frisch aus der Datenbank gelesen (Ordo setzt `completed`
+     * vor dem Flow-Ereignis, auch bei Fremdlieferanten); ohne Ordo gilt: alle Lieferungen stehen auf „versendet“.
+     * Bei Fehlern gilt die normale Versandmail.
+     */
+    private function orderCompleted(OrderEntity $order, Context $context): bool
+    {
+        try {
+            $criteria = (new Criteria([$order->getId()]))->addAssociation('stateMachineState')->addAssociation('deliveries.stateMachineState');
+            $fresh = $this->orderRepository->search($criteria, $context)->getEntities()->first();
+            if (!$fresh instanceof OrderEntity) {
+                return false;
+            }
+            if ($fresh->getStateMachineState()?->getTechnicalName() === 'completed') {
+                return true;
+            }
+            $deliveries = $fresh->getDeliveries()?->getElements() ?? [];
+
+            return $deliveries !== [] && array_reduce(
+                $deliveries,
+                static fn (bool $all, $delivery): bool => $all && $delivery->getStateMachineState()?->getTechnicalName() === 'shipped',
+                true,
+            );
+        } catch (\Throwable) {
+            return false;
         }
     }
 }
