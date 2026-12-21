@@ -175,7 +175,7 @@ export default {
                     <td>{{ shipment.carrierName || '–' }}</td>
                     <td>{{ shipment.trackingCodes.join(', ') || '–' }}</td>
                     <td>{{ shipment.positions }}</td>
-                    <td>{{ shipment.actor || '–' }}</td>
+                    <td>{{ shipment.actor === 'Ordo' ? $tc('ld-vectura.dispatch.done.actorAuto') : (shipment.actor || '–') }}</td>
                     <td>
                         <ldd-status
                             :state="shipment.status === 'shipped' ? 'ok' : 'off'"

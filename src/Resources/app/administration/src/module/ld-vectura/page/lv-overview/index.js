@@ -61,6 +61,8 @@ export default {
             </div>
         </div>
 
+        <p v-if="noData" class="lv-overview__lead">{{ $tc('ld-vectura.overview.noData') }}</p>
+
         <ldd-info-card name="overview" :title="$tc('ld-vectura.overview.info.title')">
             {{ $tc('ld-vectura.overview.info.text') }}
         </ldd-info-card>
@@ -146,6 +148,11 @@ export default {
         // Bereiche mit Einträgen; der Terminrechner ist ein Werkzeug ohne eigene Daten
         entityAreas() {
             return Object.keys(ENTITIES);
+        },
+
+        // Alle Zählungen fehlgeschlagen: meist fehlt das Leserecht auf die Entitäten
+        noData() {
+            return !this.isLoading && Object.values(this.counts).length > 0 && Object.values(this.counts).every((count) => count === null);
         },
 
         canSeeOrders() {

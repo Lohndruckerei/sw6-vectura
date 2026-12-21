@@ -1,7 +1,7 @@
 {
     "ld-vectura": {
         "sandbox": {
-            "bandHelp": "Die Versand-Sandbox ist eingeschaltet (Vectura-Konfiguration „Sandbox aktiv“): Paketscheine des Testversands sind Muster, es gibt keine Verbindung zu Versanddienstleistern."
+            "bandHelp": "Die Versand-Sandbox ist eingeschaltet (Vectura-Konfiguration „Sandbox aktiv“): Paketscheine des Testversands sind Muster, es gibt keine Verbindung zu Paketdienstn."
         },
         "general": {
             "mainMenuItem": "Versand",
@@ -40,8 +40,8 @@
                 "description": "Woher eine Sendung kommt"
             },
             "carrier": {
-                "title": "Carrier",
-                "description": "Paketdienste und Tracking"
+                "title": "Paketdienste",
+                "description": "Paketdienste und Sendungsverfolgung"
             },
             "calendar": {
                 "title": "Kalender",
@@ -73,7 +73,7 @@
         "overview": {
             "info": {
                 "title": "Was macht Vectura?",
-                "text": "Vectura rechnet Versand, Verpackung und Zusatzservices je Bestellung aus und zeigt den Zustelltermin. Versandarten, Länder und Regeln bleiben Shopware-Standard. Zuerst die Stammdaten: Zonen (wohin), Versandquellen (woher) und Carrier (womit)."
+                "text": "Vectura rechnet Versand, Verpackung und Zusatzservices je Bestellung aus und zeigt den Zustelltermin. Versandarten, Länder und Regeln bleiben Shopware-Standard. Zuerst die Stammdaten: Zonen (wohin), Versandquellen (woher) und Paketdienste (womit)."
             },
             "entries": "1 Eintrag | {count} Einträge",
             "attention": "{count} unvollständig",
@@ -113,12 +113,13 @@
                     "schedule": "Liefer-Countdown und Zustelltermin im Shop, Gruppierung nach Versandquelle",
                     "cost": "EK-Regeln aus Lieferantenrechnungen, Bestell-Schnappschuss, Deckung je Bestellung und Simulator",
                     "neutral": "Neutraler Versand: Standardabsender, neutraler Lieferschein mit Kommission und Referenz",
-                    "labels": "Paketscheine per Carrier-API (GLS, UPS, DPD) mit dem Absender",
+                    "labels": "Paketscheine per Paketdienst-Schnittstelle (GLS, UPS, DPD) mit dem Absender",
                     "mailbox": "Sendungsnummern aus Versandmails von GLS, UPS, DHL und DPD mit Prüfliste",
                     "pickupReady": "Mail „Abholbereit“, sobald die Produktion die Fertigstellung einer Abholbestellung meldet"
                 }
             },
-            "tool": "Werkzeug, keine eigenen Einträge"
+            "tool": "Werkzeug, keine eigenen Einträge",
+            "noData": "Zahlen nur mit Leserecht auf die Versand-Stammdaten. Ohne dieses Recht bleiben die Kennzahlen leer („–“), das ist kein Fehler."
         },
         "tariff": {
             "newTitle": "Neuer Kundentarif",
@@ -280,22 +281,22 @@
                 "none": "Keine (Sendungsnummer von Hand)",
                 "sandbox": "Testversand (Sandbox)"
             },
-            "newTitle": "Neuer Carrier",
-            "placeholderSearch": "Carrier durchsuchen …",
-            "buttonAdd": "Carrier hinzufügen",
-            "emptyTitle": "Noch kein Carrier",
-            "emptySubline": "Carrier sind die Paketdienste, z. B. GLS oder UPS, mit Tracking-Link und Nummernmuster.",
-            "confirmDelete": "Carrier „{name}“ wirklich löschen? Er wird auch aus allen Versandquellen entfernt.",
-            "deleteError": "Der Carrier konnte nicht gelöscht werden. Fehlt das Recht „Löschen“?",
+            "newTitle": "Neuer Paketdienst",
+            "placeholderSearch": "Paketdienste durchsuchen …",
+            "buttonAdd": "Paketdienst hinzufügen",
+            "emptyTitle": "Noch kein Paketdienst",
+            "emptySubline": "Paketdienste sind z. B. GLS oder UPS, mit Link zur Sendungsverfolgung und Nummernmuster.",
+            "confirmDelete": "Paketdienst „{name}“ wirklich löschen? Er wird auch aus allen Versandquellen entfernt.",
+            "deleteError": "Der Paketdienst konnte nicht gelöscht werden. Fehlt das Recht „Löschen“?",
             "info": {
-                "title": "Carrier: womit versendet wird",
-                "text": "Mit Tracking-Link und Nummernmuster erkennt Vectura später Sendungsnummern in Lieferanten-Dateien und Versandmails und baut den Link für den Kunden.",
-                "detail": "Tracking-Link mit Platzhalter {'{'}code{'}'} eintragen und mit einer echten Sendungsnummer testen. Das Nummernmuster ist optional und hilft beim Erkennen in Versandmails."
+                "title": "Paketdienst: womit versendet wird",
+                "text": "Mit Link zur Sendungsverfolgung und Nummernmuster erkennt Vectura später Sendungsnummern in Lieferanten-Dateien und Versandmails und baut den Link für den Kunden.",
+                "detail": "Link zur Sendungsverfolgung mit Platzhalter {'{'}code{'}'} eintragen und mit einer echten Sendungsnummer testen. Das Nummernmuster ist optional und hilft beim Erkennen in Versandmails."
             },
             "state": {
-                "noTrackingUrl": "Ohne Tracking-Link"
+                "noTrackingUrl": "Ohne Link zur Sendungsverfolgung"
             },
-            "filterNoTracking": "Ohne Tracking-Link",
+            "filterNoTracking": "Ohne Link zur Sendungsverfolgung",
             "labelName": "Name",
             "placeholderName": "z. B. GLS",
             "helpName": "Bezeichnung im Admin und in Versandmitteilungen, z. B. „GLS“ oder „DHL Paket“.",
@@ -303,7 +304,7 @@
             "placeholderCode": "z. B. gls",
             "helpCode": "Eindeutiger technischer Schlüssel in Kleinbuchstaben, z. B. „gls“. Wird in Importen und Regeln verwendet.",
             "labelColor": "Farbe",
-            "helpColor": "Feste Kategorie-Farbe des Carrier-Chips laut Designsystem. Beispiel: GLS Cyan, DPD Magenta, DHL Gelb, UPS Key.",
+            "helpColor": "Feste Kategorie-Farbe des Paketdienst-Chips laut Designsystem. Beispiel: GLS Cyan, DPD Magenta, DHL Gelb, UPS Key.",
             "colors": {
                 "c1": "c1 · Cyan",
                 "c2": "c2 · Magenta",
@@ -311,9 +312,9 @@
                 "c4": "c4 · Key"
             },
             "labelActive": "Aktiv",
-            "helpActive": "Inaktive Carrier stehen bei Versandquellen nicht mehr zur Wahl, bestehende Sendungen bleiben erhalten. Beispiel: einen gekündigten Dienst ausschalten.",
+            "helpActive": "Inaktive Paketdienste stehen bei Versandquellen nicht mehr zur Wahl, bestehende Sendungen bleiben erhalten. Beispiel: einen gekündigten Dienst ausschalten.",
             "cardTracking": "Sendungsverfolgung",
-            "labelTrackingUrl": "Tracking-Link",
+            "labelTrackingUrl": "Link zur Sendungsverfolgung",
             "placeholderTrackingUrl": "https://… {'{'}code{'}'}",
             "helpTrackingUrl": "Adresse der Sendungsverfolgung, {'{'}code{'}'} wird durch die Sendungsnummer ersetzt. Beispiel: https://www.ups.com/track?tracknum={'{'}code{'}'}",
             "labelTrackingPattern": "Nummernmuster",
@@ -321,29 +322,29 @@
             "helpTrackingPattern": "Regulärer Ausdruck für die Sendungsnummer, optional. Beispiel UPS: ^1Z[0-9A-Z]{'{'}16{'}'}$ (1Z und 16 Zeichen).",
             "labelTestCode": "Sendungsnummer testen",
             "placeholderTestCode": "z. B. 1Z999AA10123456784",
-            "helpTestCode": "Wird nicht gespeichert. Prüft das Nummernmuster und öffnet den Tracking-Link mit dieser Nummer.",
+            "helpTestCode": "Wird nicht gespeichert. Prüft das Nummernmuster und öffnet den Link zur Sendungsverfolgung mit dieser Nummer.",
             "openTracking": "Tracking öffnen",
             "patternInvalid": "Muster ungültig",
             "patternMatch": "passt",
             "patternNoMatch": "passt nicht",
-            "errorTrackingUrl": "Der Tracking-Link muss mit http:// oder https:// beginnen und {'{'}code{'}'} enthalten.",
+            "errorTrackingUrl": "Der Link zur Sendungsverfolgung muss mit http:// oder https:// beginnen und {'{'}code{'}'} enthalten.",
             "cardMail": "Versandmails",
             "labelMailSenders": "Absender der Versandmails",
             "placeholderMailSenders": "noreply{'@'}gls-group.eu\n{'@'}ups.com",
-            "helpMailSenders": "Absender, an denen Vectura später Versandmails dieses Carriers erkennt. Eine Angabe je Zeile, ganze Adresse oder Domain mit {'@'}, z. B. {'@'}ups.com.",
+            "helpMailSenders": "Absender, an denen Vectura später Versandmails dieses Paketdienstes erkennt. Eine Angabe je Zeile, ganze Adresse oder Domain mit {'@'}, z. B. {'@'}ups.com.",
             "hintMailSenders": "Wird ab der Postfach-Auswertung verwendet.",
-            "helpNotes": "Nur intern sichtbar, z. B. Kundennummer beim Carrier oder Ansprechpartner.",
+            "helpNotes": "Nur intern sichtbar, z. B. Kundennummer beim Paketdienst oder Ansprechpartner.",
             "cardDamage": "Schadensmeldung",
             "labelDamageClaimDays": "Schadensfrist (Tage)",
             "placeholderDamageClaimDays": "z. B. 7",
-            "helpDamageClaimDays": "Frist für die Schadensmeldung beim Versanddienstleister, gerechnet ab Versanddatum. 0 = unverzüglich, leer = nicht gepflegt. Beispiel DHL: „unverzüglich“ → 0, oder die Tage nach eigener Prüfung der AGB eintragen. Vectura gibt keine Rechtsauskunft.",
+            "helpDamageClaimDays": "Frist für die Schadensmeldung beim Paketdienst, gerechnet ab Versanddatum. 0 = unverzüglich, leer = nicht gepflegt. Beispiel DHL: „unverzüglich“ → 0, oder die Tage nach eigener Prüfung der AGB eintragen. Vectura gibt keine Rechtsauskunft.",
             "hintDamageClaimDaysEmpty": "Nicht gepflegt: An Schadensfällen steht keine Frist.",
             "hintDamageClaimDaysImmediately": "Unverzüglich: „Schaden melden bis“ ist der Versandtag.",
             "hintDamageClaimDays": "„Schaden melden bis“ = Versanddatum + diese Tage (eher zu früh als zu spät).",
             "errorDamageClaimDays": "Bitte eine ganze Zahl von 0 bis 365 eintragen oder das Feld leer lassen.",
             "labelDamageClaimUrl": "Link zum Schadensformular",
             "placeholderDamageClaimUrl": "https://…",
-            "helpDamageClaimUrl": "Adresse des Online-Formulars für Schadensmeldungen dieses Versanddienstleisters, z. B. die Seite „Schaden melden“ im DHL-Geschäftskundenportal. Erscheint als Link am Schadensfall.",
+            "helpDamageClaimUrl": "Adresse des Online-Formulars für Schadensmeldungen dieses Paketdiensts, z. B. die Seite „Schaden melden“ im DHL-Geschäftskundenportal. Erscheint als Link am Schadensfall.",
             "errorDamageClaimUrl": "Der Link muss mit http:// oder https:// beginnen und darf höchstens 500 Zeichen lang sein."
         },
         "source": {
@@ -352,16 +353,16 @@
             "buttonAdd": "Versandquelle hinzufügen",
             "emptyTitle": "Noch keine Versandquelle",
             "emptySubline": "Eine Versandquelle ist der Ort, von dem eine Sendung abgeht, z. B. „Interne Produktion“ oder ein Lieferant wie Comdatek.",
-            "confirmDelete": "Versandquelle „{name}“ wirklich löschen? Carrier-Zuordnung, Laufzeiten und Produktionszeiten der Quelle werden mitgelöscht.",
+            "confirmDelete": "Versandquelle „{name}“ wirklich löschen? Zuordnung der Paketdienste, Laufzeiten und Produktionszeiten der Quelle werden mitgelöscht.",
             "deleteError": "Die Versandquelle konnte nicht gelöscht werden. Fehlt das Recht „Löschen“?",
             "info": {
                 "title": "Versandquellen: woher geliefert wird",
                 "text": "Jede Position einer Bestellung kommt aus einer Quelle: Mensura-Vorschlag, sonst LieferLotse-Zuordnung, sonst die Standardquelle. Zwei Quellen bedeuten zwei Sendungen.",
-                "detail": "Typ, Carrier und Annahmeschluss festlegen; die Laufzeit je Zone steht im Reiter „Laufzeiten“. Genau eine aktive Quelle sollte Standard sein."
+                "detail": "Typ, Paketdienst und Annahmeschluss festlegen; die Laufzeit je Zone steht im Reiter „Laufzeiten“. Genau eine aktive Quelle sollte Standard sein."
             },
             "state": {
                 "noSupplier": "Ohne Lieferant",
-                "noCarrier": "Ohne Carrier"
+                "noCarrier": "Ohne Paketdienst"
             },
             "types": {
                 "internal": "Interne Produktion",
@@ -391,8 +392,8 @@
             "helpSupplier": "Positionen dieses Lieferanten werden dieser Quelle zugeordnet. Beispiel: „Comdatek“ – dann kommen alle Comdatek-Positionen als eigene Sendung.",
             "noLieferLotseTitle": "LieferLotse ist nicht installiert",
             "noLieferLotseText": "Ohne LieferLotse lässt sich kein Lieferant zuordnen. Die Quelle kann trotzdem angelegt und als Standard genutzt werden.",
-            "labelCarriers": "Carrier",
-            "placeholderCarriers": "Carrier wählen …",
+            "labelCarriers": "Paketdienste",
+            "placeholderCarriers": "Paketdienste wählen …",
             "helpCarriers": "Paketdienste, mit denen diese Quelle versendet. Beispiel: Interne Produktion mit GLS und DPD.",
             "helpNotes": "Nur intern sichtbar, z. B. Abholzeiten oder Ansprechpartner im Versand.",
             "transit": {
@@ -442,14 +443,14 @@
                 "quantitiesIntro": "Wählen Sie Positionen und Mengen für diesen Schein. Der Rest bleibt offen und geht später mit einem eigenen Schein raus.",
                 "quantity": "Menge",
                 "ofOpen": "von {open} offen",
-                "intro": "Bestellt den Paketschein beim gewählten Versanddienstleister. Die Sendung gilt danach als versendet; mit Häkchen bekommt der Kunde die Versandmail mit dem Link zur Sendungsverfolgung.",
-                "introSandbox": "Testversand (Sandbox): Es entsteht eine Sendungsnummer TEST-… und ein Muster-Paketschein, ohne Verbindung zu einem Versanddienstleister. Die Versandmail geht in den MailCatcher.",
-                "carrier": "Versanddienstleister",
-                "helpCarrier": "Nur Versanddienstleister mit Anbindung, die gerade nutzbar sind. Beispiel: Testversand (Sandbox).",
+                "intro": "Bestellt den Paketschein beim gewählten Paketdienst. Die Sendung gilt danach als versendet; mit Häkchen bekommt der Kunde die Versandmail mit dem Link zur Sendungsverfolgung.",
+                "introSandbox": "Testversand (Sandbox): Es entsteht eine Sendungsnummer TEST-… und ein Muster-Paketschein, ohne Verbindung zu einem Paketdienst. Die Versandmail geht in den MailCatcher.",
+                "carrier": "Paketdienst",
+                "helpCarrier": "Nur Paketdienste mit Anbindung, die gerade nutzbar sind. Beispiel: Testversand (Sandbox).",
                 "weight": "Gewicht (kg, optional)",
                 "helpWeight": "Gewicht des Pakets für den Paketschein. Der Testversand lehnt mehr als 31,5 kg ab, damit sich auch dieser Fehler testen lässt. Beispiel: 2,5.",
                 "notifyCustomer": "Kunden benachrichtigen",
-                "helpNotify": "Schickt die Mail „Ihre Sendung ist unterwegs“ mit Sendungsnummer und Tracking-Link. Beispiel: an lassen, außer der Kunde holt selbst ab.",
+                "helpNotify": "Schickt die Mail „Ihre Sendung ist unterwegs“ mit Sendungsnummer und Link zur Sendungsverfolgung. Beispiel: an lassen, außer der Kunde holt selbst ab.",
                 "submit": "Paketschein erstellen",
                 "success": "Paketschein erstellt: {code}",
                 "successCancelled": "Paketschein storniert.",
@@ -459,7 +460,7 @@
             },
             "tracking": {
                 "title": "Sendungsverfolgung",
-                "help": "Stand beim Versanddienstleister. Ändert sich der Stand, meldet Vectura ihn an Ordo und das Kundenportal.",
+                "help": "Stand beim Paketdienst. Ändert sich der Stand, meldet Vectura ihn an Ordo und das Kundenportal.",
                 "sandboxChip": "Sandbox",
                 "sandboxHelp": "Testsendung: Den Stand per Knopf weiterschalten. Ohne Knopf läuft er nach den Minuten aus der Vectura-Konfiguration von selbst weiter.",
                 "status": {
@@ -499,7 +500,7 @@
             "labelLineItems": "Positionen",
             "labelQuantityUnknown": "Menge unbekannt (weiteres Paket)",
             "helpQuantityUnknown": "Weiteres Paket ohne Stückzahl, z. B. ein zweites Paket derselben Position, dessen Inhalt der Lieferant nicht gemeldet hat.",
-            "labelCarrier": "Versanddienstleister",
+            "labelCarrier": "Paketdienst",
             "placeholderCarrier": "Ohne Auswahl",
             "helpCarrier": "Bestimmt den Verfolgungslink und die Frist für Transportschäden. Beispiel: DHL.",
             "labelTrackingCodes": "Sendungsnummern",
@@ -515,7 +516,7 @@
             "columnOpen": "Offen",
             "columnQuantity": "Menge im Paket",
             "placeholderTrackingCodes": "z. B. 00340434161234567890",
-            "helpTrackingCodes": "Sendungsnummern des Versanddienstleisters, eine je Zeile, z. B. 00340434161234567890 für DHL. Der Versanddienstleister wird aus der Nummer erkannt.",
+            "helpTrackingCodes": "Sendungsnummern des Paketdiensts, eine je Zeile, z. B. 00340434161234567890 für DHL. Der Paketdienst wird aus der Nummer erkannt.",
             "hintTrackingCodes": "Leer lassen bei Spedition, Bote oder Abholung – die Sendung entsteht dann ohne Sendungsverfolgung.",
             "labelNotifyCustomer": "Kunden benachrichtigen",
             "helpNotifyCustomer": "Schickt dem Kunden die Mail „Ihre Sendung ist unterwegs“ mit Positionen und Sendungsnummern. Ausschalten z. B., wenn der Kunde schon telefonisch Bescheid weiß.",
@@ -551,14 +552,14 @@
                 "DELIVERY_NOT_FOUND": "Die Bestellung hat keine Lieferung. Lieferung in der Bestellung anlegen, dann die Sendung erfassen.",
                 "SHIPMENT_NOT_FOUND": "Die Sendung wurde nicht gefunden. Seite neu laden.",
                 "INVALID_INPUT": "Die Eingabe ist unvollständig:",
-                "FORBIDDEN": "Keine Berechtigung: Dafür braucht es das Recht „Versandart einer Bestellung umstellen“ (Vectura).",
+                "FORBIDDEN": "Nur Mitarbeitende mit dem Recht „Versandart umstellen“ (z. B. Logistik) können das.",
                 "UNKNOWN": "Die Sendungen konnten nicht geladen bzw. gespeichert werden (HTTP {status}). Später erneut versuchen.",
                 "DAMAGE_REPORT_NOT_FOUND": "Der Schadensfall wurde nicht gefunden. Seite neu laden."
             },
             "warnings": {
                 "quantity_exceeded": "„{label}“: {reported} gemeldet, bestellt sind {ordered} (Überlieferung). Die Sendung ist trotzdem angelegt.",
                 "tracking_code_invalid": "Sendungsnummer „{code}“ ist ungültig und wurde übersprungen.",
-                "carrier_unknown": "Zu „{code}“ wurde kein Versanddienstleister erkannt; die Nummer steht ohne Verfolgungslink an der Sendung.",
+                "carrier_unknown": "Zu „{code}“ wurde kein Paketdienst erkannt; die Nummer steht ohne Verfolgungslink an der Sendung.",
                 "duplicate_tracking": "Die Sendungsnummern ({codes}) stecken schon in einer Sendung.",
                 "duplicate_added": "Dort wurde eine Position ergänzt. | Dort wurden {count} Positionen ergänzt.",
                 "other": "Hinweis der Schnittstelle: {code}"
@@ -610,7 +611,7 @@
             "success": "Versandart auf „{name}“ umgestellt.",
             "reloadFailed": "Die Versandart ist umgestellt, die Bestellung konnte aber nicht neu geladen werden. Bitte die Seite neu laden.",
             "unknownMethod": "Unbekannte Versandart",
-            "disabledNoPermission": "Keine Berechtigung: Dafür braucht es das Recht „Versandart einer Bestellung umstellen“ (Vectura).",
+            "disabledNoPermission": "Nur Mitarbeitende mit dem Recht „Versandart umstellen“ (z. B. Logistik) können das.",
             "disabledLoading": "Die Bestellung wird noch geladen.",
             "disabledNoDelivery": "Die Bestellung hat keine Lieferung, deren Versandart sich umstellen ließe.",
             "disabledOpenEdits": "Erst die offenen Änderungen an der Bestellung speichern oder verwerfen, dann die Versandart umstellen.",
@@ -638,7 +639,7 @@
                 "SHIPPING_METHOD_NOT_FOUND": "Die gewählte Versandart gibt es nicht mehr. Seite neu laden und eine andere wählen.",
                 "UNCHANGED": "Die Bestellung hat diese Versandart schon. Bitte eine andere wählen.",
                 "INVALID_INPUT": "Die Eingabe ist unvollständig:",
-                "FORBIDDEN": "Keine Berechtigung: Dafür braucht es das Recht „Versandart einer Bestellung umstellen“ (Vectura).",
+                "FORBIDDEN": "Nur Mitarbeitende mit dem Recht „Versandart umstellen“ (z. B. Logistik) können das.",
                 "UNKNOWN": "Die Versandart konnte nicht umgestellt werden (HTTP {status}). Die Bestellung ist unverändert; später erneut versuchen."
             }
         },
@@ -652,35 +653,35 @@
             "receivedAt": "erhalten am {date}",
             "deadline": "Schaden melden bis {date} ({days} Tage ab Versand)",
             "deadlineImmediately": "Schaden unverzüglich melden (Versandtag {date})",
-            "deadlineUnknown": "Keine Schadensfrist gepflegt (Versanddienstleister › Schadensmeldung).",
+            "deadlineUnknown": "Keine Schadensfrist gepflegt (Paketdienst › Schadensmeldung).",
             "overdueHint": "bitte trotzdem sofort melden.",
             "reportedAt": "gemeldet am {date}",
             "reference": "Aktenzeichen {reference}",
             "reportedBy": "eingetragen von {name}",
             "openForm": "Schadensformular öffnen",
             "noForm": "Kein Schadensformular hinterlegt",
-            "helpNoForm": "Den Link pflegst du am Versanddienstleister unter „Schadensmeldung“.",
+            "helpNoForm": "Den Link pflegst du am Paketdienst unter „Schadensmeldung“.",
             "buttonCopy": "Kopieren",
             "buttonShowData": "Daten anzeigen",
             "buttonHideData": "Daten ausblenden",
             "labelData": "Daten für das Schadensformular",
-            "helpData": "Versanddienstleister, Sendungsnummern, Versanddatum, Empfänger und Inhalt mit Warenwert netto, z. B. zum Einfügen in das DHL-Schadensformular.",
+            "helpData": "Paketdienst, Sendungsnummern, Versanddatum, Empfänger und Inhalt mit Warenwert netto, z. B. zum Einfügen in das DHL-Schadensformular.",
             "valueIncomplete": "Warenwert unvollständig: Bei mindestens einer Position ist die Menge unbekannt.",
             "copied": "Daten in die Zwischenablage kopiert.",
             "copyFailed": "Kopieren nicht möglich. Bitte den Text unten markieren und kopieren.",
             "buttonReport": "Als gemeldet markieren",
             "buttonEditReport": "Meldung ändern",
             "reportTitle": "Schadensmeldung eintragen – {number}",
-            "reportIntro": "Trag ein, wann der Schaden beim Versanddienstleister gemeldet wurde. Ordo erhält die Meldung mit dem Aktenzeichen.",
+            "reportIntro": "Trag ein, wann der Schaden beim Paketdienst gemeldet wurde. Ordo erhält die Meldung mit dem Aktenzeichen.",
             "labelReportedAt": "Gemeldet am",
-            "helpReportedAt": "Tag der Meldung beim Versanddienstleister, z. B. heute, wenn du das Formular gerade abgeschickt hast.",
+            "helpReportedAt": "Tag der Meldung beim Paketdienst, z. B. heute, wenn du das Formular gerade abgeschickt hast.",
             "labelReference": "Aktenzeichen",
             "placeholderReference": "z. B. DHL-123456",
-            "helpReference": "Vorgangsnummer, die der Versanddienstleister nach der Meldung vergibt, z. B. „DHL-123456“ aus der Bestätigungsmail.",
+            "helpReference": "Vorgangsnummer, die der Paketdienst nach der Meldung vergibt, z. B. „DHL-123456“ aus der Bestätigungsmail.",
             "errorReferenceLength": "Höchstens {max} Zeichen.",
             "buttonReportConfirm": "Meldung speichern",
             "successReported": "Schadensmeldung gespeichert.",
-            "deadlineCarrierUnknown": "Versanddienstleister der Sendung unbekannt – Frist und Formular nicht verfügbar.",
+            "deadlineCarrierUnknown": "Paketdienst der Sendung unbekannt – Frist und Formular nicht verfügbar.",
             "shipmentCount": "1 Sendung betroffen | {count} Sendungen betroffen",
             "shipmentNoTracking": "Sendung ohne Sendungsnummer"
         },
@@ -898,7 +899,7 @@
             "reachableWithReason": "Mit Hinweis",
             "reachable": "Erreichbar",
             "defaultSource": "Standardquelle",
-            "carrierTitle": "Angenommener Carrier: erster aktiver Carrier der Versandquelle",
+            "carrierTitle": "Angenommener Paketdienst: erster aktiver Paketdienst der Versandquelle",
             "reasons": {
                 "too_late": "Zu spät",
                 "no_delivery_day": "Kein Liefertag",
@@ -938,7 +939,7 @@
             "filterState": "Stand",
             "filterAll": "Alle",
             "carrierLabel": "Paketdienst",
-            "carrierHelp": "Versanddienstleister für „Paketschein erstellen“. Nur Anbindungen, die gerade nutzbar sind, z. B. Testversand (Sandbox).",
+            "carrierHelp": "Paketdienst für „Paketschein erstellen“. Nur Anbindungen, die gerade nutzbar sind, z. B. Testversand (Sandbox).",
             "labelButton": "Paketschein erstellen",
             "labelHelp": "Bestellt den Paketschein bei {carrier} und meldet die Sendung als versendet. Das PDF öffnet sich zum Drucken.",
             "labelBulk": "Paketscheine erstellen ({count})",
@@ -1085,10 +1086,11 @@
                 "emptyText": "Gemeldete Sendungen erscheinen hier.",
                 "time": "Uhrzeit",
                 "order": "Bestellung",
-                "carrier": "Paketdienst",
+                "carrier": "Paketdienst / Abholung",
                 "tracking": "Sendungsnummer(n)",
                 "positions": "Positionen",
                 "actor": "Gemeldet von",
+                "actorAuto": "automatisch (Ordo)",
                 "status": "Status",
                 "status_shipped": "Versendet",
                 "status_cancelled": "Storniert"
@@ -1232,6 +1234,22 @@
             "overdue": "überfällig",
             "dueToday": "heute fällig",
             "returnsExpected": "Retouren erwartet"
+        }
+    },
+    "global": {
+        "entities": {
+            "ld_vectura_shipment": "Sendung",
+            "ld_vectura_source_carrier": "Paketdienst einer Versandquelle",
+            "ld_vectura_format_tier": "Formatstaffel",
+            "ld_vectura_damage_report": "Transportschaden",
+            "ld_vectura_calendar": "Kalender",
+            "ld_vectura_shipping_cost": "Versandkosten",
+            "ld_vectura_zone_country": "Land einer Zone",
+            "ld_vectura_tariff": "Kundentarif",
+            "ld_vectura_carrier": "Paketdienst",
+            "ld_vectura_production_profile": "Produktionsprofil",
+            "ld_vectura_source": "Versandquelle",
+            "ld_vectura_zone": "Zone"
         }
     },
     "sw-privileges": {

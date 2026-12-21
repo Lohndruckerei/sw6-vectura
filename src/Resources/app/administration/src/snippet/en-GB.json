@@ -118,7 +118,8 @@
                     "pickupReady": "\"Ready for pickup\" email as soon as production reports a pickup order as finished"
                 }
             },
-            "tool": "Tool, no entries of its own"
+            "tool": "Tool, no entries of its own",
+            "noData": "Figures need read access to the shipping master data. Without it the figures stay empty (“–”); this is not an error."
         },
         "tariff": {
             "newTitle": "New customer tariff",
@@ -551,7 +552,7 @@
                 "DELIVERY_NOT_FOUND": "The order has no delivery. Create a delivery in the order, then record the shipment.",
                 "SHIPMENT_NOT_FOUND": "The shipment was not found. Reload the page.",
                 "INVALID_INPUT": "The input is incomplete:",
-                "FORBIDDEN": "No permission: this requires the right “Change the shipping method of an order” (Vectura).",
+                "FORBIDDEN": "Only staff with the right “Change shipping method” (e.g. logistics) can do this.",
                 "UNKNOWN": "Shipments could not be loaded or saved (HTTP {status}). Please try again later.",
                 "DAMAGE_REPORT_NOT_FOUND": "The damage case was not found. Reload the page."
             },
@@ -610,7 +611,7 @@
             "success": "Shipping method changed to \"{name}\".",
             "reloadFailed": "The shipping method has been changed, but the order could not be reloaded. Please reload the page.",
             "unknownMethod": "Unknown shipping method",
-            "disabledNoPermission": "No permission: this requires the right “Change the shipping method of an order” (Vectura).",
+            "disabledNoPermission": "Only staff with the right “Change shipping method” (e.g. logistics) can do this.",
             "disabledLoading": "The order is still loading.",
             "disabledNoDelivery": "The order has no delivery whose shipping method could be changed.",
             "disabledOpenEdits": "Save or discard the open changes to the order first, then change the shipping method.",
@@ -638,7 +639,7 @@
                 "SHIPPING_METHOD_NOT_FOUND": "The selected shipping method no longer exists. Reload the page and select another one.",
                 "UNCHANGED": "The order already has this shipping method. Please select another one.",
                 "INVALID_INPUT": "The input is incomplete:",
-                "FORBIDDEN": "No permission: this requires the right “Change the shipping method of an order” (Vectura).",
+                "FORBIDDEN": "Only staff with the right “Change shipping method” (e.g. logistics) can do this.",
                 "UNKNOWN": "The shipping method could not be changed (HTTP {status}). The order is unchanged; try again later."
             }
         },
@@ -1085,7 +1086,7 @@
                 "emptyText": "Reported shipments appear here.",
                 "time": "Time",
                 "order": "Order",
-                "carrier": "Carrier",
+                "carrier": "Carrier / pickup",
                 "tracking": "Tracking number(s)",
                 "positions": "Items",
                 "actor": "Reported by",
@@ -1232,6 +1233,22 @@
             "overdue": "overdue",
             "dueToday": "due today",
             "returnsExpected": "Returns expected"
+        }
+    },
+    "global": {
+        "entities": {
+            "ld_vectura_shipment": "Shipment",
+            "ld_vectura_source_carrier": "Carrier of a shipping source",
+            "ld_vectura_format_tier": "Format tier",
+            "ld_vectura_damage_report": "Transport damage",
+            "ld_vectura_calendar": "Calendar",
+            "ld_vectura_shipping_cost": "Shipping costs",
+            "ld_vectura_zone_country": "Country of a zone",
+            "ld_vectura_tariff": "Customer tariff",
+            "ld_vectura_carrier": "Carrier",
+            "ld_vectura_production_profile": "Production profile",
+            "ld_vectura_source": "Shipping source",
+            "ld_vectura_zone": "Zone"
         }
     },
     "sw-privileges": {
