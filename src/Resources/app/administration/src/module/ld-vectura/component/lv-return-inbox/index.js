@@ -70,7 +70,7 @@ export default {
                             <ldd-chip
                                 v-if="position.custom"
                                 color="neutral"
-                                icon="regular-pencil"
+                                icon="regular-tools"
                                 :label="$tc('ld-vectura.dispatch.returns.custom')"
                                 :title="$tc('ld-vectura.dispatch.returns.custom')"
                             />

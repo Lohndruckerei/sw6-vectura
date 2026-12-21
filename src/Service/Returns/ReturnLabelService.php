@@ -9,6 +9,7 @@ use Lohndruckerei\Vectura\Service\Carrier\CarrierAdapterException;
 use Lohndruckerei\Vectura\Service\Carrier\CarrierAdapterRegistry;
 use Lohndruckerei\Vectura\Service\Label\LabelMediaStore;
 use Lohndruckerei\Vectura\Service\LabelService;
+use Lohndruckerei\Vectura\Service\Sandbox\SandboxCarrierAdapter;
 use Lohndruckerei\Vectura\Service\Sender\SenderProvider;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Uuid\Uuid;
@@ -108,6 +109,8 @@ class ReturnLabelService
 
         return [
             'success' => true, 'manual' => false, 'shipmentId' => null, 'carrier' => (string) $carrier['code'],
+            // Anzeigename für Texte an den Kunden („geben Sie es bei … ab“); im Testversand null (dann „beim Paketdienst“)
+            'carrierName' => $carrier['adapter'] === SandboxCarrierAdapter::KEY ? null : (string) $carrier['name'],
             'trackingCode' => $label['trackingCode'], 'mediaId' => $mediaId, 'documentId' => null, 'error' => null,
         ];
     }
