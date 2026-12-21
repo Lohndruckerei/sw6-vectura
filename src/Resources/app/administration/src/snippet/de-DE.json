@@ -1004,6 +1004,12 @@
             "notifyHelp": "Schickt dem Kunden die Mail „Deine Sendung ist unterwegs“ mit der Sendungsnummer. Vorgabe: an, sobald eine Nummer eingetragen ist.",
             "shipButton": "Als versendet melden",
             "shipped": "Bestellung {number}: als versendet gemeldet.",
+            "pickedUpDone": "Bestellung {number}: als abgeholt gemeldet.",
+            "bulkDialog": {
+                "title": "{count} Paketschein erstellen | {count} Paketscheine erstellen",
+                "text": "Für jede der folgenden Bestellungen wird ein eigener Paketschein angelegt (eine Sendung je Bestellung, nichts wird zusammengelegt). Kunden mit Mailwunsch bekommen sofort ihre Versandmail. | Für jede der folgenden {count} Bestellungen wird ein eigener Paketschein angelegt (eine Sendung je Bestellung, nichts wird zusammengelegt). Kunden mit Mailwunsch bekommen sofort ihre Versandmail.",
+                "confirm": "Paketschein erstellen | {count} Paketscheine erstellen"
+            },
             "shipFailed": "Bestellung {number}: nicht gemeldet. {detail}",
             "loadError": "Die Liste konnte nicht geladen werden. {detail}",
             "filterToday": "Heute fällig",

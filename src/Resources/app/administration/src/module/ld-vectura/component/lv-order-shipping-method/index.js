@@ -40,11 +40,18 @@ export default {
             type: String,
             required: true,
         },
+        /** Ohne Bestellseite (Versand-Arbeitsplatz): die Bestellung selbst laden, nicht aus dem Store der Bestellseite. */
+        standalone: {
+            type: Boolean,
+            required: false,
+            default: false,
+        },
     },
 
     data() {
         return {
             isOpen: false,
+            ownOrder: null,
             shippingMethods: [],
             isLoadingMethods: false,
             selectedId: null,
@@ -69,12 +76,12 @@ export default {
         },
 
         order() {
-            return this.orderStore.order;
+            return this.standalone ? this.ownOrder : this.orderStore.order;
         },
 
         /** Offene Änderungen in Shopwares Bestellbearbeitung: erst speichern oder verwerfen. */
         hasOpenEdits() {
-            return !!this.orderStore.isEditing;
+            return !this.standalone && !!this.orderStore.isEditing;
         },
 
         delivery() {
@@ -84,6 +91,10 @@ export default {
         disabledReason() {
             if (!this.canEdit) {
                 return this.$tc('ld-vectura.shippingMethod.disabledNoPermission');
+            }
+            if (this.standalone && !this.order) {
+                // wird erst beim Öffnen geladen (viele Karten auf einer Seite)
+                return null;
             }
             if (!this.order) {
                 return this.$tc('ld-vectura.shippingMethod.disabledLoading');
@@ -185,6 +196,17 @@ export default {
     },
 
     methods: {
+        async loadOwnOrder() {
+            const criteria = new Criteria(1, 1);
+            criteria.addAssociation('deliveries.shippingMethod');
+            criteria.addAssociation('currency');
+            try {
+                this.ownOrder = await this.repositoryFactory.create('order').get(this.orderId, Shopware.Context.api, criteria);
+            } catch (error) {
+                this.ownOrder = null;
+            }
+        },
+
         methodName(id) {
             if (!id) {
                 return '–';
@@ -292,6 +314,13 @@ export default {
             if (this.disabledReason) {
                 return;
             }
+            if (this.standalone) {
+                // frisch laden: Versandart kann sich seit dem letzten Öffnen geändert haben
+                await this.loadOwnOrder();
+                if (this.disabledReason) {
+                    return;
+                }
+            }
             this.isOpen = true;
             this.error = null;
             this.result = null;
@@ -352,6 +381,11 @@ export default {
          * nicht, der Knopf ist dann gesperrt.
          */
         async reloadOrder() {
+            if (this.standalone) {
+                await this.loadOwnOrder();
+
+                return;
+            }
             const store = this.orderStore;
             const repository = this.repositoryFactory.create('order');
             const oldContext = store.versionContext;

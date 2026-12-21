@@ -1004,6 +1004,12 @@
             "notifyHelp": "Sends the customer the mail “Your shipment is on its way” with the tracking number. Default: on once a number is entered.",
             "shipButton": "Mark as shipped",
             "shipped": "Order {number}: reported as shipped.",
+            "pickedUpDone": "Order {number}: reported as picked up.",
+            "bulkDialog": {
+                "title": "Create {count} shipping label | Create {count} shipping labels",
+                "text": "A separate shipping label is created for each of the following orders (one shipment per order, nothing is combined). Customers who want mail get their shipping mail right away. | A separate shipping label is created for each of the following {count} orders (one shipment per order, nothing is combined). Customers who want mail get their shipping mail right away.",
+                "confirm": "Create shipping label | Create {count} shipping labels"
+            },
             "shipFailed": "Order {number}: not reported. {detail}",
             "loadError": "The list could not be loaded. {detail}",
             "filterToday": "Due today",

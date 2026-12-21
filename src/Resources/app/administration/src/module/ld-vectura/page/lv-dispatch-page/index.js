@@ -248,11 +248,12 @@ export default {
                 <span class="lv-dispatch__customer">{{ order.customer || '–' }}</span>
                 <span class="lv-dispatch__place">{{ placeLabel(order) }}</span>
                 <span class="lv-dispatch__method">{{ order.shippingMethod }}</span>
-                <router-link
+                <lv-order-shipping-method
                     class="lv-dispatch__change-method"
-                    :to="{ name: 'sw.order.detail.general', params: { id: order.orderId } }"
-                    :title="$tc('ld-vectura.dispatch.changeMethodTitle')"
-                >{{ $tc('ld-vectura.dispatch.changeMethod') }}</router-link>
+                    :order-id="order.orderId"
+                    standalone
+                    @changed="load"
+                />
                 <span class="lv-dispatch__spacer"></span>
                 <ldd-status
                     :state="order.complete ? 'ok' : 'warn'"
@@ -578,6 +579,28 @@ export default {
             </template>
         </sw-modal>
     </div>
+    <!-- Mehrere Paketscheine auf einmal: Zusammenfassung und Bestätigung (V-3) -->
+    <div v-if="bulkDialog" class="lv-dispatch__modal-host">
+        <sw-modal
+            :class="['lv-dispatch__modal', lddDesignClass]"
+            :title="$tc('ld-vectura.dispatch.bulkDialog.title', bulkDialog.orders.length, { count: bulkDialog.orders.length })"
+            variant="small"
+            @modal-close="bulkDialog = null"
+        >
+            <p>{{ $tc('ld-vectura.dispatch.bulkDialog.text', bulkDialog.orders.length, { count: bulkDialog.orders.length }) }}</p>
+            <ul class="lv-dispatch__partial-list">
+                <li v-for="order in bulkDialog.orders" :key="order.orderId">
+                    {{ order.orderNumber }} · {{ order.customer || '–' }}
+                </li>
+            </ul>
+            <template #modal-footer>
+                <mt-button size="small" variant="secondary" @click="bulkDialog = null">{{ $tc('global.default.cancel') }}</mt-button>
+                <mt-button size="small" variant="primary" :disabled="busy || undefined" @click="confirmBulk">
+                    {{ $tc('ld-vectura.dispatch.bulkDialog.confirm', bulkDialog.orders.length, { count: bulkDialog.orders.length }) }}
+                </mt-button>
+            </template>
+        </sw-modal>
+    </div>
 </ldd-workspace-frame>`,
 
     // Rahmen des Arbeitsplatzes: `canEdit` ist falsch im reinen Ansehen-Modus (DESIGN 7.12)
@@ -595,6 +618,7 @@ export default {
             busy: false,
             loadError: null,
             checked: {},
+            bulkDialog: null,
             entries: {},
             results: [],
             bulkOpen: false,
@@ -1218,7 +1242,7 @@ export default {
             return this.send(this.checkedOrders.map((order) => this.toEntry(order, true)), this.checkedOrders);
         },
 
-        async send(entries, orders) {
+        async send(entries, orders, doneKey = 'shipped') {
             if (this.busy || entries.length === 0) {
                 return;
             }
@@ -1231,7 +1255,7 @@ export default {
                     orderId: result.orderId,
                     ok: result.ok,
                     text: result.ok
-                        ? this.$tc('ld-vectura.dispatch.shipped', 0, { number: numbers[result.orderId] ?? result.orderId })
+                        ? this.$tc(`ld-vectura.dispatch.${doneKey}`, 0, { number: numbers[result.orderId] ?? result.orderId })
                         : this.$tc('ld-vectura.dispatch.shipFailed', 0, { number: numbers[result.orderId] ?? result.orderId, detail: result.error }),
                 }));
                 (response?.results ?? []).filter((result) => result.ok).forEach((result) => {
@@ -1285,7 +1309,7 @@ export default {
                 notifyCustomer: false,
                 externalId: newExternalId(),
                 carrierName: this.$tc('ld-vectura.dispatch.outbox.pickupCarrier'),
-            }], [order]);
+            }], [order], 'pickedUpDone');
         },
 
         openPartial(order) {
@@ -1444,7 +1468,17 @@ export default {
                 return this.labelOne(this.checkedOrders[0], true);
             }
 
-            return this.labels(this.checkedOrders, true);
+            // mehrere Bestellungen: erst zusammenfassen und bestätigen lassen (V-3), nicht sofort je Bestellung eine Sendung
+            this.bulkDialog = { orders: [...this.checkedOrders] };
+
+            return null;
+        },
+
+        confirmBulk() {
+            const orders = this.bulkDialog?.orders ?? [];
+            this.bulkDialog = null;
+
+            return this.labels(orders, true);
         },
 
         async labels(orders, onlyChecked, custom = null) {
