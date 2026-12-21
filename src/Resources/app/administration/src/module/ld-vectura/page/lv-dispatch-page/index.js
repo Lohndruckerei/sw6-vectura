@@ -601,7 +601,9 @@ export default {
             term: this.$route.query.term ?? '',
             untilTomorrow: this.$route.query.until === '1' || storedFilters(this.$route.query).until === true,
             // Standard: überfällig und heute fällig (B4); „Alle“ zeigt auch später Fälliges
-            showAll: this.$route.query.all === '1' || storedFilters(this.$route.query).all === true,
+            // Vorgabe seit Gesamttest G-7: alle versandbereiten Aufträge zeigen, nichts hinter „Heute fällig“ verstecken (gemerkte Wahl und Adresse gelten weiter)
+            showAll: this.$route.query.all === '1'
+                || (!('all' in this.$route.query) && !('until' in this.$route.query) && storedFilters(this.$route.query).all !== false),
             onlyComplete: this.$route.query.complete === '1' || storedFilters(this.$route.query).complete === true,
             partial: null,
             labelDialog: null,

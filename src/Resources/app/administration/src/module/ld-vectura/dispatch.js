@@ -162,9 +162,9 @@ export function pickupSummary() {
 /** Dringlichkeiten der Standardansicht „Heute fällig“ (wie die Liste im Arbeitsplatz) */
 export const DEFAULT_VISIBLE_URGENCY = ['overdue', 'today', 'none'];
 
-/** Zähler = sichtbare Liste: nur, was die Standardansicht zeigt (V3) */
+/** Zähler = alle versandbereiten Aufträge (Gesamttest G-7/G-27); die Warnung `warn` kommt weiter nur von überfälligen (`hasOverdue`). */
 export function visibleCount(data) {
-    return (data?.orders ?? []).filter((order) => DEFAULT_VISIBLE_URGENCY.includes(order.urgency)).length;
+    return (data?.orders ?? []).length;
 }
 
 export function hasOverdue(data) {
