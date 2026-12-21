@@ -1093,6 +1093,8 @@
                 "sender": "Sender",
                 "deliveryNote": "Enclose the customer's delivery note",
                 "reference": "Reference",
+                "open": "Open and print the delivery note",
+                "openError": "The customer's delivery note could not be opened.",
                 "commission": "Commission"
             },
             "outbox": {

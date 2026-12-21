@@ -29,6 +29,7 @@ final class ShipRightTest extends TestCase
         yield 'Storno' => [ShipmentController::class, 'api.action.ld_vectura.shipment.cancel', ['ld_vectura.ship']];
         yield 'Versandart umstellen' => [ShippingMethodController::class, 'api.action.ld_vectura.order.shipping_method', $write];
         yield 'Schaden gemeldet' => [DamageReportController::class, 'api.action.ld_vectura.damage_report.reported', ['ld_vectura.damage', 'order:update']];
+        yield 'Kunden-Lieferschein' => [\Lohndruckerei\Vectura\Controller\DeliveryNoteController::class, 'api.action.ld_vectura.order.delivery_note', ['ld_vectura_shipment:read', 'order:read']];
         yield 'Sendungen lesen' => [ShipmentController::class, 'api.action.ld_vectura.shipment.list', ['order:read']];
         yield 'Schadensfälle lesen' => [DamageReportController::class, 'api.action.ld_vectura.damage_report.list', ['order:read']];
     }

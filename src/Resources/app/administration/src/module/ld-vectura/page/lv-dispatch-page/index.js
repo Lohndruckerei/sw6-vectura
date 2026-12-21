@@ -1,5 +1,5 @@
 import './lv-dispatch-page.scss';
-import { apiErrorMessage, labelPdfUrl } from '../../component/lv-order-shipments/shipments';
+import { apiErrorMessage, deliveryNoteUrl, labelPdfUrl } from '../../component/lv-order-shipments/shipments';
 import {
     DEFAULT_AREA, DISPATCH_AREAS, DISPATCH_ROUTE, POSITION_ICON, URGENCY_STATE, cancelLabel, createLabel, shipReplacement, fetchLabelCarriers, fetchList,
     fetchShippedToday, newExternalId, newLabelReference, releasePartial, reportPickupReady, shipOrders, shippableSet,
@@ -287,6 +287,7 @@ export default {
                     {{ $tc('ld-vectura.dispatch.neutral.sender') }}: {{ [order.neutral.sender.company, order.neutral.sender.name, order.neutral.sender.address].filter(Boolean).join(', ') }}
                 </span>
                 <ldd-chip v-if="order.neutral.deliveryNote" color="c2" icon="regular-file-text" :label="$tc('ld-vectura.dispatch.neutral.deliveryNote')" />
+                <a v-if="order.neutral.deliveryNote" href="#" class="lv-dispatch__note-link" @click.prevent="openDeliveryNote(order)">{{ $tc('ld-vectura.dispatch.neutral.open') }}</a>
                 <span v-if="order.neutral.reference">{{ $tc('ld-vectura.dispatch.neutral.reference') }}: {{ order.neutral.reference }}</span>
                 <span v-if="order.neutral.commission">{{ $tc('ld-vectura.dispatch.neutral.commission') }}: {{ order.neutral.commission }}</span>
             </div>
@@ -1353,6 +1354,22 @@ export default {
                     };
                 }),
             };
+        },
+
+        /** Kunden-Lieferschein (private Media) über die Admin-API holen und in einem neuen Fenster öffnen (G-26). */
+        async openDeliveryNote(order) {
+            const win = window.open('', '_blank');
+            try {
+                const url = await deliveryNoteUrl(order.orderId);
+                if (win) {
+                    win.location.href = url;
+                } else {
+                    window.open(url, '_blank');
+                }
+            } catch (error) {
+                win?.close();
+                notifyError(this.$tc('ld-vectura.dispatch.neutral.openError'));
+            }
         },
 
         openReplacement(item) {

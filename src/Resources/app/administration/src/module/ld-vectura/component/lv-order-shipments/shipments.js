@@ -37,6 +37,17 @@ export async function labelPdfUrl(mediaId) {
 }
 
 /**
+ * Lieferschein des Kunden (neutraler Versand, private Media der Bestellung) über die Admin-API holen; gibt eine Blob-Adresse für ein neues Fenster.
+ */
+export async function deliveryNoteUrl(orderId) {
+    const response = await api.get(`/_action/ld-vectura/order/${orderId}/delivery-note`, { responseType: 'blob' });
+    const data = response?.data ?? response;
+    const type = response?.headers?.['content-type'] ?? 'application/pdf';
+
+    return URL.createObjectURL(new Blob([data], { type }));
+}
+
+/**
  * Fehler der API als lesbaren Satz: bekannter Vectura-Code → Snippet (mit Grund der API dahinter), sonst Text nach `apiErrorText`
  * der Vorlage (403, offline, Grund vom Server) bzw. HTTP-Status.
  */

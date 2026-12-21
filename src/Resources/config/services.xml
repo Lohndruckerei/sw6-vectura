@@ -289,6 +289,12 @@
             <argument type="service" id="Lohndruckerei\Vectura\Service\Pickup\PickupReadySubscriber"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\OutboxService"/>
         </service>
+        <!-- Lieferschein des Kunden (neutraler Versand, G-26): private Media der Bestellung ausliefern -->
+        <service id="Lohndruckerei\Vectura\Controller\DeliveryNoteController" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="media.repository"/>
+            <argument type="service" id="Shopware\Core\Content\Media\MediaService"/>
+        </service>
         <!-- Auftragsweg: Schritt „Paketschein“/„Abholung“ (Ordo ordo.position_path.collect, nur über den Namen) -->
         <service id="Lohndruckerei\Vectura\Service\Dispatch\OrdoPathSubscriber">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader"/>

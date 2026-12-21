@@ -1093,6 +1093,8 @@
                 "sender": "Absender",
                 "deliveryNote": "Lieferschein des Kunden beilegen",
                 "reference": "Referenz",
+                "open": "Lieferschein öffnen und ausdrucken",
+                "openError": "Der Lieferschein des Kunden konnte nicht geöffnet werden.",
                 "commission": "Kommission"
             },
             "outbox": {
