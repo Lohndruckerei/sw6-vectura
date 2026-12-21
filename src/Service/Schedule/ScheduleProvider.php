@@ -47,8 +47,8 @@ class ScheduleProvider
         private readonly SystemConfigService $systemConfig,
         private readonly PickupSupplierLookup $supplierLookup,
         private readonly ?CartService $cartService = null,
-        ?\Closure $clock = null,
         private readonly ?object $ordoCalendar = null,
+        ?\Closure $clock = null,
     ) {
         $this->builder = new ScheduleBuilder();
         $this->zoneMatcher = new ZoneMatcher();

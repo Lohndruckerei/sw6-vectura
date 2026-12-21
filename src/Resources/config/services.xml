@@ -39,7 +39,6 @@
             <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
             <argument type="service" id="Lohndruckerei\Vectura\Service\Pickup\PickupSupplierLookup"/>
             <argument type="service" id="Shopware\Core\Checkout\Cart\SalesChannel\CartService" on-invalid="null"/>
-            <argument type="null"/>
             <!-- zentraler Arbeitstage-Kalender von Ordo (Vertrag 1.29), nur wenn Ordo aktiv ist -->
             <argument type="service" id="ordo.work_calendar" on-invalid="null"/>
         </service>

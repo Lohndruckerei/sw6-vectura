@@ -157,6 +157,7 @@ final class ScheduleProviderTest extends TestCase
             $config,
             $suppliers,
             null,
+            null,
             static fn (): \DateTimeImmutable => new \DateTimeImmutable('2026-12-07 10:00', ScheduleCalculator::timezone()),
         );
     }
