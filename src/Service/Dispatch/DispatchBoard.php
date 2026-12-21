@@ -260,6 +260,8 @@ final class DispatchBoard
                 'pickupReadyAt' => \is_string($pickupReady['at'] ?? null) ? $pickupReady['at'] : null,
                 // neutraler Versand (Kundenabsender, Kunden-Lieferschein, Referenz, Kommission), sonst null (G-26)
                 'neutral' => \is_array($row['neutral'] ?? null) ? $row['neutral'] : null,
+                // letzte Umstellung der Versandart (wer, wann, Versandkosten vorher/nachher), sonst null
+                'methodChange' => \is_array($row['methodChange'] ?? null) ? $row['methodChange'] : null,
                 'deliveryDate' => null,
                 'positions' => [],
             ];

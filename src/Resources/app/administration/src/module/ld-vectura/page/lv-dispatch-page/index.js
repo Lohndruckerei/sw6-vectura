@@ -293,6 +293,17 @@ export default {
                 <span v-if="order.neutral.commission">{{ $tc('ld-vectura.dispatch.neutral.commission') }}: {{ order.neutral.commission }}</span>
             </div>
 
+            <p v-if="order.methodChange" class="lv-dispatch__method-change">
+                <mt-icon name="regular-exchange-s" size="14px" />
+                {{ $tc('ld-vectura.dispatch.methodChange', 0, {
+                    from: order.methodChange.fromName || '–',
+                    to: order.methodChange.toName || '–',
+                    costs: methodChangeCosts(order.methodChange),
+                    user: order.methodChange.userName || '–',
+                    date: formatDateTime(order.methodChange.at),
+                }) }}
+            </p>
+
             <p v-if="order.related && order.related.length > 0" class="lv-dispatch__related">
                 <mt-icon name="regular-lightbulb" size="14px" />
                 {{ $tc('ld-vectura.dispatch.outbox.related', order.related.length, { count: order.related.length }) }}
@@ -898,6 +909,11 @@ export default {
         formatDate,
         formatTime,
         formatDateTime,
+        methodChangeCosts(change) {
+            const money = (value) => (value === null || value === undefined ? '–' : Shopware.Utils.format.currency(Number(value), 'EUR'));
+
+            return `${money(change.shippingBefore)} → ${money(change.shippingAfter)}`;
+        },
 
         /** Versanddienstleister mit nutzbarer Anbindung; ohne Recht oder Anbindung bleibt der Paketschein aus. */
         async loadLabelCarriers() {

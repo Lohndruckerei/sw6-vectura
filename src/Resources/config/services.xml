@@ -266,6 +266,7 @@
             <argument type="service" id="logger"/>
             <argument type="service" id="version.repository"/>
             <argument type="service" id="version_commit.repository"/>
+            <argument type="service" id="user.repository"/>
         </service>
         <service id="Lohndruckerei\Vectura\Controller\ShippingMethodController" public="true">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Pickup\ShippingMethodChanger"/>

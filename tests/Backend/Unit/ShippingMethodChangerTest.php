@@ -185,7 +185,32 @@ final class ShippingMethodChangerTest extends TestCase
         $result = $changer->change(self::ORDER, ['shippingMethodId' => self::UPS], Context::createDefaultContext());
 
         self::assertFalse($result['dryRun']);
-        self::assertSame(['createVersion', 'merge'], array_column($this->orders->writes, 0));
+        // danach der Vermerk an der Bestellung (Protokoll der Umstellung)
+        self::assertSame(['createVersion', 'merge', 'update'], array_column($this->orders->writes, 0));
+    }
+
+    public function testLogEntriesKeepLastTwenty(): void
+    {
+        $at = new \DateTimeImmutable('2026-12-21 10:00:00', new \DateTimeZone('UTC'));
+        $entries = [];
+        for ($i = 0; $i < 25; ++$i) {
+            $entries = ShippingMethodChanger::logEntries($entries, $at, 'u1', 'Lisa Versand', 'a', 'DHL', 'b', 'Abholung', ['shippingTotal' => 11.9, 'amountTotal' => 38.67], ['shippingTotal' => 0.0, 'amountTotal' => 26.77]);
+        }
+        self::assertSame(ShippingMethodChanger::LOG_LIMIT, \count($entries));
+        self::assertSame('Lisa Versand', $entries[19]['userName']);
+        self::assertSame(11.9, $entries[19]['shippingBefore']);
+        self::assertSame(0.0, $entries[19]['shippingAfter']);
+        self::assertSame('2026-12-21T10:00:00+00:00', $entries[0]['at']);
+    }
+
+    public function testLastMethodChange(): void
+    {
+        self::assertNull(\Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader::lastMethodChange([]));
+        $last = \Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader::lastMethodChange([ShippingMethodChanger::LOG_FIELD => [
+            ['fromName' => 'A', 'toName' => 'B'], ['fromName' => 'B', 'toName' => 'C', 'userName' => 'Lisa', 'shippingBefore' => 0, 'shippingAfter' => 5.5],
+        ]]);
+        self::assertSame('C', $last['toName']);
+        self::assertSame(5.5, $last['shippingAfter']);
     }
 
     public function testWarnings(): void

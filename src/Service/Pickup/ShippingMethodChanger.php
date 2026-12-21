@@ -19,6 +19,7 @@ use Shopware\Core\Checkout\Order\Aggregate\OrderDelivery\OrderDeliveryEntity;
 use Shopware\Core\Checkout\Order\OrderCollection;
 use Shopware\Core\Checkout\Order\OrderEntity;
 use Shopware\Core\Checkout\Shipping\ShippingMethodCollection;
+use Shopware\Core\Framework\Api\Context\AdminApiSource;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
@@ -54,6 +55,10 @@ class ShippingMethodChanger
 
     private const SHIPPING_METHOD_BLOCKED = 'shipping-method-blocked';
 
+    /** Änderungsprotokoll an der Bestellung (`order.customFields`): Liste der letzten Umstellungen, neueste zuletzt */
+    public const LOG_FIELD = 'ld_vectura_method_log';
+    public const LOG_LIMIT = 20;
+
     /** erlaubte Felder im Body */
     public const FIELDS = ['shippingMethodId', 'orderDeliveryId', 'dryRun'];
 
@@ -74,6 +79,7 @@ class ShippingMethodChanger
         private readonly LoggerInterface $logger,
         private readonly ?EntityRepository $versionRepository = null,
         private readonly ?EntityRepository $versionCommitRepository = null,
+        private readonly ?EntityRepository $userRepository = null,
     ) {
     }
 
@@ -139,6 +145,9 @@ class ShippingMethodChanger
         $warnings = [...$warnings, ...self::cartWarnings($cartErrors, $shippingMethodId)];
 
         $after ??= $this->loadOrder($orderId, $context);
+        if (!$dryRun) {
+            $this->writeLog($orderId, $order, $previousMethodId, $shippingMethodId, $before, $after === null ? null : self::amounts($after), $context);
+        }
 
         return [
             'orderId' => $orderId,
@@ -151,6 +160,72 @@ class ShippingMethodChanger
             'warnings' => $warnings,
             'dryRun' => $dryRun,
         ];
+    }
+
+    /**
+     * Eintrag für `LOG_FIELD`: wer hat wann von welcher Versandart auf welche umgestellt, mit Versandkosten und Summe vorher/nachher.
+     *
+     * @param array<string, mixed> $before
+     * @param array<string, mixed>|null $after
+     * @param list<array<string, mixed>> $existing
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function logEntries(array $existing, \DateTimeImmutable $at, ?string $userId, ?string $userName, ?string $fromId, ?string $fromName, string $toId, ?string $toName, array $before, ?array $after): array
+    {
+        $existing[] = [
+            'at' => $at->format(\DATE_ATOM),
+            'userId' => $userId,
+            'userName' => $userName,
+            'fromId' => $fromId,
+            'fromName' => $fromName,
+            'toId' => $toId,
+            'toName' => $toName,
+            'shippingBefore' => $before['shippingTotal'] ?? null,
+            'shippingAfter' => $after['shippingTotal'] ?? null,
+            'totalBefore' => $before['amountTotal'] ?? null,
+            'totalAfter' => $after['amountTotal'] ?? null,
+        ];
+
+        return \array_slice($existing, -self::LOG_LIMIT);
+    }
+
+    /**
+     * Vermerk an der Bestellung, damit Übersicht und Akte zeigen, was geändert wurde und wie versendet wird. Best effort:
+     * ein Fehler hier macht die Umstellung nicht rückgängig.
+     *
+     * @param array<string, mixed> $before
+     * @param array<string, mixed>|null $after
+     */
+    private function writeLog(string $orderId, OrderEntity $order, ?string $fromId, string $toId, array $before, ?array $after, Context $context): void
+    {
+        try {
+            $source = $context->getSource();
+            $userId = $source instanceof AdminApiSource ? $source->getUserId() : null;
+            $userName = null;
+            if ($userId !== null && $this->userRepository !== null) {
+                $context->scope(Context::SYSTEM_SCOPE, function (Context $system) use ($userId, &$userName): void {
+                    $user = $this->userRepository->search(new Criteria([$userId]), $system)->first();
+                    if ($user !== null) {
+                        $userName = trim(((string) $user->get('firstName')) . ' ' . ((string) $user->get('lastName'))) ?: (string) $user->get('username');
+                    }
+                });
+            }
+            $names = [];
+            $context->scope(Context::SYSTEM_SCOPE, function (Context $system) use ($fromId, $toId, &$names): void {
+                foreach ($this->shippingMethodRepository->search(new Criteria(array_values(array_filter([$fromId, $toId]))), $system) as $method) {
+                    $names[$method->getId()] = $method->getTranslation('name') ?? $method->getName();
+                }
+            });
+            $current = $this->loadOrder($orderId, $context)?->getCustomFields() ?? ($order->getCustomFields() ?? []);
+            $existing = \is_array($current[self::LOG_FIELD] ?? null) ? array_values($current[self::LOG_FIELD]) : [];
+            $entries = self::logEntries($existing, new \DateTimeImmutable('now', new \DateTimeZone('UTC')), $userId, $userName, $fromId, $fromId !== null ? ($names[$fromId] ?? null) : null, $toId, $names[$toId] ?? null, $before, $after);
+            $context->scope(Context::SYSTEM_SCOPE, function (Context $system) use ($orderId, $entries): void {
+                $this->orderRepository->update([['id' => $orderId, 'customFields' => [self::LOG_FIELD => $entries]]], $system);
+            });
+        } catch (\Throwable $e) {
+            $this->logger->warning('Vermerk zur Versandart-Umstellung konnte nicht gespeichert werden: ' . $e->getMessage(), ['orderId' => $orderId]);
+        }
     }
 
     /**

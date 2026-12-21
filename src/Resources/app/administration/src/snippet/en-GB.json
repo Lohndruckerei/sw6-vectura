@@ -551,7 +551,7 @@
                 "DELIVERY_NOT_FOUND": "The order has no delivery. Create a delivery in the order, then record the shipment.",
                 "SHIPMENT_NOT_FOUND": "The shipment was not found. Reload the page.",
                 "INVALID_INPUT": "The input is incomplete:",
-                "FORBIDDEN": "No permission: this requires the right “Report and cancel shipments” (Vectura) and the right to edit orders.",
+                "FORBIDDEN": "No permission: this requires the right “Change the shipping method of an order” (Vectura).",
                 "UNKNOWN": "Shipments could not be loaded or saved (HTTP {status}). Please try again later.",
                 "DAMAGE_REPORT_NOT_FOUND": "The damage case was not found. Reload the page."
             },
@@ -610,7 +610,7 @@
             "success": "Shipping method changed to \"{name}\".",
             "reloadFailed": "The shipping method has been changed, but the order could not be reloaded. Please reload the page.",
             "unknownMethod": "Unknown shipping method",
-            "disabledNoPermission": "No permission: this requires the right “Report and cancel shipments” (Vectura) and the right to edit orders.",
+            "disabledNoPermission": "No permission: this requires the right “Change the shipping method of an order” (Vectura).",
             "disabledLoading": "The order is still loading.",
             "disabledNoDelivery": "The order has no delivery whose shipping method could be changed.",
             "disabledOpenEdits": "Save or discard the open changes to the order first, then change the shipping method.",
@@ -638,7 +638,7 @@
                 "SHIPPING_METHOD_NOT_FOUND": "The selected shipping method no longer exists. Reload the page and select another one.",
                 "UNCHANGED": "The order already has this shipping method. Please select another one.",
                 "INVALID_INPUT": "The input is incomplete:",
-                "FORBIDDEN": "No permission: this requires the right “Report and cancel shipments” (Vectura) and the right to edit orders.",
+                "FORBIDDEN": "No permission: this requires the right “Change the shipping method of an order” (Vectura).",
                 "UNKNOWN": "The shipping method could not be changed (HTTP {status}). The order is unchanged; try again later."
             }
         },
@@ -1005,6 +1005,7 @@
             "shipButton": "Mark as shipped",
             "shipped": "Order {number}: reported as shipped.",
             "pickedUpDone": "Order {number}: reported as picked up.",
+            "methodChange": "Shipping method changed: {from} → {to} · shipping costs {costs} net · by {user} on {date}",
             "bulkDialog": {
                 "title": "Create {count} shipping label | Create {count} shipping labels",
                 "text": "A separate shipping label is created for each of the following orders (one shipment per order, nothing is combined). Customers who want mail get their shipping mail right away. | A separate shipping label is created for each of the following {count} orders (one shipment per order, nothing is combined). Customers who want mail get their shipping mail right away.",
@@ -1111,7 +1112,7 @@
                 "releaseTitle": "Partial delivery: {reason} (by {user}, {date})",
                 "pickupReadyChip": "Ready for pickup since {date}",
                 "pickupReady": "reported ready for pickup",
-                "related": "Customer has another order ready in the outbox – ship together? | Customer has {count} more orders ready in the outbox – ship together?",
+                "related": "Customer has another order ready: | Customer has {count} more orders ready:",
                 "relatedComplete": "complete",
                 "relatedIncomplete": "incomplete",
                 "missing": "missing · {stage}",
@@ -1244,6 +1245,7 @@
                 "label": "Vectura (Shipping)",
                 "cost": "Purchase costs and coverage",
                 "ship": "Report and cancel shipments",
+                "change_shipping_method": "Change the shipping method of an order (shipping costs are recalculated, the change is logged on the order)",
                 "damage": "Mark damage as reported",
                 "admin": "Mailbox and settings"
             }

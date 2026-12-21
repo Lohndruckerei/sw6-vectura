@@ -501,7 +501,7 @@ Shopware-Recht `order:update` prüfte, das Buchhaltung für Rechnungen und Dokum
 | `POST /api/_action/ld-vectura/dispatch/ship` (Versand-Arbeitsplatz, Melden und Sammelmeldung) | `order:update` |
 | `POST /api/_action/ld-vectura/order/{orderId}/shipments` (Sendung von Hand) | `order:update` (ab 8.3 entfällt, nur `ld_vectura.ship`) |
 | `POST /api/_action/ld-vectura/shipment/{id}/cancel` (Storno) | `order:update` (ab 8.3 entfällt, nur `ld_vectura.ship`) |
-| `POST /api/_action/ld-vectura/order/{orderId}/shipping-method` (Versandart umstellen) | `order:update` |
+| `POST /api/_action/ld-vectura/order/{orderId}/shipping-method` (Versandart umstellen) | `order:update` (ab 8.4 nur `ld_vectura.change_shipping_method`) |
 | `POST /api/_action/ld-vectura/damage-report/{id}/reported` („Als gemeldet markieren“, 7.3) | `order:update` (ab v0.20.0 `ld_vectura.ship`, ab 8.1 `ld_vectura.damage`, die Oberfläche verlangte bis dahin zusätzlich `ld_vectura.editor`) |
 
 Lesende Routen (`order:read`, `ld_vectura_shipment:read`) bleiben unverändert. **Nicht betroffen:** die Dienste für andere
@@ -534,6 +534,14 @@ Rückwärtsverträglich: Wer beides hatte, kann weiter melden; es kommt nur ein 
 `POST …/order/{orderId}/shipments` und `POST …/shipment/{id}/cancel` verlangen künftig nur **`ld_vectura.ship`** (bisher zusätzlich
 `order:update`); Vectura schreibt im Systembereich, wie in 8.2. Unverändert bleiben `…/shipping-method` (ändert Bestellung und Summen)
 und `…/damage-report/{id}/reported` (`ld_vectura.damage` + `order:update`). Rückwärtsverträglich: Wer beides hat, arbeitet wie bisher.
+
+### 8.4 Versandart umstellen mit eigenem Recht und Protokoll (Benutzer 21.12.2026, Wortlaut „A - Aber man sollte ein Recht dafür setzen können. Die Änderung muss in der Übersicht oder Akte erscheinen …“, weitergegeben von Umgebung LD-DEV)
+`POST …/order/{orderId}/shipping-method` verlangt künftig nur das neue Recht **`ld_vectura.change_shipping_method`** („Versandart einer Bestellung
+umstellen“, in der Rollenverwaltung unter „Zusätzliche Berechtigungen“ setzbar); `order:update` und `ld_vectura.ship` entfallen dafür. Die
+Migration 1798675200 trägt es in Rollen mit `ld_vectura.ship` und „Arbeitsplatz – Kundenservice“ ein. **Protokoll:** Jede echte Umstellung
+(kein Trockenlauf) hängt an `order.customFields.ld_vectura_method_log` einen Eintrag an (letzte 20): `{ at (ISO UTC), userId, userName,
+fromId, fromName, toId, toName, shippingBefore, shippingAfter, totalBefore, totalAfter }`. Vectura zeigt den letzten Eintrag auf der
+Versandkarte; Ordo darf das Feld lesen (rein additiv, kein neues Ereignis). Bestehendes bleibt verträglich (Antwort des Endpunkts unverändert).
 
 ## 9. Ausgangskorb, Teillieferung und Abholung (Stationen Stufe 4; freigegeben vom Benutzer am 13.12.2026)
 

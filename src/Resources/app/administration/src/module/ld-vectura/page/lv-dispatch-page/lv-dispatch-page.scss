@@ -115,7 +115,8 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
         font-style: italic;
     }
 
-    &__related {
+    &__related,
+    &__method-change {
         display: flex;
         flex-wrap: wrap;
         align-items: center;

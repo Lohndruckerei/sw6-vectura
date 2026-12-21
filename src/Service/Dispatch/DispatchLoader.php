@@ -325,6 +325,7 @@ class DispatchLoader
                 'pickup' => PickupSnapshot::isPickupMethod($row['shippingMethodId'] ?? null) || isset($custom[PickupSnapshot::CUSTOM_FIELD]),
                 'pickupReady' => \is_array($custom[PickupChange::READY_FIELD] ?? null) ? $custom[PickupChange::READY_FIELD] : null,
                 'neutral' => NeutralShipping::fromCustomFields($custom),
+                'methodChange' => self::lastMethodChange($custom),
                 'customer' => $name !== '' && $person !== '' ? $name . ' (' . $person . ')' : ($name !== '' ? $name : $person),
             ];
         }
@@ -435,5 +436,31 @@ class DispatchLoader
         }
 
         return $result;
+    }
+
+    /**
+     * Letzte Umstellung der Versandart (Protokoll `ld_vectura_method_log` an der Bestellung), sonst null: so sieht jeder in der
+     * Übersicht, was geändert wurde und wie versendet wird.
+     *
+     * @param array<string, mixed> $custom
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function lastMethodChange(array $custom): ?array
+    {
+        $log = $custom[\Lohndruckerei\Vectura\Service\Pickup\ShippingMethodChanger::LOG_FIELD] ?? null;
+        $last = \is_array($log) && $log !== [] ? end($log) : null;
+        if (!\is_array($last)) {
+            return null;
+        }
+
+        return [
+            'at' => \is_string($last['at'] ?? null) ? $last['at'] : null,
+            'userName' => \is_string($last['userName'] ?? null) ? $last['userName'] : null,
+            'fromName' => \is_string($last['fromName'] ?? null) ? $last['fromName'] : null,
+            'toName' => \is_string($last['toName'] ?? null) ? $last['toName'] : null,
+            'shippingBefore' => isset($last['shippingBefore']) ? (float) $last['shippingBefore'] : null,
+            'shippingAfter' => isset($last['shippingAfter']) ? (float) $last['shippingAfter'] : null,
+        ];
     }
 }

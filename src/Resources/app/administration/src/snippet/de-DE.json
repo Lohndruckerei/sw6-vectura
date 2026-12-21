@@ -551,7 +551,7 @@
                 "DELIVERY_NOT_FOUND": "Die Bestellung hat keine Lieferung. Lieferung in der Bestellung anlegen, dann die Sendung erfassen.",
                 "SHIPMENT_NOT_FOUND": "Die Sendung wurde nicht gefunden. Seite neu laden.",
                 "INVALID_INPUT": "Die Eingabe ist unvollständig:",
-                "FORBIDDEN": "Keine Berechtigung: Dafür braucht es das Recht „Sendungen melden und stornieren“ (Vectura) und das Recht, Bestellungen zu bearbeiten.",
+                "FORBIDDEN": "Keine Berechtigung: Dafür braucht es das Recht „Versandart einer Bestellung umstellen“ (Vectura).",
                 "UNKNOWN": "Die Sendungen konnten nicht geladen bzw. gespeichert werden (HTTP {status}). Später erneut versuchen.",
                 "DAMAGE_REPORT_NOT_FOUND": "Der Schadensfall wurde nicht gefunden. Seite neu laden."
             },
@@ -610,7 +610,7 @@
             "success": "Versandart auf „{name}“ umgestellt.",
             "reloadFailed": "Die Versandart ist umgestellt, die Bestellung konnte aber nicht neu geladen werden. Bitte die Seite neu laden.",
             "unknownMethod": "Unbekannte Versandart",
-            "disabledNoPermission": "Keine Berechtigung: Dafür braucht es das Recht „Sendungen melden und stornieren“ (Vectura) und das Recht, Bestellungen zu bearbeiten.",
+            "disabledNoPermission": "Keine Berechtigung: Dafür braucht es das Recht „Versandart einer Bestellung umstellen“ (Vectura).",
             "disabledLoading": "Die Bestellung wird noch geladen.",
             "disabledNoDelivery": "Die Bestellung hat keine Lieferung, deren Versandart sich umstellen ließe.",
             "disabledOpenEdits": "Erst die offenen Änderungen an der Bestellung speichern oder verwerfen, dann die Versandart umstellen.",
@@ -638,7 +638,7 @@
                 "SHIPPING_METHOD_NOT_FOUND": "Die gewählte Versandart gibt es nicht mehr. Seite neu laden und eine andere wählen.",
                 "UNCHANGED": "Die Bestellung hat diese Versandart schon. Bitte eine andere wählen.",
                 "INVALID_INPUT": "Die Eingabe ist unvollständig:",
-                "FORBIDDEN": "Keine Berechtigung: Dafür braucht es das Recht „Sendungen melden und stornieren“ (Vectura) und das Recht, Bestellungen zu bearbeiten.",
+                "FORBIDDEN": "Keine Berechtigung: Dafür braucht es das Recht „Versandart einer Bestellung umstellen“ (Vectura).",
                 "UNKNOWN": "Die Versandart konnte nicht umgestellt werden (HTTP {status}). Die Bestellung ist unverändert; später erneut versuchen."
             }
         },
@@ -1005,6 +1005,7 @@
             "shipButton": "Als versendet melden",
             "shipped": "Bestellung {number}: als versendet gemeldet.",
             "pickedUpDone": "Bestellung {number}: als abgeholt gemeldet.",
+            "methodChange": "Versandart geändert: {from} → {to} · Versandkosten {costs} netto · von {user} am {date}",
             "bulkDialog": {
                 "title": "{count} Paketschein erstellen | {count} Paketscheine erstellen",
                 "text": "Für jede der folgenden Bestellungen wird ein eigener Paketschein angelegt (eine Sendung je Bestellung, nichts wird zusammengelegt). Kunden mit Mailwunsch bekommen sofort ihre Versandmail. | Für jede der folgenden {count} Bestellungen wird ein eigener Paketschein angelegt (eine Sendung je Bestellung, nichts wird zusammengelegt). Kunden mit Mailwunsch bekommen sofort ihre Versandmail.",
@@ -1111,7 +1112,7 @@
                 "releaseTitle": "Teillieferung: {reason} (von {user}, {date})",
                 "pickupReadyChip": "Abholbereit seit {date}",
                 "pickupReady": "abholbereit gemeldet",
-                "related": "Kunde hat noch eine versandbereite Bestellung im Korb – zusammen verschicken? | Kunde hat noch {count} versandbereite Bestellungen im Korb – zusammen verschicken?",
+                "related": "Kunde hat noch eine versandbereite Bestellung: | Kunde hat noch {count} versandbereite Bestellungen:",
                 "relatedComplete": "vollständig",
                 "relatedIncomplete": "unvollständig",
                 "missing": "fehlt noch · {stage}",
@@ -1244,6 +1245,7 @@
                 "label": "Vectura (Versand)",
                 "cost": "Einkaufskosten und Deckung (EK)",
                 "ship": "Sendungen melden und stornieren",
+                "change_shipping_method": "Versandart einer Bestellung umstellen (Versandkosten werden neu gerechnet, die Änderung wird an der Bestellung vermerkt)",
                 "damage": "Schaden als gemeldet markieren",
                 "admin": "Postfach und Einstellungen"
             }
