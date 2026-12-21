@@ -1,0 +1,1 @@
+import{N as e}from"./constants-CP1laP3m.js";const o={computed:{lvTabs(){return e.map(a=>({name:a.name,label:this.$tc(`ld-vectura.areas.${a.name}.title`),icon:a.icon,route:a.route}))}}};export{o as n};
