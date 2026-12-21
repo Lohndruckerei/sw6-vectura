@@ -1,4 +1,4 @@
-import{h as n}from"./ld-vectura-9O7x08Lp.js";import{h as s}from"./help-CEap9YvL.js";const d={template:`
+import{h as n}from"./ld-vectura-CCwUpgCH.js";import{h as s}from"./help-CEap9YvL.js";const d={template:`
 <section class="ldd-section" :class="[lddDesignClass, 'is--' + (state || 'default'), { 'is--open': isOpen }]">
     <div class="ldd-section__head-row">
     <button

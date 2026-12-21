@@ -1,4 +1,4 @@
-import{f as r,g as l}from"./ld-vectura-9O7x08Lp.js";const a={template:`
+import{f as r,g as l}from"./ld-vectura-CCwUpgCH.js";const a={template:`
 <div class="ldd-timeline" :class="lddDesignClass">
     <mt-loader v-if="loading" size="24px" class="ldd-timeline__loader" />
     <p v-else-if="error" class="ldd-timeline__error">
