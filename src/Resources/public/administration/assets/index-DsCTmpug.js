@@ -1,4 +1,4 @@
-import{e as s,f as n,F as c,t as o,D as d}from"./constants-BqRITdTe.js";import{n as l,r as m}from"./ld-vectura-CCwUpgCH.js";import{d as f}from"./detail-page-CXxoO2qA.js";const v={template:`
+import{e as s,f as n,F as c,t as o,D as d}from"./constants-BqRITdTe.js";import{n as l,r as m}from"./ld-vectura-CfNYEUg5.js";import{d as f}from"./detail-page-CXxoO2qA.js";const v={template:`
 <ldd-detail-page
     :language-switch="false"
     icon="regular-euro"
