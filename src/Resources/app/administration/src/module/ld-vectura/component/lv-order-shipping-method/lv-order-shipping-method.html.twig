@@ -20,6 +20,12 @@
             {{ $tc('ld-vectura.shippingMethod.button') }}
         </mt-button>
     </span>
+    <span
+        v-if="disabledReason"
+        class="lv-order-shipping-method__reason"
+    >
+        {{ disabledReason }}
+    </span>
 
     <sw-modal
         v-if="isOpen"

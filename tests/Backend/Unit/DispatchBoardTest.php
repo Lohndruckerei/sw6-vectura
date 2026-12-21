@@ -211,6 +211,23 @@ final class DispatchBoardTest extends TestCase
         $this->assertSame(['ship' => 2, 'pickup' => 1], $board['complete']);
     }
 
+    public function testNeutralShippingIsNeverCollected(): void
+    {
+        // G-26: Bestellung 2 hat neutralen Versand (Kundenabsender, Lieferschein): kein „zusammen verschicken?“ in beide Richtungen
+        $neutral = ['sender' => ['company' => 'Werbetechnik Muster GmbH', 'name' => 'Max Muster', 'address' => 'Musterweg 5, 90402 Nürnberg'], 'deliveryNote' => true, 'reference' => 'PO-4711', 'commission' => 'Messe Frühjahr · MF-26'];
+        $rows = [
+            self::pos('1', 'a', 1, 'ready_to_ship', ['customerId' => 'kunde-x']),
+            self::pos('2', 'b', 1, 'ready_to_ship', ['customerId' => 'kunde-x', 'neutral' => $neutral]),
+        ];
+        $board = DispatchBoard::build($rows, [], self::TODAY, DispatchBoard::AREA_SHIP);
+
+        $byNumber = array_column($board['orders'], null, 'orderNumber');
+        $this->assertSame([], $byNumber['11']['related']);
+        $this->assertSame([], $byNumber['12']['related']);
+        $this->assertNull($byNumber['11']['neutral']);
+        $this->assertSame($neutral, $byNumber['12']['neutral']);
+    }
+
     public function testPickupReadyMarker(): void
     {
         $rows = [

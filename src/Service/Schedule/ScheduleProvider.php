@@ -48,6 +48,7 @@ class ScheduleProvider
         private readonly PickupSupplierLookup $supplierLookup,
         private readonly ?CartService $cartService = null,
         ?\Closure $clock = null,
+        private readonly ?object $ordoCalendar = null,
     ) {
         $this->builder = new ScheduleBuilder();
         $this->zoneMatcher = new ZoneMatcher();
@@ -269,6 +270,25 @@ class ScheduleProvider
     }
 
     /**
+     * Ordo `ordo.work_calendar` (Vertrag 1.29) nur über Methodennamen; ohne Ordo oder bei Fehlern bleibt der Kalender unverändert.
+     */
+    private function withCentralCalendar(WorkCalendar $calendar): WorkCalendar
+    {
+        $ordo = $this->ordoCalendar;
+        if ($ordo === null || !method_exists($ordo, 'isDay')) {
+            return $calendar;
+        }
+
+        return $calendar->withExternal(static function (\DateTimeImmutable $day) use ($ordo): ?string {
+            try {
+                return $ordo->isDay($day->format('Y-m-d'), 'production') ? null : 'Betriebsferien';
+            } catch (\Throwable) {
+                return null;
+            }
+        });
+    }
+
+    /**
      * Aktive Quellen mit Kalender, aktiven Profilen und Carrier.
      *
      * @return array<string, object{schedule: SourceSchedule, supplierId: ?string, isDefault: bool}>
@@ -297,6 +317,10 @@ class ScheduleProvider
                     $this->systemConfig->get(self::MENSURA_WORKING_DAYS, $salesChannelId),
                     $this->systemConfig->get(self::MENSURA_HOLIDAYS, $salesChannelId),
                 ));
+            // Eigener Standort: zusätzlich gesperrt, was der zentrale Kalender als Produktionstag sperrt (Betriebsferien, G-30)
+            if ($source->getType() === SourceDefinition::TYPE_INTERNAL) {
+                $calendar = $this->withCentralCalendar($calendar);
+            }
             $sourceCutoff = ProfileData::normalizeTime($source->getCutoff()) ?? $mensuraCutoff;
 
             $profiles = [];

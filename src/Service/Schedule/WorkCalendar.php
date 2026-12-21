@@ -28,7 +28,11 @@ final class WorkCalendar
      * @param list<int> $workingDays
      * @param array<string, string> $extraHolidays `Y-m-d` => Name (Betriebsruhe, örtliche Feiertage)
      */
-    public function __construct(array $workingDays = self::DEFAULT_WORKING_DAYS, public readonly ?string $region = null, array $extraHolidays = [])
+    /**
+     * @param \Closure(\DateTimeImmutable): ?string|null $external zentraler Kalender (Ordo `ordo.work_calendar`): liefert den Namen, wenn der Tag dort
+     *                                                              als Produktionstag gesperrt ist (Betriebsferien), sonst null
+     */
+    public function __construct(array $workingDays = self::DEFAULT_WORKING_DAYS, public readonly ?string $region = null, array $extraHolidays = [], private readonly ?\Closure $external = null)
     {
         $days = array_values(array_unique(array_filter(array_map('intval', $workingDays), static fn (int $d): bool => $d >= 1 && $d <= 7)));
         sort($days);
@@ -71,6 +75,12 @@ final class WorkCalendar
         return new self(\is_array($workingDays) ? $workingDays : self::DEFAULT_WORKING_DAYS, null, $extra);
     }
 
+    /** Dieselbe Kalenderregel, zusätzlich gesperrt, was der zentrale Kalender sperrt (Betriebsferien, Ordo-Vertrag 1.29). */
+    public function withExternal(\Closure $external): self
+    {
+        return new self($this->workingDays, $this->region, $this->extraHolidays, $external);
+    }
+
     public static function isDate(string $value): bool
     {
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
@@ -89,7 +99,7 @@ final class WorkCalendar
     public function closedReason(\DateTimeImmutable $day): ?array
     {
         $date = $day->format('Y-m-d');
-        $name = $this->holidays((int) $day->format('Y'))[$date] ?? null;
+        $name = $this->holidays((int) $day->format('Y'))[$date] ?? ($this->external !== null ? ($this->external)($day) : null);
         if ($name !== null) {
             return ['reason' => 'holiday', 'name' => $name];
         }

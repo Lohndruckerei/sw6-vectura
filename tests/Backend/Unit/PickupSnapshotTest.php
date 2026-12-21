@@ -267,4 +267,14 @@ final class PickupSnapshotTest extends TestCase
         self::assertSame('2026-12-14', $event->getConvertedCart()['customFields']['ld_vectura_pickup']['date']);
         self::assertSame(1, $event->getConvertedCart()['customFields']['ld_vectura_pickup']['schema']);
     }
+
+    public function testHoursOnlyWhenSet(): void
+    {
+        $id = \Lohndruckerei\Vectura\Migration\Migration1796428800PickupAndShipmentMail::shippingMethodId();
+        $with = PickupSnapshot::fromCart($id, ['address' => 'Musterweg 1', 'hours' => ' Mo–Fr 9–16 Uhr '], null);
+        $without = PickupSnapshot::fromCart($id, ['address' => 'Musterweg 1', 'hours' => null], null);
+
+        self::assertSame('Mo–Fr 9–16 Uhr', $with['hours']);
+        self::assertFalse(array_key_exists('hours', $without));
+    }
 }

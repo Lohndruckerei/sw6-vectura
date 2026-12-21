@@ -1086,6 +1086,15 @@
                 "status_shipped": "Shipped",
                 "status_cancelled": "Cancelled"
             },
+            "changeMethod": "Change shipping method",
+            "changeMethodTitle": "Opens the order view; “Change shipping method” with a preview of shipping costs and total is there",
+            "neutral": {
+                "title": "Neutral shipping",
+                "sender": "Sender",
+                "deliveryNote": "Enclose the customer's delivery note",
+                "reference": "Reference",
+                "commission": "Commission"
+            },
             "outbox": {
                 "complete": "Complete",
                 "completeRest": "Remainder complete in the box",

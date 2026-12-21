@@ -137,7 +137,8 @@ final class DispatchBoard
             // Sammelhinweis (E13): andere Bestellungen desselben Kunden im selben Bereich, unabhängig vom Filter
             $order['related'] = [];
             foreach ($byCustomer[$key][$order['customerId']] ?? [] as $other) {
-                if ($other['orderId'] !== $order['orderId']) {
+                // Neutraler Versand (anderer Absender, Kunden-Lieferschein) wird nie mit einer anderen Bestellung zusammen verschickt (G-26)
+                if ($other['orderId'] !== $order['orderId'] && $order['neutral'] === null && $other['neutral'] === null) {
                     $order['related'][] = ['orderId' => $other['orderId'], 'orderNumber' => $other['orderNumber'], 'complete' => $other['complete']];
                 }
             }
@@ -257,6 +258,8 @@ final class DispatchBoard
                 'shippingMethod' => $row['shippingMethod'] ?? '',
                 'pickup' => (bool) ($row['pickup'] ?? false),
                 'pickupReadyAt' => \is_string($pickupReady['at'] ?? null) ? $pickupReady['at'] : null,
+                // neutraler Versand (Kundenabsender, Kunden-Lieferschein, Referenz, Kommission), sonst null (G-26)
+                'neutral' => \is_array($row['neutral'] ?? null) ? $row['neutral'] : null,
                 'deliveryDate' => null,
                 'positions' => [],
             ];

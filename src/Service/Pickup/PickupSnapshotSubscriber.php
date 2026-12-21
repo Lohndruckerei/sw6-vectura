@@ -11,6 +11,7 @@ use Shopware\Core\Checkout\Cart\Order\CartConvertedEvent;
 use Shopware\Core\Framework\Struct\ArrayStruct;
 use Shopware\Core\Framework\Struct\Struct;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
+use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -33,7 +34,7 @@ class PickupSnapshotSubscriber implements EventSubscriberInterface
 
     private const FINISH_PAGE_LOADED = 'Shopware\Storefront\Page\Checkout\Finish\CheckoutFinishPageLoadedEvent';
 
-    public function __construct(private readonly TranslatorInterface $translator)
+    public function __construct(private readonly TranslatorInterface $translator, private readonly ?SystemConfigService $systemConfig = null)
     {
     }
 
@@ -90,10 +91,18 @@ class PickupSnapshotSubscriber implements EventSubscriberInterface
 
         return PickupSnapshot::fromCart(
             $shippingMethodId,
-            self::extension($cart->getExtension(VecturaCartProcessor::PICKUP_EXTENSION)),
+            self::extension($cart->getExtension(VecturaCartProcessor::PICKUP_EXTENSION)) + ['hours' => $this->hours($context->getSalesChannelId())],
             ContextTranslator::trans($this->translator, $context, PickupSnapshot::HINT_KEY),
             PickupSnapshot::latestDeliveryDate($cart->getLineItems()),
         );
+    }
+
+    /** Öffnungszeiten der Abholung aus der Plugin-Konfiguration (`pickupHours`), null = nicht gepflegt. */
+    private function hours(string $salesChannelId): ?string
+    {
+        $value = $this->systemConfig?->get('LdVectura.config.pickupHours', $salesChannelId);
+
+        return \is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 
     /**

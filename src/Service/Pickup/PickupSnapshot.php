@@ -38,7 +38,7 @@ final class PickupSnapshot
     /**
      * @param array<string, mixed> $pickup Inhalt der Cart-Extension `lvPickup` (`address`)
      *
-     * @return array{schema: int, address: ?string, hint: ?string, hintKey: string, date: ?string}|null
+     * @return array{schema: int, address: ?string, hint: ?string, hintKey: string, date: ?string, hours?: string}|null
      */
     public static function fromCart(?string $shippingMethodId, array $pickup, ?string $hint, ?string $date = null): ?array
     {
@@ -46,13 +46,15 @@ final class PickupSnapshot
             return null;
         }
 
+        $hours = self::text($pickup['hours'] ?? null);
+
         return [
             'schema' => self::SCHEMA,
             'address' => self::text($pickup['address'] ?? null),
             'hint' => $hint === self::HINT_KEY ? null : self::text($hint),
             'hintKey' => self::HINT_KEY,
             'date' => $date,
-        ];
+        ] + ($hours !== null ? ['hours' => $hours] : []);
     }
 
     /**

@@ -311,3 +311,20 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
     margin-bottom: 8px;
     padding: 8px 12px;
 }
+
+.lv-dispatch__neutral {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin: 0 0 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--lv-accent, #0b6e79);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--lv-accent, #0b6e79) 8%, transparent);
+    font-size: 13px;
+}
+
+.lv-dispatch__change-method {
+    font-size: 12px;
+}

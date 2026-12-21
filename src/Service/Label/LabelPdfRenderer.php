@@ -77,7 +77,7 @@ h1 { font-size: 12pt; margin: 2mm 0 1mm 0; }
             . ($data['orderNumber'] ? 'Bestellung ' . $e($data['orderNumber']) . '<br>' : '')
             . ($data['reference'] ? 'Referenz ' . $e($data['reference']) . '<br>' : '')
             . ($packageLine !== '' ? $e($packageLine) . '<br>' : '')
-            . 'Erstellt ' . $e((new \DateTimeImmutable())->format('d.m.Y H:i')) . '</p>
+            . 'Erstellt ' . $e((new \DateTimeImmutable('now', new \DateTimeZone('Europe/Berlin')))->format('d.m.Y H:i')) . '</p>
 </body></html>';
     }
 

@@ -233,4 +233,19 @@ final class PickupMailBlockTest extends TestCase
         self::assertNull(Migration1796774400PickupMailBlockVersion2::upgrade(self::row($upgraded + ['locale' => 'en-GB'])), 'aktuelle Fassung bleibt');
         self::assertTrue(PickupMailBlock::htmlV2('de-DE') !== PickupMailBlock::html('de-DE'));
     }
+
+    public function testVersionThreeUpgradesToHoursVersion(): void
+    {
+        $v3 = [
+            'content_html' => PickupMailBlock::insert(self::HTML, PickupMailBlock::htmlV3('de-DE')),
+            'content_plain' => PickupMailBlock::insert(self::PLAIN, PickupMailBlock::plainV3('de-DE')),
+        ];
+        $upgraded = Migration1796774400PickupMailBlockVersion2::upgrade(self::row($v3));
+
+        self::assertTrue($upgraded !== null);
+        self::assertSame(Migration1796688000PickupOrderConfirmationMail::insertion(self::row()), $upgraded);
+        self::assertTrue(str_contains($upgraded['content_html'], 'lvPickup.hours') && str_contains($upgraded['content_plain'], 'lvPickup.hours'));
+        self::assertFalse(str_contains($v3['content_html'], 'lvPickup.hours'));
+        self::assertNull(Migration1796774400PickupMailBlockVersion2::upgrade(self::row($upgraded)), 'Fassung 4 bleibt');
+    }
 }

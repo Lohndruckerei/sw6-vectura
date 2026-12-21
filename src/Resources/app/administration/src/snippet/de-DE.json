@@ -1086,6 +1086,15 @@
                 "status_shipped": "Versendet",
                 "status_cancelled": "Storniert"
             },
+            "changeMethod": "Versandart umstellen",
+            "changeMethodTitle": "Öffnet die Bestellansicht; dort steht „Versandart umstellen“ mit Vorschau von Versandkosten und Summe",
+            "neutral": {
+                "title": "Neutraler Versand",
+                "sender": "Absender",
+                "deliveryNote": "Lieferschein des Kunden beilegen",
+                "reference": "Referenz",
+                "commission": "Kommission"
+            },
             "outbox": {
                 "complete": "Vollständig",
                 "completeRest": "Rest vollständig im Korb",

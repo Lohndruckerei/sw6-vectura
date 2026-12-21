@@ -324,6 +324,7 @@ class DispatchLoader
             $result[] = $row + [
                 'pickup' => PickupSnapshot::isPickupMethod($row['shippingMethodId'] ?? null) || isset($custom[PickupSnapshot::CUSTOM_FIELD]),
                 'pickupReady' => \is_array($custom[PickupChange::READY_FIELD] ?? null) ? $custom[PickupChange::READY_FIELD] : null,
+                'neutral' => NeutralShipping::fromCustomFields($custom),
                 'customer' => $name !== '' && $person !== '' ? $name . ' (' . $person . ')' : ($name !== '' ? $name : $person),
             ];
         }

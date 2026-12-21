@@ -248,6 +248,11 @@ export default {
                 <span class="lv-dispatch__customer">{{ order.customer || '–' }}</span>
                 <span class="lv-dispatch__place">{{ placeLabel(order) }}</span>
                 <span class="lv-dispatch__method">{{ order.shippingMethod }}</span>
+                <router-link
+                    class="lv-dispatch__change-method"
+                    :to="{ name: 'sw.order.detail.general', params: { id: order.orderId } }"
+                    :title="$tc('ld-vectura.dispatch.changeMethodTitle')"
+                >{{ $tc('ld-vectura.dispatch.changeMethod') }}</router-link>
                 <span class="lv-dispatch__spacer"></span>
                 <ldd-status
                     :state="order.complete ? 'ok' : 'warn'"
@@ -274,6 +279,17 @@ export default {
                 </span>
                 <ldd-workplace-jump :order-id="order.orderId" :order-number="order.orderNumber" />
             </header>
+
+            <div v-if="order.neutral" class="lv-dispatch__neutral">
+                <mt-icon name="regular-box-alt" size="14px" />
+                <strong>{{ $tc('ld-vectura.dispatch.neutral.title') }}</strong>
+                <span v-if="order.neutral.sender">
+                    {{ $tc('ld-vectura.dispatch.neutral.sender') }}: {{ [order.neutral.sender.company, order.neutral.sender.name, order.neutral.sender.address].filter(Boolean).join(', ') }}
+                </span>
+                <ldd-chip v-if="order.neutral.deliveryNote" color="c2" icon="regular-file-text" :label="$tc('ld-vectura.dispatch.neutral.deliveryNote')" />
+                <span v-if="order.neutral.reference">{{ $tc('ld-vectura.dispatch.neutral.reference') }}: {{ order.neutral.reference }}</span>
+                <span v-if="order.neutral.commission">{{ $tc('ld-vectura.dispatch.neutral.commission') }}: {{ order.neutral.commission }}</span>
+            </div>
 
             <p v-if="order.related && order.related.length > 0" class="lv-dispatch__related">
                 <mt-icon name="regular-lightbulb" size="14px" />
@@ -1314,11 +1330,11 @@ export default {
         },
 
         /** Paketschein für eine Karte (sendungen.md 11.2, B16): erst der Dialog mit Positionen, Mengen, Paketdienst und Kundenmail. */
-        labelOne(order) {
+        labelOne(order, onlyChecked = false) {
             if (!this.carrierKey) {
                 return;
             }
-            const preselected = new Set(this.linesOf(order, false));
+            const preselected = new Set(this.linesOf(order, onlyChecked));
             this.labelDialog = {
                 order,
                 reference: newLabelReference(),
@@ -1404,6 +1420,11 @@ export default {
 
         /** „Etikett drucken“ der Stationsleiste: je ausgewählter Bestellung ein Paketschein mit den angehakten Positionen. */
         labelBulk() {
+            // genau eine Bestellung: erst der Dialog (Mengen, Paketdienst, Kundenmail), nicht sofort erstellen (G-8)
+            if (this.checkedOrders.length === 1) {
+                return this.labelOne(this.checkedOrders[0], true);
+            }
+
             return this.labels(this.checkedOrders, true);
         },
 

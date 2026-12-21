@@ -35,8 +35,8 @@ final class PickupMailBlock
     private const HINT_SHOWN_V2 = "{% set lvPickupHintShown = lvPickup.hint|default(null) and lvPickup.hint in (order.deliveries.first.shippingMethod.translated.description|default('')|striptags) %}\n";
 
     private const TEXTS = [
-        'de' => ['locale' => 'de-DE', 'title' => 'Abholadresse', 'readyFrom' => 'Abholbereit ab', 'missing' => 'Die Abholadresse teilen wir Ihnen mit, sobald Ihre Bestellung fertig ist.'],
-        'en' => ['locale' => 'en-GB', 'title' => 'Pickup address', 'readyFrom' => 'Ready for pickup from', 'missing' => 'We will send you the pickup address as soon as your order is ready.'],
+        'de' => ['locale' => 'de-DE', 'title' => 'Abholadresse', 'hours' => 'Öffnungszeiten', 'readyFrom' => 'Abholbereit ab', 'missing' => 'Die Abholadresse teilen wir Ihnen mit, sobald Ihre Bestellung fertig ist.'],
+        'en' => ['locale' => 'en-GB', 'title' => 'Pickup address', 'hours' => 'Opening hours', 'readyFrom' => 'Ready for pickup from', 'missing' => 'We will send you the pickup address as soon as your order is ready.'],
     ];
 
     /**
@@ -49,12 +49,25 @@ final class PickupMailBlock
      */
     public static function html(string $locale): string
     {
-        return self::htmlWith($locale, self::HINT_SHOWN);
+        return self::htmlWith($locale, self::HINT_SHOWN, true);
     }
 
     public static function plain(string $locale): string
     {
-        return self::plainWith($locale, self::HINT_SHOWN);
+        return self::plainWith($locale, self::HINT_SHOWN, true);
+    }
+
+    /**
+     * Fassung 3 (ohne Öffnungszeiten, Gesamttest G-22 brachte Fassung 4): nur zum Erkennen beim Aktualisieren.
+     */
+    public static function htmlV3(string $locale): string
+    {
+        return self::htmlWith($locale, self::HINT_SHOWN, false);
+    }
+
+    public static function plainV3(string $locale): string
+    {
+        return self::plainWith($locale, self::HINT_SHOWN, false);
     }
 
     /**
@@ -62,12 +75,12 @@ final class PickupMailBlock
      */
     public static function htmlV2(string $locale): string
     {
-        return self::htmlWith($locale, self::HINT_SHOWN_V2);
+        return self::htmlWith($locale, self::HINT_SHOWN_V2, false);
     }
 
     public static function plainV2(string $locale): string
     {
-        return self::plainWith($locale, self::HINT_SHOWN_V2);
+        return self::plainWith($locale, self::HINT_SHOWN_V2, false);
     }
 
     /**
@@ -79,8 +92,8 @@ final class PickupMailBlock
     {
         $current = $part === 'html' ? self::html($locale) : self::plain($locale);
         $previous = $part === 'html'
-            ? [self::htmlV1($locale), self::htmlV2($locale)]
-            : [self::plainV1($locale), self::plainV2($locale)];
+            ? [self::htmlV1($locale), self::htmlV2($locale), self::htmlV3($locale)]
+            : [self::plainV1($locale), self::plainV2($locale), self::plainV3($locale)];
         foreach ($previous as $old) {
             $upgraded = self::upgrade($content, $old, $current);
             if ($upgraded !== null) {
@@ -91,7 +104,7 @@ final class PickupMailBlock
         return null;
     }
 
-    private static function htmlWith(string $locale, string $hintShown): string
+    private static function htmlWith(string $locale, string $hintShown, bool $withHours): string
     {
         $text = self::texts($locale);
 
@@ -100,6 +113,7 @@ final class PickupMailBlock
             . $hintShown
             . '            <strong>' . $text['title'] . ":</strong><br>\n"
             . "            {% if lvPickup.address|default(null) %}{{ lvPickup.address|nl2br }}<br>\n{% else %}" . $text['missing'] . "<br>\n{% endif %}\n"
+            . ($withHours ? "            {% if lvPickup.hours|default(null) %}" . $text['hours'] . ": {{ lvPickup.hours }}<br>\n{% endif %}\n" : '')
             . "            {% if lvPickup.date|default(null) %}" . $text['readyFrom'] . " {{ lvPickup.date|format_date('medium', locale='" . $text['locale'] . "') }}<br>\n{% endif %}\n"
             . "            {% if lvPickup.hint|default(null) and not lvPickupHintShown %}{{ lvPickup.hint }}<br>\n{% endif %}\n"
             . "            <br>\n"
@@ -107,7 +121,7 @@ final class PickupMailBlock
             . self::MARKER_END . "\n";
     }
 
-    private static function plainWith(string $locale, string $hintShown): string
+    private static function plainWith(string $locale, string $hintShown, bool $withHours): string
     {
         $text = self::texts($locale);
 
@@ -116,6 +130,7 @@ final class PickupMailBlock
             . $hintShown
             . "\n" . $text['title'] . ":\n"
             . "{% if lvPickup.address|default(null) %}{{ lvPickup.address }}\n{% else %}" . $text['missing'] . "\n{% endif %}\n"
+            . ($withHours ? "{% if lvPickup.hours|default(null) %}" . $text['hours'] . ": {{ lvPickup.hours }}\n{% endif %}\n" : '')
             . "{% if lvPickup.date|default(null) %}" . $text['readyFrom'] . " {{ lvPickup.date|format_date('medium', locale='" . $text['locale'] . "') }}\n{% endif %}\n"
             . "{% if lvPickup.hint|default(null) and not lvPickupHintShown %}{{ lvPickup.hint }}\n{% endif %}\n"
             . "\n"
@@ -210,7 +225,7 @@ final class PickupMailBlock
     }
 
     /**
-     * @return array{locale: string, title: string, readyFrom: string, missing: string}
+     * @return array{locale: string, title: string, hours: string, readyFrom: string, missing: string}
      */
     private static function texts(string $locale): array
     {
