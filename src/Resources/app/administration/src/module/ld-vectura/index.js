@@ -135,7 +135,7 @@ registerWorkspace({
             returns: { count: returns?.counts?.expected ?? 0 },
             ship: { count: visibleCount(data), warn: hasOverdue(data) },
             pickup: { count: visibleCount(pickup) },
-            done: { count: data?.shippedToday ?? 0 },
+            done: { count: data?.shippedToday ?? 0, info: true },
         };
     },
     // Hinweise für Streifen und Glocke (Text ohne Zahl, damit der Streifen nicht ständig zurückkehrt)
