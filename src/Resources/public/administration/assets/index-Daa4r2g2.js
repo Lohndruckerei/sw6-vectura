@@ -1,4 +1,4 @@
-import{f as m,H as _,g as I,M as n,v as w,N as b,O as h,P as D,t as c,Q as C,U as x,V as p,X as A,Y as L,Z as O,_ as T,$ as N,a0 as v,a1 as S,a2 as f,a3 as R,a4 as q,a5 as E,a6 as P}from"./ld-vectura-BBjKu0FS.js";const y="lv.dispatch.labelCarrier",g="lv.dispatch.filters";function u(e){var t;if(["until","all","complete"].some(a=>a in e))return{};try{return JSON.parse(((t=window.localStorage)==null?void 0:t.getItem(g))??"{}")??{}}catch{return{}}}const z={template:`
+import{f as m,H as _,g as I,M as n,v as w,N as b,O as h,P as D,t as c,Q as C,U as x,V as p,X as A,Y as L,Z as O,_ as T,$ as N,a0 as v,a1 as S,a2 as f,a3 as R,a4 as q,a5 as E,a6 as P}from"./ld-vectura-BBBXO7w6.js";const y="lv.dispatch.labelCarrier",g="lv.dispatch.filters";function u(e){var t;if(["until","all","complete"].some(a=>a in e))return{};try{return JSON.parse(((t=window.localStorage)==null?void 0:t.getItem(g))??"{}")??{}}catch{return{}}}const z={template:`
 <ldd-workspace-frame
     class="lv-dispatch"
     route="${n}"

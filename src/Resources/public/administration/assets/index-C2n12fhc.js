@@ -1,4 +1,4 @@
-import{b as l}from"./widget-CPj0Fi5Q.js";import"./ld-vectura-BBjKu0FS.js";const g={template:`
+import{b as l}from"./widget-YPEaTI9I.js";import"./ld-vectura-BBBXO7w6.js";const g={template:`
 <div class="ldd-widget-groups">
     <section v-for="(block, blockIndex) in blocks" :key="block.key" class="ldd-widget-groups__block">
         <h2 v-if="block.group" class="ldd-widget-groups__title">

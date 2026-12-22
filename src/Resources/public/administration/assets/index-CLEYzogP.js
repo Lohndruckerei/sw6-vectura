@@ -1,4 +1,4 @@
-import{b as l,W as d,c as r,w as n}from"./widget-CPj0Fi5Q.js";import"./ld-vectura-BBjKu0FS.js";const g={template:`
+import{b as l,W as d,c as r,w as n}from"./widget-YPEaTI9I.js";import"./ld-vectura-BBBXO7w6.js";const g={template:`
 <sw-modal
     v-if="open"
     class="ldd-widget-catalog"

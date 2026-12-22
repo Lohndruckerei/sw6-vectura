@@ -1,4 +1,4 @@
-import{n as o}from"./nav-tabs-DPoB15MG.js";import{t as f}from"./constants-CP1laP3m.js";import{r as m}from"./ld-vectura-BBjKu0FS.js";const{Criteria:t}=Shopware.Data,d={mixins:[o],template:`
+import{n as o}from"./nav-tabs-DPoB15MG.js";import{t as f}from"./constants-CP1laP3m.js";import{r as m}from"./ld-vectura-BBBXO7w6.js";const{Criteria:t}=Shopware.Data,d={mixins:[o],template:`
 <ldd-entity-list
     privilege-prefix="ld_vectura"
     default-sort="name"

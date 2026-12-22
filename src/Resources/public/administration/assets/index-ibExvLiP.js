@@ -1,4 +1,4 @@
-import{l as h,a as u,s as i,o as f,b as g,c as y,d as m,i as c,e as w,f as k}from"./urgency-Bm5ij-rt.js";import{l as o}from"./ld-vectura-BBjKu0FS.js";const p=3600*1e3,T={template:`
+import{l as h,a as u,s as i,o as f,b as g,c as y,d as m,i as c,e as w,f as k}from"./urgency-CtkZfwiY.js";import{l as o}from"./ld-vectura-BBBXO7w6.js";const p=3600*1e3,T={template:`
 <div class="ldd-clock" :class="{ 'is--open': open }">
     <button
         type="button"
