@@ -25,8 +25,8 @@ final class PickupReadyMailContent
      */
     public const PREVIOUS_VERSIONS = [
         // Fassung 1 (v0.12.0, kern/sendung-intern), mit Abholhinweis aus dem Checkout; Fassung 2 (v0.13, Bestellnummer)
-        'de-DE' => ['b9fba84c17e49f304725ca97e966f0a052b16a88', 'ee09ea3c55f60730a96687cbe693905a0e56208a', 'b93e056c051dda903da33a52ba8d5ff100578c41', '5fb589a9f01113c2072b2bf8f0d5d721e8ac7742', 'cf9ae9ea250daeba5581091c11e0f382033d00e3'],
-        'en-GB' => ['cbadcdf5ae78329c7fd14b4c0bfefffff0bb528f', '49a1f484870172b627a5fcc64e9ea0b44283d16a', '3165d349e9a150eb4d55e1af872a229d88c18c2e', '9916b28e91a5f5e4cbed18988ca8dc58089314f2'],
+        'de-DE' => ['b9fba84c17e49f304725ca97e966f0a052b16a88', 'ee09ea3c55f60730a96687cbe693905a0e56208a', 'b93e056c051dda903da33a52ba8d5ff100578c41', '5fb589a9f01113c2072b2bf8f0d5d721e8ac7742', 'cf9ae9ea250daeba5581091c11e0f382033d00e3', '5a152efae2905cb17c144f91a45e5c727d698e7b'],
+        'en-GB' => ['cbadcdf5ae78329c7fd14b4c0bfefffff0bb528f', '49a1f484870172b627a5fcc64e9ea0b44283d16a', '3165d349e9a150eb4d55e1af872a229d88c18c2e', '9916b28e91a5f5e4cbed18988ca8dc58089314f2', '6d00dd4b19e0b49b130d817a4f45c1281b270f3c'],
     ];
 
     /**
@@ -68,7 +68,7 @@ final class PickupReadyMailContent
             'content_html' => <<<'TWIG'
 {% set lvPickup = order.customFields.ld_vectura_pickup|default(null) %}
 <div style="font-family:Arial, Helvetica, sans-serif; font-size:12px;">
-    <p>{% if order.orderCustomer.salutation and order.orderCustomer.salutation.salutationKey != 'not_specified' and not order.orderCustomer.company %}{{ order.orderCustomer.salutation.translated.letterName }} {{ order.orderCustomer.lastName }}{% else %}Guten Tag {{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }}{% endif %},</p>
+    <p>Guten Tag {{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }},</p>
     <p>Ihre Bestellung {{ order.orderNumber }} ist abholbereit.</p>
     {% if positions is defined and positions is not empty %}
         <p>Zur Abholung bereit:</p>
@@ -87,7 +87,7 @@ final class PickupReadyMailContent
 TWIG,
             'content_plain' => <<<'TWIG'
 {% set lvPickup = order.customFields.ld_vectura_pickup|default(null) %}
-{% if order.orderCustomer.salutation and order.orderCustomer.salutation.salutationKey != 'not_specified' and not order.orderCustomer.company %}{{ order.orderCustomer.salutation.translated.letterName }} {{ order.orderCustomer.lastName }}{% else %}Guten Tag {{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }}{% endif %},
+Guten Tag {{ order.orderCustomer.firstName }} {{ order.orderCustomer.lastName }},
 
 Ihre Bestellung {{ order.orderNumber }} ist abholbereit.
 {% if positions is defined and positions is not empty %}
