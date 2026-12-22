@@ -68,7 +68,8 @@ Shopware.Module.register('ld-vectura', {
         overview: {
             component: 'lv-overview',
             path: 'overview',
-            meta: { privilege: 'ld_vectura.viewer' },
+            // Ohne Recht: Hinweiszeile statt Fehlerseite (DESIGN 7.46); die Seite prüft das Recht selbst, der Menüeintrag behält es
+            meta: {},
         },
         ...areaRoutes('tariff', 'lv-tariff-list', 'lv-tariff-detail', 'tariffId'),
         ...areaRoutes('zone', 'lv-zone-list', 'lv-zone-detail', 'zoneId'),

@@ -55,7 +55,7 @@ export default {
         },
 
         canReport() {
-            return this.acl.can('ld_vectura.damage') && this.acl.can('order:update');
+            return this.acl.can('ld_vectura.damage');
         },
 
         /**

@@ -421,7 +421,7 @@ Ablauf:
   - `text`: derselbe Block als fertiger Text (Zeilen, Sprache der Administration nach `Accept-Language`, sonst de).
   Ohne Sendung (`shipmentId = null`) ist `data` `null`.
 
-`POST /api/_action/ld-vectura/damage-report/{id}/reported` (Recht `order:update`), Inhalt
+`POST /api/_action/ld-vectura/damage-report/{id}/reported` (Recht `ld_vectura.damage`, ab 8.5 ohne `order:update`), Inhalt
 `{ reportedAt?: "Y-m-d" (Vorgabe heute), carrierReference: string (1–100 Zeichen, Pflicht) }`; unbekannte Felder werden
 abgelehnt. Speichert „gemeldet am“, Aktenzeichen und `reportedBy` (angemeldeter Benutzer) und löst danach
 `ld_vectura.damage.reported` aus (7.4). Erneutes Speichern ändert die Werte und löst das Ereignis erneut aus (neue
@@ -502,7 +502,7 @@ Shopware-Recht `order:update` prüfte, das Buchhaltung für Rechnungen und Dokum
 | `POST /api/_action/ld-vectura/order/{orderId}/shipments` (Sendung von Hand) | `order:update` (ab 8.3 entfällt, nur `ld_vectura.ship`) |
 | `POST /api/_action/ld-vectura/shipment/{id}/cancel` (Storno) | `order:update` (ab 8.3 entfällt, nur `ld_vectura.ship`) |
 | `POST /api/_action/ld-vectura/order/{orderId}/shipping-method` (Versandart umstellen) | `order:update` (ab 8.4 nur `ld_vectura.change_shipping_method`) |
-| `POST /api/_action/ld-vectura/damage-report/{id}/reported` („Als gemeldet markieren“, 7.3) | `order:update` (ab v0.20.0 `ld_vectura.ship`, ab 8.1 `ld_vectura.damage`, die Oberfläche verlangte bis dahin zusätzlich `ld_vectura.editor`) |
+| `POST /api/_action/ld-vectura/damage-report/{id}/reported` („Als gemeldet markieren“, 7.3) | `order:update` (ab v0.20.0 `ld_vectura.ship`, ab 8.1 `ld_vectura.damage`, die Oberfläche verlangte bis dahin zusätzlich `ld_vectura.editor`; **ab 8.5 nur `ld_vectura.damage`**, E-1d) |
 
 Lesende Routen (`order:read`, `ld_vectura_shipment:read`) bleiben unverändert. **Nicht betroffen:** die Dienste für andere
 Plugins (`registerExternal` für Opus und Ordo, Abschnitt 1 und 6): Sie prüfen kein Benutzerrecht, wie bisher.
@@ -796,3 +796,9 @@ legt Vectura noch nicht an (`shipmentId` bleibt `null`, `vectura.return.in_trans
 | `POST label/cancel` | `ld_vectura.ship` | `{reference}`; wie `cancelLabel` |
 | `GET label/{mediaId}/pdf` | `ld_vectura.viewer` | PDF (nur Vectura-Scheine) |
 | `POST shipment/{id}/sandbox/{action}` | `ld_vectura.ship` | `next` \| `delivered` \| `delivery_failed` \| `returned`; nur Testversand, nur bei eingeschalteter Sandbox |
+
+### 8.5 Ergänzungen 22.12.2026 (nur ergänzt, Bestehendes bleibt)
+- Schaden gemeldet braucht nur `ld_vectura.damage` (kein `order:update`, E-1d).
+- Paketschein stornieren (`label/cancel`) geht nur am Versandtag (Europe/Berlin); danach Antwort 422 `LD_VECTURA__LABEL_CANCEL_WINDOW_OVER`. Mit echter Paketdienst-Anbindung später: bis zur Übernahme durch den Paketdienst (F7).
+- `ship-replacement` kennt `createLabel`, `carrierKey`, `reference`: Paketschein für den Ersatz (Sendung mit `complaintId`, G-32).
+- Kundenmails beginnen mit „Guten Tag Vorname Nachname,“ (F17).

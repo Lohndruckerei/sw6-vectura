@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Vertrag sendungen.md 8: Schreibende Routen verlangen `ld_vectura.ship` (Versandart umstellen: `ld_vectura.change_shipping_method`; Schaden gemeldet: `ld_vectura.damage` und `order:update`), lesende bleiben unverändert.
+ * Vertrag sendungen.md 8: Schreibende Routen verlangen `ld_vectura.ship` (Versandart umstellen: `ld_vectura.change_shipping_method`; Schaden gemeldet: `ld_vectura.damage`), lesende bleiben unverändert.
  */
 final class ShipRightTest extends TestCase
 {
@@ -27,7 +27,7 @@ final class ShipRightTest extends TestCase
         yield 'Sendung von Hand' => [ShipmentController::class, 'api.action.ld_vectura.shipment.create', ['ld_vectura.ship']];
         yield 'Storno' => [ShipmentController::class, 'api.action.ld_vectura.shipment.cancel', ['ld_vectura.ship']];
         yield 'Versandart umstellen' => [ShippingMethodController::class, 'api.action.ld_vectura.order.shipping_method', ['ld_vectura.change_shipping_method']];
-        yield 'Schaden gemeldet' => [DamageReportController::class, 'api.action.ld_vectura.damage_report.reported', ['ld_vectura.damage', 'order:update']];
+        yield 'Schaden gemeldet' => [DamageReportController::class, 'api.action.ld_vectura.damage_report.reported', ['ld_vectura.damage']];
         yield 'Kunden-Lieferschein' => [\Lohndruckerei\Vectura\Controller\DeliveryNoteController::class, 'api.action.ld_vectura.order.delivery_note', ['ld_vectura_shipment:read', 'order:read']];
         yield 'Sendungen lesen' => [ShipmentController::class, 'api.action.ld_vectura.shipment.list', ['order:read']];
         yield 'Schadensfälle lesen' => [DamageReportController::class, 'api.action.ld_vectura.damage_report.list', ['order:read']];

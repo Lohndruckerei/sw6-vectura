@@ -17,6 +17,8 @@ class CarrierAdapterException extends \RuntimeException
     public const WEIGHT_EXCEEDED = 'weight_exceeded';
     public const DIMENSIONS_EXCEEDED = 'dimensions_exceeded';
     public const ALREADY_CANCELLED = 'already_cancelled';
+    /** Storno nur am Versandtag (Benutzer 22.12.2026, F7); später, mit echter Anbindung, bis zur Übernahme durch den Paketdienst */
+    public const CANCEL_WINDOW_OVER = 'cancel_window_over';
     /** Ergänzung sendungen.md 11.2: Anfrage unvollständig bzw. Bestellung/Paketschein unbekannt */
     public const INVALID_INPUT = 'invalid_input';
     public const NOT_FOUND = 'not_found';

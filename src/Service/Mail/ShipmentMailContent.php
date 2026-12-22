@@ -31,7 +31,7 @@ final class ShipmentMailContent
         // v0.15 (kern/positionsnummer, „Best.-Nr. - Pos.“); kern/reklamation 8668dcb (Testshop, Zeilenumbruch fehlte);
         // Testshop-Fassung mit Begrüßung ohne Herr/Frau bei Firmen (59049c…, de), v0.22 vor kern/abschluss-mail (b76191…, a696b0…)
         'de-DE' => ['658368e82f293a7bd7e3d98b9ca74aed2f20f252', '036610ec6884bbd2c356eef72dc7a1ecd304fda4', 'e90043d60fddb86aefd424922aebe6dc1cdec578', 'ea1746d86da1a6be1ec3b3bb8efa7e4221d48d7c', 'ecef061d8193f2cfd5e5f6507bb633f60a6d99d3', 'b451c12b20d697ccc08f5b0a47eea3a6e69d1d86', '59049c029a4f02a79be567472746f6cc4154a1f8', 'b761919131938a27069b430904636f6ce4bda6f4', '8f5ed01b08ef9a0ba215ae777fa286538da4ba28', '6c660b2cdef725b55bbead39ddfc6f5ba9b49e17'],
-        'en-GB' => ['a99ea99321784e36709c18fb654b0a6fea9a842e', 'b2dae86e949203945f46686600ac50af2c98e842', '77fca10abc1bfb9d527f1b59711e484740c833b2', 'd2d9c1139816c32012c049a7a777d05d448746ea', '0f29f830c07d6645b9ec941ed6b45f6ffa404a88', 'edc82850eedc059bf43653db4c971ac97a973e86', 'a696b00e9cd4705367f69f42232cac63703acca0', '33c46933e922d360dfe4488c71fec85593e2477a', 'e52d473b6885c3e33ed2a0773c8b4cf3ffd36e36'],
+        'en-GB' => ['a99ea99321784e36709c18fb654b0a6fea9a842e', 'b2dae86e949203945f46686600ac50af2c98e842', '77fca10abc1bfb9d527f1b59711e484740c833b2', 'd2d9c1139816c32012c049a7a777d05d448746ea', '0f29f830c07d6645b9ec941ed6b45f6ffa404a88', 'edc82850eedc059bf43653db4c971ac97a973e86', 'a696b00e9cd4705367f69f42232cac63703acca0', '33c46933e922d360dfe4488c71fec85593e2477a'],
     ];
 
     /**

@@ -36,6 +36,12 @@ export default {
     template: `
 <ldd-page :tabs="lvTabs" :tabs-label="$tc('ld-vectura.general.mainMenuItem')" :title="$tc('ld-vectura.areas.overview.title')" active="overview">
     <div class="lv-overview ldd-content">
+        <ldd-view-note
+            v-if="!canViewSetup"
+            :action="$tc('ld-vectura.overview.noRightAction')"
+            :who="$tc('ld-vectura.overview.noRightWho')"
+        />
+        <template v-if="canViewSetup">
         <div class="ldd-header">
             <span class="ldd-header__icon"><mt-icon name="regular-truck" size="24px" /></span>
             <div class="ldd-header__main">
@@ -114,6 +120,7 @@ export default {
                 </section>
             </div>
         </mt-card>
+        </template>
     </div>
 </ldd-page>`,
 
@@ -153,6 +160,10 @@ export default {
         // Alle Zählungen fehlgeschlagen: meist fehlt das Leserecht auf die Entitäten
         noData() {
             return !this.isLoading && Object.values(this.counts).length > 0 && Object.values(this.counts).every((count) => count === null);
+        },
+
+        canViewSetup() {
+            return this.acl.can('ld_vectura.viewer');
         },
 
         canSeeOrders() {
@@ -221,7 +232,11 @@ export default {
     },
 
     created() {
-        this.load();
+        if (this.canViewSetup) {
+            this.load();
+        } else {
+            this.isLoading = false;
+        }
     },
 
     methods: {

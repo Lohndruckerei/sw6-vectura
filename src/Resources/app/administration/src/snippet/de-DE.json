@@ -119,6 +119,8 @@
                 }
             },
             "tool": "Werkzeug, keine eigenen Einträge",
+            "noRightAction": "die Einrichtung des Versands ansehen und ändern",
+            "noRightWho": "die Administration",
             "noData": "Zahlen nur mit Leserecht auf die Versand-Stammdaten. Ohne dieses Recht bleiben die Kennzahlen leer („–“), das ist kein Fehler."
         },
         "tariff": {
@@ -928,7 +930,7 @@
             }
         },
         "dispatch": {
-            "title": "Versand-Arbeitsplatz",
+            "title": "Versand",
             "noOrdo": "Ordo ist nicht installiert oder nicht aktiv: Ohne Ordo weiß Vectura nicht, welche Positionen versandbereit sind. Sendungen legst du weiter in der Bestellung an.",
             "searchPlaceholder": "Suche nach Bestellnummer, Kunde, Ort oder Position",
             "showAll": "Alle anzeigen",
@@ -961,7 +963,7 @@
             "cancelLabel": {
                 "button": "Paketschein stornieren",
                 "title": "Paketschein zu Bestellung {number} stornieren",
-                "text": "Der Paketschein mit der Sendungsnummer {code} wird beim Paketdienst storniert, die Sendung gilt danach als storniert und die Positionen sind wieder offen. Nach der Übergabe an den Paketdienst geht das nicht mehr.",
+                "text": "Der Paketschein mit der Sendungsnummer {code} wird beim Paketdienst storniert, die Sendung gilt danach als storniert und die Positionen sind wieder offen. Das geht nur am Versandtag.",
                 "confirm": "Paketschein stornieren",
                 "done": "Bestellung {number}: Paketschein storniert, die Positionen sind wieder offen.",
                 "failed": "Der Paketschein konnte nicht storniert werden."
@@ -990,7 +992,7 @@
             "bulkNoTracking": "Bei einer Bestellung fehlt die Sendungsnummer. Sie wird ohne Nummer gemeldet. | Bei {count} Bestellungen fehlt die Sendungsnummer. Sie werden ohne Nummer gemeldet.",
             "bulkConfirm": "Als versendet melden",
             "dueLabel": "Liefertermin",
-            "setupTitle": "Vectura",
+            "setupTitle": "Versand",
             "setupEntry": "Einrichtung",
             "overdueWarn": "Überfällige Lieferungen",
             "urgency": {

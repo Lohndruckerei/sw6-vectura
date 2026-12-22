@@ -119,6 +119,8 @@
                 }
             },
             "tool": "Tool, no entries of its own",
+            "noRightAction": "view and change the shipping setup",
+            "noRightWho": "the administration",
             "noData": "Figures need read access to the shipping master data. Without it the figures stay empty (“–”); this is not an error."
         },
         "tariff": {
@@ -928,7 +930,7 @@
             }
         },
         "dispatch": {
-            "title": "Dispatch workspace",
+            "title": "Shipping",
             "noOrdo": "Ordo is not installed or not active: without Ordo, Vectura cannot tell which items are ready to ship. Keep creating shipments in the order.",
             "searchPlaceholder": "Search by order number, customer, place or item",
             "showAll": "Show all",
@@ -961,7 +963,7 @@
             "cancelLabel": {
                 "button": "Cancel shipping label",
                 "title": "Cancel shipping label for order {number}",
-                "text": "The shipping label with tracking number {code} is cancelled with the carrier; the shipment then counts as cancelled and the positions are open again. Not possible once the parcel has been handed over.",
+                "text": "The shipping label with tracking number {code} is cancelled with the carrier; the shipment then counts as cancelled and the positions are open again. Only possible on the day of dispatch.",
                 "confirm": "Cancel shipping label",
                 "done": "Order {number}: shipping label cancelled, the positions are open again.",
                 "failed": "The shipping label could not be cancelled."
@@ -990,7 +992,7 @@
             "bulkNoTracking": "One order has no tracking number. It is reported without a number. | {count} orders have no tracking number. They are reported without a number.",
             "bulkConfirm": "Mark as shipped",
             "dueLabel": "Delivery date",
-            "setupTitle": "Vectura",
+            "setupTitle": "Shipping",
             "setupEntry": "Setup",
             "overdueWarn": "Overdue deliveries",
             "urgency": {

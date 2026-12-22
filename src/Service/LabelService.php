@@ -210,6 +210,10 @@ class LabelService
             if ($shipment->getStatus() === ShipmentDefinition::STATUS_CANCELLED) {
                 throw new CarrierAdapterException(CarrierAdapterException::ALREADY_CANCELLED, 'Der Paketschein ist schon storniert.');
             }
+            $zone = new \DateTimeZone('Europe/Berlin');
+            if ($shipment->getShippedAt()->setTimezone($zone)->format('Y-m-d') !== (new \DateTimeImmutable('now', $zone))->format('Y-m-d')) {
+                throw new CarrierAdapterException(CarrierAdapterException::CANCEL_WINDOW_OVER, 'Ein Paketschein lässt sich nur am Versandtag stornieren. Danach bitte den Paketdienst fragen.');
+            }
             $adapter = $this->tracking->adapterFor($shipment->getCarrierKey(), $context);
             if ($adapter === null) {
                 throw new CarrierAdapterException(CarrierAdapterException::CARRIER_UNAVAILABLE, 'Für den Versanddienstleister der Sendung ist keine Anbindung eingerichtet.');

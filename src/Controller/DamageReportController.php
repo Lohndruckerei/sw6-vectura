@@ -42,11 +42,14 @@ class DamageReportController
     /**
      * „Gemeldet am“ und Aktenzeichen: `{ reportedAt?: Y-m-d, carrierReference }`.
      */
-    #[Route(path: '/api/_action/ld-vectura/damage-report/{id}/reported', name: 'api.action.ld_vectura.damage_report.reported', defaults: ['_acl' => ['ld_vectura.damage', 'order:update']], methods: ['POST'])]
+    #[Route(path: '/api/_action/ld-vectura/damage-report/{id}/reported', name: 'api.action.ld_vectura.damage_report.reported', defaults: ['_acl' => ['ld_vectura.damage']], methods: ['POST'])]
     public function reported(string $id, Request $request, Context $context): JsonResponse
     {
         try {
-            return new JsonResponse(['data' => $this->damageReports->report($id, $request->request->all(), $this->actor($context), $context, self::language($request))]);
+            // Recht `ld_vectura.damage` prüft die Route; geschrieben wird im Systembereich, ohne `order:update` (E-1d, 22.12.2026)
+            $actor = $this->actor($context);
+
+            return new JsonResponse(['data' => $context->scope(Context::SYSTEM_SCOPE, fn (Context $system): array => $this->damageReports->report($id, $request->request->all(), $actor, $system, self::language($request)))]);
         } catch (ShipmentException $e) {
             $status = $e->getErrorCode() === ShipmentException::INVALID_INPUT ? Response::HTTP_BAD_REQUEST : Response::HTTP_NOT_FOUND;
 
