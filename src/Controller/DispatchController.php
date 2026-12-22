@@ -7,6 +7,7 @@ namespace Lohndruckerei\Vectura\Controller;
 use Lohndruckerei\Vectura\Service\Dispatch\DispatchBoard;
 use Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader;
 use Lohndruckerei\Vectura\Service\Dispatch\OutboxService;
+use Lohndruckerei\Vectura\Service\LabelService;
 use Lohndruckerei\Vectura\Service\Pickup\PickupReadySubscriber;
 use Lohndruckerei\Vectura\Service\ShipmentException;
 use Lohndruckerei\Vectura\Service\ShipmentService;
@@ -45,6 +46,7 @@ class DispatchController
         private readonly EntityRepository $userRepository,
         private readonly PickupReadySubscriber $pickupReady,
         private readonly OutboxService $outbox,
+        private readonly LabelService $labelService,
     ) {
     }
 
@@ -151,6 +153,27 @@ class DispatchController
         $quantity = is_numeric($body['quantity'] ?? null) ? (int) $body['quantity'] : $entry['quantity'];
         if ($quantity < 1 || $quantity > $entry['quantity']) {
             return self::error(400, 'LD_VECTURA__INVALID_INPUT', 'Die Menge muss zwischen 1 und ' . $entry['quantity'] . ' liegen.');
+        }
+        // Mit Paketschein (`createLabel`): Schein beim Paketdienst bestellen, die Sendung kommt mit Nummer und Ersatz-Kennung zustande
+        if (filter_var($body['createLabel'] ?? false, \FILTER_VALIDATE_BOOLEAN)) {
+            $reference = \is_string($body['reference'] ?? null) && trim($body['reference']) !== '' ? trim($body['reference']) : 'vectura:' . Uuid::randomHex();
+            $result = $this->labelService->createLabel([
+                'orderId' => $entry['orderId'],
+                'carrierKey' => $body['carrierKey'] ?? null,
+                'lineItems' => [['orderLineItemId' => $entry['orderLineItemId'], 'quantity' => $quantity]],
+                'notifyCustomer' => ShipmentService::notifyCustomer($body['notifyCustomer'] ?? false, ShipmentService::SOURCE_MANUAL),
+                'reference' => $reference,
+                'complaintId' => $entry['complaintId'],
+                'complaintNumber' => $entry['complaintNumber'],
+                'actor' => $this->actor($context),
+            ], $context);
+            if ($result['success'] !== true) {
+                $error = $result['errors'][0] ?? ['code' => 'unknown', 'detail' => 'Paketschein nicht erstellt.'];
+
+                return self::error(422, 'LD_VECTURA__LABEL_' . strtoupper((string) $error['code']), (string) $error['detail']);
+            }
+
+            return new JsonResponse(['data' => ['created' => (bool) ($result['created'] ?? true), 'shipmentId' => $result['shipmentId'], 'warnings' => [], 'trackingCodes' => $result['trackingCodes'] ?? []]]);
         }
         try {
             $externalId = \is_string($body['externalId'] ?? null) && trim($body['externalId']) !== '' ? trim($body['externalId']) : 'manual:' . Uuid::randomHex();

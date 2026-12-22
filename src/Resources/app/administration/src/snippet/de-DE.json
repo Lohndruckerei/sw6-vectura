@@ -949,6 +949,8 @@
             "replacement": {
                 "title": "Ersatz aus Neuproduktion zu versenden ({count})",
                 "chip": "Ersatz · {number}",
+                "labelSwitch": "Paketschein erstellen",
+                "labelHelp": "Bestellt den Schein beim Paketdienst, trägt die Sendungsnummer selbst ein und nennt sie dem Kunden in der Mail. Beispiel: Ersatz als Paket mit DHL. Ausschalten nur für Spedition oder eine Nummer von Hand.",
                 "dialogTitle": "Ersatz zu Bestellung {number} versenden",
                 "dialogText": "Der Ersatz zu {complaint} geht als Ersatzsendung an den Kunden. Die Sendungsnummer ist optional; mit dem Schalter bekommt der Kunde die Mail „Ersatzlieferung“.",
                 "send": "Ersatz versenden",

@@ -493,7 +493,23 @@ export default {
             <ul class="lv-dispatch__partial-list">
                 <li>{{ (replacementDialog.item.positionNumber ? replacementDialog.item.positionNumber + ' · ' : '') + replacementDialog.item.quantity + ' × ' + replacementDialog.item.label }}</li>
             </ul>
+            <template v-if="labelCarriers.length > 0">
+                <mt-switch
+                    name="replacementLabel"
+                    :model-value="replacementDialog.createLabel"
+                    :label="$tc('ld-vectura.dispatch.replacement.labelSwitch')"
+                    :help-text="$tc('ld-vectura.dispatch.replacement.labelHelp')"
+                    @update:model-value="replacementDialog.createLabel = $event"
+                />
+                <label v-if="replacementDialog.createLabel" class="lv-dispatch__label-carrier">
+                    <span>{{ $tc('ld-vectura.dispatch.labelDialog.carrier') }}</span>
+                    <select v-model="replacementDialog.carrierKey">
+                        <option v-for="carrier in labelCarriers" :key="carrier.code" :value="carrier.code">{{ carrier.name }}</option>
+                    </select>
+                </label>
+            </template>
             <mt-text-field
+                v-if="!replacementDialog.createLabel"
                 name="replacementTracking"
                 :model-value="replacementDialog.tracking"
                 :label="$tc('ld-vectura.dispatch.trackingLabel')"
@@ -1415,7 +1431,11 @@ export default {
         },
 
         openReplacement(item) {
-            this.replacementDialog = { item, tracking: '', notify: true, externalId: newExternalId(), error: null };
+            const canLabel = this.labelCarriers.length > 0 && !!this.carrierKey;
+            this.replacementDialog = {
+                item, tracking: '', notify: true, externalId: newExternalId(), error: null,
+                createLabel: canLabel, carrierKey: this.carrierKey, reference: newLabelReference(),
+            };
         },
 
         async sendReplacement() {
@@ -1427,7 +1447,10 @@ export default {
             this.busy = true;
             dialog.error = null;
             try {
-                await shipReplacement({ ...item, trackingText: dialog.tracking, notifyCustomer: dialog.notify, externalId: dialog.externalId });
+                await shipReplacement({
+                    ...item, trackingText: dialog.tracking, notifyCustomer: dialog.notify, externalId: dialog.externalId,
+                    createLabel: dialog.createLabel, carrierKey: dialog.carrierKey, reference: dialog.reference,
+                });
                 this.replacementDialog = null;
                 this.results = [{ orderId: item.orderId, ok: true, text: this.$tc('ld-vectura.dispatch.replacement.done', 0, { number: item.orderNumber, complaint: item.complaintNumber || '–' }) }];
                 await this.load();

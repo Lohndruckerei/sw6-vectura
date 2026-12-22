@@ -71,6 +71,7 @@ export function shipReplacement(entry) {
         trackingCodes: splitTrackingCodes(entry.trackingText),
         notifyCustomer: entry.notifyCustomer,
         externalId: entry.externalId,
+        ...(entry.createLabel ? { createLabel: true, carrierKey: entry.carrierKey, reference: entry.reference } : {}),
     });
 }
 

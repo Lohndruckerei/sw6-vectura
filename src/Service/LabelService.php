@@ -163,6 +163,9 @@ class LabelService
                 'actor' => $actor,
                 'labelReference' => $reference,
                 'labelMediaId' => $mediaId,
+                // Ersatzsendung zu einer Reklamation (sendungen.md 7.5)
+                'complaintId' => $request['complaintId'] ?? null,
+                'complaintNumber' => $request['complaintNumber'] ?? null,
             ], $context);
 
             $this->tracking->apply($registered['shipmentId'], TrackingStatus::LABEL_CREATED, $context, [
