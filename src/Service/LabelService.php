@@ -138,6 +138,10 @@ class LabelService
             }
             $packages = self::packages($request['packages'] ?? null);
             $lineItems = $this->lineItems($order, $delivery, $request['lineItems'] ?? null);
+            $additional = filter_var($request['additional'] ?? false, \FILTER_VALIDATE_BOOLEAN);
+            if (!$additional && empty($request['complaintId']) && !$this->hasOpenQuantity($order, $lineItems, $context)) {
+                throw new CarrierAdapterException(CarrierAdapterException::ALREADY_SHIPPED, 'Diese Positionen sind schon versendet. Ein zweiter Paketschein ist nur als bewusste Zusatzsendung möglich.');
+            }
 
             $label = $adapter->createLabel([
                 'reference' => $reference,
@@ -159,7 +163,8 @@ class LabelService
                 'lineItems' => $lineItems,
                 'trackingCodes' => $label['trackingCodes'],
                 'carrierKey' => $carrier['code'],
-                'notifyCustomer' => $request['notifyCustomer'] ?? null,
+                // Zusatzsendung: keine zweite „komplett versandt“-Mail, außer ausdrücklich gewünscht
+                'notifyCustomer' => $request['notifyCustomer'] ?? ($additional ? false : null),
                 'actor' => $actor,
                 'labelReference' => $reference,
                 'labelMediaId' => $mediaId,
@@ -388,6 +393,43 @@ class LabelService
         }
 
         return $result;
+    }
+
+    /**
+     * Ist von mindestens einer der gewählten Positionen noch etwas offen? Frühere versendete Sendungen (ohne Reklamation) zählen;
+     * eine frühere Meldung ohne Menge gilt als vollständig versendet.
+     *
+     * @param list<array{orderLineItemId: string, quantity: int|null}> $lineItems
+     */
+    private function hasOpenQuantity(OrderEntity $order, array $lineItems, Context $context): bool
+    {
+        $criteria = (new Criteria())
+            ->addFilter(new EqualsFilter('orderId', $order->getId()))
+            ->addFilter(new EqualsFilter('status', ShipmentDefinition::STATUS_SHIPPED));
+        $shipped = [];
+        foreach ($this->shipmentRepository->search($criteria, $context)->getEntities() as $shipment) {
+            if ($shipment->getComplaintId() !== null) {
+                continue;
+            }
+            foreach ($shipment->getLineItems() ?? [] as $item) {
+                if (!\is_array($item) || !\is_string($item['orderLineItemId'] ?? null)) {
+                    continue;
+                }
+                $id = $item['orderLineItemId'];
+                $shipped[$id] = isset($item['quantity']) && is_numeric($item['quantity']) ? ($shipped[$id] ?? 0) + (int) $item['quantity'] : \PHP_INT_MAX;
+            }
+        }
+        $ordered = [];
+        foreach ($order->getLineItems() ?? [] as $lineItem) {
+            $ordered[$lineItem->getId()] = $lineItem->getQuantity();
+        }
+        foreach ($lineItems as $item) {
+            if (($shipped[$item['orderLineItemId']] ?? 0) < ($ordered[$item['orderLineItemId']] ?? 0)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

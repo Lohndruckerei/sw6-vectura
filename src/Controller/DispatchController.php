@@ -234,22 +234,7 @@ class DispatchController
      */
     private function guard(string $orderId, mixed $lineItems, Context $context): ?array
     {
-        if (!$this->outbox->isActive() || !$this->loader->hasOrdoPositions($orderId)) {
-            return null;
-        }
-        $ids = [];
-        foreach (\is_array($lineItems) ? $lineItems : [] as $item) {
-            if (\is_array($item) && \is_string($item['orderLineItemId'] ?? null)) {
-                $ids[] = $item['orderLineItemId'];
-            }
-        }
-        $card = $this->loader->outboxOrder($orderId, $context->getLanguageId())['order'];
-        $reason = DispatchBoard::denyReason($card, $ids);
-        if ($reason !== null) {
-            throw ShipmentException::orderIncomplete($reason);
-        }
-
-        return $card;
+        return $this->outbox->guard($orderId, $lineItems, $context->getLanguageId());
     }
 
     private static function error(int $status, string $code, string $detail): JsonResponse

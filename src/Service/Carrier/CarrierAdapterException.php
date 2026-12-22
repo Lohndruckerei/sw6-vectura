@@ -20,6 +20,8 @@ class CarrierAdapterException extends \RuntimeException
     /** Storno nur am Versandtag (Benutzer 22.12.2026, F7); später, mit echter Anbindung, bis zur Übernahme durch den Paketdienst */
     public const CANCEL_WINDOW_OVER = 'cancel_window_over';
     /** Ergänzung sendungen.md 11.2: Anfrage unvollständig bzw. Bestellung/Paketschein unbekannt */
+    /** Alle gewählten Positionen sind schon versendet (V-22); nur bewusst als Zusatzsendung (`additional`) erlaubt */
+    public const ALREADY_SHIPPED = 'already_shipped';
     public const INVALID_INPUT = 'invalid_input';
     public const NOT_FOUND = 'not_found';
 

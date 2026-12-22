@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Service\Dispatch;
 
+use Lohndruckerei\Vectura\Service\ShipmentException;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
 
 /**
@@ -36,5 +37,37 @@ class OutboxService
     {
         // Seit 22.12.2026 (U-2) gibt es keinen Schalter mehr: Opus bündelt nicht mehr, der Korb ist immer an, sobald Ordo da ist.
         return $this->loader->hasOrdo();
+    }
+
+    /**
+     * Sperre des Ausgangskorbs für Meldungen und Paketscheine. Null = keine Ordo-Akte (frei), sonst die Karte der Bestellung;
+     * sonst `ShipmentException` mit dem Grund. Ohne gewählte Positionen (`lineItems` leer) gelten alle Positionen der Bestellung
+     * (so wie der Paketschein sie vorbelegt): Ist etwas noch nicht versandbereit, kommt der Schein nur mit Freigabe (Teillieferung).
+     *
+     * @param mixed $lineItems `[{ orderLineItemId }]`
+     *
+     * @return array<string, mixed>|null
+     */
+    public function guard(string $orderId, mixed $lineItems, ?string $languageId): ?array
+    {
+        if (!$this->isActive() || !$this->loader->hasOrdoPositions($orderId)) {
+            return null;
+        }
+        $ids = [];
+        foreach (\is_array($lineItems) ? $lineItems : [] as $item) {
+            if (\is_array($item) && \is_string($item['orderLineItemId'] ?? null)) {
+                $ids[] = $item['orderLineItemId'];
+            }
+        }
+        $card = $this->loader->outboxOrder($orderId, $languageId)['order'];
+        if ($ids === [] && $card !== null) {
+            $ids = array_map(static fn (array $position): string => (string) $position['orderLineItemId'], $card['positions']);
+        }
+        $reason = DispatchBoard::denyReason($card, $ids);
+        if ($reason !== null) {
+            throw ShipmentException::orderIncomplete($reason);
+        }
+
+        return $card;
     }
 }

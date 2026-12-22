@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Vectura\Controller;
 
 use Doctrine\DBAL\Connection;
+use Lohndruckerei\Vectura\Service\Dispatch\OutboxService;
 use Lohndruckerei\Vectura\Service\Label\LabelMediaStore;
 use Lohndruckerei\Vectura\Service\LabelService;
 use Lohndruckerei\Vectura\Service\Sandbox\SandboxConfig;
@@ -38,6 +39,7 @@ class LabelController
         private readonly SandboxConfig $sandboxConfig,
         private readonly EntityRepository $userRepository,
         private readonly Connection $connection,
+        private readonly OutboxService $outbox,
     ) {
     }
 
@@ -68,6 +70,14 @@ class LabelController
     public function create(string $orderId, Request $request, Context $context): JsonResponse
     {
         $body = $request->request->all();
+        // Sperre des Ausgangskorbs (V-21): ohne versandbereite Position (oder Freigabe der Teillieferung) kein Paketschein
+        try {
+            $this->outbox->guard($orderId, $body['lineItems'] ?? [], $context->getLanguageId());
+        } catch (ShipmentException $e) {
+            return self::answer(['success' => false, 'shipmentId' => null, 'reference' => null, 'carrierKey' => null, 'trackingCodes' => [],
+                'trackingUrls' => [], 'labelMediaId' => null, 'created' => false,
+                'errors' => [['code' => 'not_ready', 'detail' => $e->getMessage()]]]);
+        }
         $reference = \is_string($body['reference'] ?? null) && trim($body['reference']) !== '' ? trim($body['reference']) : 'vectura:' . Uuid::randomHex();
         $result = $this->labelService->createLabel([
             'orderId' => $orderId,
@@ -77,6 +87,7 @@ class LabelController
             'packages' => $body['packages'] ?? null,
             'lineItems' => $body['lineItems'] ?? null,
             'notifyCustomer' => $body['notifyCustomer'] ?? null,
+            'additional' => filter_var($body['additional'] ?? false, \FILTER_VALIDATE_BOOLEAN),
             'reference' => $reference,
             'actor' => $this->actor($context),
         ], $context);
