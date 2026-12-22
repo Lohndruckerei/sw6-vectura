@@ -41,6 +41,11 @@ export default {
             :action="$tc('ld-vectura.overview.noRightAction')"
             :who="$tc('ld-vectura.overview.noRightWho')"
         />
+        <ldd-view-note
+            v-else-if="!canEditSetup"
+            :station="$tc('ld-vectura.overview.noRightStation')"
+            :who="$tc('ld-vectura.overview.noRightWho')"
+        />
         <template v-if="canViewSetup">
         <div class="ldd-header">
             <span class="ldd-header__icon"><mt-icon name="regular-truck" size="24px" /></span>
@@ -164,6 +169,10 @@ export default {
 
         canViewSetup() {
             return this.acl.can('ld_vectura.setup_view');
+        },
+
+        canEditSetup() {
+            return this.acl.can('ld_vectura.editor');
         },
 
         canSeeOrders() {

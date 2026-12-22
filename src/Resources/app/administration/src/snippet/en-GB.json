@@ -121,6 +121,7 @@
             "tool": "Tool, no entries of its own",
             "noRightAction": "view and change the shipping setup",
             "noRightWho": "the administration",
+            "noRightStation": "the shipping setup",
             "noData": "Figures need read access to the shipping master data. Without it the figures stay empty (“–”); this is not an error."
         },
         "tariff": {

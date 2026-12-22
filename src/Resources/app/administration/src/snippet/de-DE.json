@@ -121,6 +121,7 @@
             "tool": "Werkzeug, keine eigenen Einträge",
             "noRightAction": "die Einrichtung des Versands ansehen und ändern",
             "noRightWho": "die Administration",
+            "noRightStation": "die Einrichtung des Versands",
             "noData": "Zahlen nur mit Leserecht auf die Versand-Stammdaten. Ohne dieses Recht bleiben die Kennzahlen leer („–“), das ist kein Fehler."
         },
         "tariff": {
