@@ -315,6 +315,14 @@
             <argument type="service" id="logger"/>
             <tag name="kernel.event_subscriber"/>
         </service>
+        <!-- Zählvertrag (Ordo 1.44, 5.27): Zahlen „zu tun“ und „Info“ je eigener Station -->
+        <service id="Lohndruckerei\Vectura\Service\Station\StationCountsSubscriber">
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\OutboxService"/>
+            <argument type="service" id="Lohndruckerei\Vectura\Service\Returns\ReturnInboxService"/>
+            <argument type="service" id="logger"/>
+            <tag name="kernel.event_subscriber"/>
+        </service>
         <!-- Retouren (Stufe 6, Vertrag sendungen.md 10): Rücksendeschein für Ordo (lose), Station „Retouren-Eingang“ -->
         <service id="Lohndruckerei\Vectura\Service\Returns\ReturnLabelService" public="true">
             <argument type="service" id="Lohndruckerei\Vectura\Service\LabelService"/>
