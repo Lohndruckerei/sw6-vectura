@@ -311,6 +311,12 @@
             <argument type="service" id="Lohndruckerei\Vectura\Service\Returns\ReturnInboxService"/>
             <argument type="service" id="Doctrine\DBAL\Connection"/>
         </service>
+        <!-- Leserechte hinter ld_vectura.setup_view (Ordo-Vertrag 5.29.2 Punkt 6) -->
+        <service id="Lohndruckerei\Vectura\Service\Rights\SetupViewPrivilegeSubscriber">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="logger"/>
+            <tag name="kernel.event_subscriber"/>
+        </service>
         <service id="Lohndruckerei\Vectura\Service\Station\StationSubscriber">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Station\HomeTileService"/>
             <argument type="service" id="logger"/>
