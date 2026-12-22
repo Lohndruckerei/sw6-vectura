@@ -163,7 +163,7 @@ export default {
         },
 
         canViewSetup() {
-            return this.acl.can('ld_vectura.viewer');
+            return this.acl.can('ld_vectura.setup_view');
         },
 
         canSeeOrders() {

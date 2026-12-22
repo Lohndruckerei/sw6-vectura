@@ -30,7 +30,8 @@ Shopware.Component.register('lv-source-profiles', () => import('./component/lv-s
 
 const COLOR = '#0B6E79';
 
-const viewer = { parentPath: 'ld.vectura.overview', privilege: 'ld_vectura.viewer' };
+// Einrichtung (Listen, Details, Terminrechner): ab „Einrichtung ansehen“ (nur lesen); der Versand-Arbeitsplatz braucht weiter `viewer`
+const viewer = { parentPath: 'ld.vectura.overview', privilege: 'ld_vectura.setup_view' };
 
 /**
  * Routen eines Bereichs: Liste, Neuanlage, Detail (ID als Prop, optionaler Reiter in der Adresse, DESIGN 7.4).
@@ -47,7 +48,7 @@ function areaRoutes(name, list, detail, propName) {
             component: detail,
             path: `${name}/detail/:id/:tab?`,
             props: { default: (route) => ({ [propName]: route.params.id.toLowerCase(), tab: route.params.tab ?? null }) },
-            meta: { parentPath: `ld.vectura.${name}`, privilege: 'ld_vectura.viewer' },
+            meta: { parentPath: `ld.vectura.${name}`, privilege: 'ld_vectura.setup_view' },
         },
     };
 }
@@ -82,7 +83,7 @@ Shopware.Module.register('ld-vectura', {
         ...workspaceRoutes({ component: 'lv-dispatch-page', path: '/versand', privilege: 'ld_vectura.viewer', name: 'dispatch' }),
     },
 
-    navigation: [mainMenuEntry({ path: 'ld.vectura.overview', privilege: 'ld_vectura.viewer', icon: 'regular-truck', color: COLOR })],
+    navigation: [mainMenuEntry({ path: 'ld.vectura.overview', privilege: 'ld_vectura.setup_view', icon: 'regular-truck', color: COLOR })],
 });
 
 // Hinweistexte sind fertige Texte (kein Snippet-Schlüssel): außerhalb einer Komponente über das globale i18n übersetzen
@@ -102,8 +103,8 @@ registerWorkspace({
     privilegePrefix: 'ld_vectura.',
     // Ohne Recht „Versenden“ nur Ansehen: Aktionen sind ausgeblendet (Vertrag 8, kein neues Recht)
     editPrivilege: 'ld_vectura.ship',
-    // 4.4: Einrichtung in der Leiste nur mit Bearbeiten-Recht (Logistik mit „Versenden“ sieht sie nicht); Name „Vectura“ statt „Versand-Arbeitsplatz“
-    setupPrivilege: 'ld_vectura.editor',
+    // F3 (22.12.): Einrichtung in der Leiste ab „Einrichtung ansehen“ (ohne Bearbeiten-Recht nur lesend); Name „Vectura“ statt „Versand-Arbeitsplatz“
+    setupPrivilege: 'ld_vectura.setup_view',
     setupTitle: 'ld-vectura.dispatch.setupTitle',
     // Bestellansicht (Karte „Sendungen“, Versandart, Schadensfälle) bleibt für reine Arbeitsplatz-Benutzer erreichbar
     routes: ['sw.order.detail', 'sw.order.detail.general', 'sw.order.detail.details', 'sw.order.detail.documents'],

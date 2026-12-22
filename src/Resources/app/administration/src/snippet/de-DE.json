@@ -1267,6 +1267,7 @@
         "additional_permissions": {
             "ld_vectura": {
                 "label": "Vectura (Versand)",
+                "setup_view": "Einrichtung ansehen (nur lesen)",
                 "cost": "Einkaufskosten und Deckung (EK)",
                 "ship": "Sendungen melden und stornieren",
                 "change_shipping_method": "Versandart einer Bestellung umstellen (Versandkosten werden neu gerechnet, die Änderung wird an der Bestellung vermerkt)",

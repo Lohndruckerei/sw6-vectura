@@ -1266,6 +1266,7 @@
         "additional_permissions": {
             "ld_vectura": {
                 "label": "Vectura (Shipping)",
+                "setup_view": "View setup (read only)",
                 "cost": "Purchase costs and coverage",
                 "ship": "Report and cancel shipments",
                 "change_shipping_method": "Change the shipping method of an order (shipping costs are recalculated, the change is logged on the order)",

@@ -50,7 +50,7 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
                 'user_config:create',
                 'user_config:update',
             ],
-            dependencies: [],
+            dependencies: ['ld_vectura.setup_view'],
         },
         editor: {
             privileges: [...privileges(MASTER_DATA, 'update'), ...privileges(MAPPINGS, 'create', 'update', 'delete')],
@@ -72,6 +72,21 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
     parent: null,
     key: 'ld_vectura',
     roles: {
+        // Einrichtung ansehen (F3, Benutzer 22.12.2026, Ordo-Vertrag 5.29.2): nur lesen, Überblick, Tarife, Zonen, Quellen, Carrier,
+        // Kalender und Terminrechner; ohne `viewer` kein Versand-Arbeitsplatz. Ordo vergibt den Schlüssel an jede Rolle mit Arbeitsplatz.
+        setup_view: {
+            privileges: [
+                ...privileges([...MASTER_DATA, ...MAPPINGS], 'read'),
+                'country:read',
+                'shipping_method:read',
+                'ld_supplier:read',
+                'sales_channel:read',
+                'user_config:read',
+                'user_config:create',
+                'user_config:update',
+            ],
+            dependencies: [],
+        },
         cost: {
             privileges: [],
             dependencies: ['ld_vectura.viewer'],
