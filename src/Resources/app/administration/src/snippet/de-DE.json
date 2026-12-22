@@ -952,7 +952,9 @@
                 "labelSwitch": "Paketschein erstellen",
                 "labelHelp": "Bestellt den Schein beim Paketdienst, trägt die Sendungsnummer selbst ein und nennt sie dem Kunden in der Mail. Beispiel: Ersatz als Paket mit DHL. Ausschalten nur für Spedition oder eine Nummer von Hand.",
                 "dialogTitle": "Ersatz zu Bestellung {number} versenden",
-                "dialogText": "Der Ersatz zu {complaint} geht als Ersatzsendung an den Kunden. Die Sendungsnummer ist optional; mit dem Schalter bekommt der Kunde die Mail „Ersatzlieferung“.",
+                "dialogText": "Der Ersatz zu {complaint} geht als Ersatzsendung an den Kunden. Mit dem Schalter unten bekommt der Kunde die Mail „Ersatzlieferung“.",
+                "numberAuto": "Die Sendungsnummer wird mit dem Paketschein automatisch vergeben und steht in der Mail.",
+                "numberManual": "Ohne Paketschein ist die Sendungsnummer optional; ohne Nummer wird der Ersatz trotzdem gemeldet.",
                 "send": "Ersatz versenden",
                 "done": "Bestellung {number}: Ersatz zu {complaint} versendet."
             },

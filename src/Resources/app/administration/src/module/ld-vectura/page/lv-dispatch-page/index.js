@@ -493,6 +493,7 @@ export default {
             <ul class="lv-dispatch__partial-list">
                 <li>{{ (replacementDialog.item.positionNumber ? replacementDialog.item.positionNumber + ' · ' : '') + replacementDialog.item.quantity + ' × ' + replacementDialog.item.label }}</li>
             </ul>
+            <p>{{ $tc(replacementDialog.createLabel ? 'ld-vectura.dispatch.replacement.numberAuto' : 'ld-vectura.dispatch.replacement.numberManual') }}</p>
             <template v-if="labelCarriers.length > 0">
                 <mt-switch
                     name="replacementLabel"

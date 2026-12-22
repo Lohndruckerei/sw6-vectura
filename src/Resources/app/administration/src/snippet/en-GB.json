@@ -951,6 +951,8 @@
                 "chip": "Replacement · {number}",
                 "labelSwitch": "Create shipping label",
                 "labelHelp": "Orders the label from the carrier, enters the tracking number itself and tells the customer in the mail. Example: replacement as a parcel with DHL. Switch off only for freight forwarding or a number typed by hand.",
+                "numberAuto": "The tracking number is assigned automatically with the shipping label and appears in the mail.",
+                "numberManual": "Without a label the tracking number is optional; without one the replacement is reported anyway.",
                 "dialogTitle": "Ship replacement for order {number}",
                 "dialogText": "The replacement for {complaint} goes to the customer as a replacement shipment. The tracking number is optional; with the switch the customer gets the replacement mail.",
                 "send": "Ship replacement",
