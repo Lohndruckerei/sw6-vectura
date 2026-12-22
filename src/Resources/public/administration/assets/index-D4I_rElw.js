@@ -1,4 +1,4 @@
-import{g as s,u as l}from"./urgency-DmCzJY5c.js";import"./ld-vectura-3a-5jyET.js";const n={template:`
+import{g as s,u as l}from"./urgency-CRUrsgWq.js";import"./ld-vectura-pXnfc2K_.js";const n={template:`
 <span
     v-if="show"
     class="ldd-urgency-chip"

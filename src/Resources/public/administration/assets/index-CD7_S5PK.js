@@ -1,4 +1,4 @@
-import{k as t,B as n,m as s}from"./ld-vectura-3a-5jyET.js";const a={template:`
+import{k as t,B as n,m as s}from"./ld-vectura-pXnfc2K_.js";const a={template:`
 <button
     v-if="allowed && orderId"
     type="button"

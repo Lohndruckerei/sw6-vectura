@@ -1,4 +1,4 @@
-import{C as l}from"./ld-vectura-3a-5jyET.js";const i={template:`
+import{C as l}from"./ld-vectura-pXnfc2K_.js";const i={template:`
 <span
     class="ldd-chip"
     :style="{ '--ldd-t': 'var(--ldd-' + color + ')' }"

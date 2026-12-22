@@ -1,4 +1,4 @@
-import{a as n,w as d,d as o,e as m}from"./widget-O_44mfr_.js";import{w as r}from"./ld-vectura-3a-5jyET.js";const u={template:`
+import{a as n,w as d,d as o,e as m}from"./widget-Cbr72Zxt.js";import{w as r}from"./ld-vectura-pXnfc2K_.js";const u={template:`
 <sw-modal
     class="ldd-widget-settings"
     :class="lddDesignClass"

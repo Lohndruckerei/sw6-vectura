@@ -1,4 +1,4 @@
-import{b as l}from"./widget-O_44mfr_.js";import"./ld-vectura-3a-5jyET.js";const g={template:`
+import{b as l}from"./widget-Cbr72Zxt.js";import"./ld-vectura-pXnfc2K_.js";const g={template:`
 <div class="ldd-widget-grid" :class="{ 'is--editing': editing }" role="list">
     <div
         v-for="(item, index) in ordered"
