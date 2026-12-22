@@ -159,21 +159,6 @@
         </input-field>
     </card>
 
-    <!-- Ausgangskorb (Stationen Stufe 4, Konzept 4.7): Versand sammelt je Bestellung, Paketschein erst bei Vollständigkeit.
-         Opus fragt OutboxService::isActive() und sammelt an der Verpackung nur, wenn der Korb aus ist. -->
-    <card>
-        <title>Outbox (station Shipping)</title>
-        <title lang="de-DE">Ausgangskorb (Station Versand)</title>
-
-        <input-field type="bool">
-            <name>outboxActive</name>
-            <label>Collect orders in the outbox</label>
-            <label lang="de-DE">Bestellungen im Ausgangskorb sammeln</label>
-            <defaultValue>true</defaultValue>
-            <helpText>On: packing signs off each position, the station Shipping collects per order and creates the label only when everything is there (or for a released partial delivery). Off: as before, packing (Opus) collects and reports the shipment itself. Needs Ordo; without Ordo the outbox is always off.</helpText>
-            <helpText lang="de-DE">An: Die Verpackung quittiert jede Position, die Station Versand sammelt je Bestellung und erzeugt den Paketschein erst, wenn alles da ist (oder für eine freigegebene Teillieferung). Aus: wie bisher, die Verpackung (Opus) sammelt und meldet die Sendung selbst. Braucht Ordo; ohne Ordo ist der Korb immer aus.</helpText>
-        </input-field>
-    </card>
     <!-- Versand-Sandbox S1 (fragenkatalog/KONZEPT-SANDBOX.md, sendungen.md 11): Testversand ohne externe Verbindung.
          Ab Werk aus; nur im Testsystem einschalten (Einrichtungs-Checkliste). -->
     <card>

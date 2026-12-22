@@ -558,7 +558,7 @@ bleiben; neu ist eine Sperre an der Route des Versand-Arbeitsplatzes und das Les
 | **Teillieferung** | von Ordo freigegebene Auswahl von Positionen mit Grund (Knopf und Vertrag bei Ordo, 9.4); gilt für genau eine Sendung |
 
 ### 9.2 Schalter und Dienst für Opus (Opus-Vertrag 0.19)
-- Plugin-Einstellung `LdVectura.config.outboxActive` („Bestellungen im Ausgangskorb sammeln“, Vorgabe an).
+- Die frühere Plugin-Einstellung `LdVectura.config.outboxActive` entfällt seit 22.12.2026 (Opus bündelt nicht mehr, U-2); der Korb ist an, sobald Ordo da ist.
 - Öffentlicher Dienst `Lohndruckerei\Vectura\Service\Dispatch\OutboxService` (Dienst-ID = Klassenname; registriert nur, wenn Vectura aktiv
   ist) mit `isEnabled(): bool` (für Opus) und `isActive(?string $salesChannelId = null): bool` (gleich, je Verkaufskanal). `true` nur, wenn die
   Einstellung an ist **und** Ordo vorhanden ist. Opus prüft `container->has()` und ruft `isEnabled()`: bei `true` endet der Job mit dem

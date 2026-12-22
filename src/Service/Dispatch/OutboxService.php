@@ -11,7 +11,7 @@ use Shopware\Core\System\SystemConfig\SystemConfigService;
  * `container->has()` und ruft `isEnabled()`: Ist der Korb an, endet der Opus-Job mit dem Quittieren an der Verpackung (je
  * Position, kein Sammeln, kein „Versand fertig“, kein `pickup_ready`), und die Station Versand von Vectura sammelt je Bestellung.
  *
- * An = Einstellung `LdVectura.config.outboxActive` (Vorgabe an) **und** Ordo vorhanden (ohne Ordo kennt Vectura keinen
+ * An = Ordo vorhanden (die frühere Einstellung `outboxActive` ist seit 22.12.2026 entfallen) (ohne Ordo kennt Vectura keinen
  * Versandstatus und damit keinen Korb).
  */
 class OutboxService
@@ -34,8 +34,7 @@ class OutboxService
 
     public function isActive(?string $salesChannelId = null): bool
     {
-        $value = $this->systemConfig->get(self::CONFIG_KEY, $salesChannelId);
-
-        return ($value === null || (bool) $value) && $this->loader->hasOrdo();
+        // Seit 22.12.2026 (U-2) gibt es keinen Schalter mehr: Opus bündelt nicht mehr, der Korb ist immer an, sobald Ordo da ist.
+        return $this->loader->hasOrdo();
     }
 }
