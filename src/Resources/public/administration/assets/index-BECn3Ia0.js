@@ -1,4 +1,4 @@
-import{w as a,f as l,a as d,b as r,W as n}from"./widget-B1MXPUwF.js";import"./ld-vectura-CKDhx_QR.js";const g={template:`
+import{w as a,f as l,a as d,b as r,W as n}from"./widget-CPj0Fi5Q.js";import"./ld-vectura-BBjKu0FS.js";const g={template:`
 <article
     class="ldd-widget"
     :class="classes"

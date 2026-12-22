@@ -1,4 +1,4 @@
-import{g as r,h as n,n as s,w as c,j as o,W as u}from"./constants-CP1laP3m.js";import{d as h}from"./detail-page-CXxoO2qA.js";import{G as y}from"./ld-vectura-CKDhx_QR.js";const g={template:`
+import{g as r,h as n,n as s,w as c,j as o,W as u}from"./constants-CP1laP3m.js";import{d as h}from"./detail-page-CXxoO2qA.js";import{G as y}from"./ld-vectura-BBjKu0FS.js";const g={template:`
 <ldd-detail-page
     :language-switch="false"
     icon="regular-calendar"
