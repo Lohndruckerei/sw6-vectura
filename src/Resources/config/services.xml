@@ -283,6 +283,7 @@
             <argument type="service" id="Doctrine\DBAL\Connection"/>
             <argument type="service" id="ordo.shipping_overview" on-invalid="null"/>
             <argument type="service" id="logger"/>
+            <argument type="service" id="ordo.order_read" on-invalid="null"/>
         </service>
         <service id="Lohndruckerei\Vectura\Controller\DispatchController" public="true">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader"/>
@@ -342,6 +343,7 @@
         <service id="Lohndruckerei\Vectura\Service\Returns\ReturnInboxService">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
             <argument type="service" id="event_dispatcher"/>
+            <argument type="service" id="ordo.order_read" on-invalid="null"/>
         </service>
         <service id="Lohndruckerei\Vectura\Controller\ReturnController" public="true">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Returns\ReturnInboxService"/>

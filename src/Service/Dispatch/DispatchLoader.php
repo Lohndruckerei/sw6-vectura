@@ -15,8 +15,8 @@ use Shopware\Core\Framework\Uuid\Uuid;
 
 /**
  * Daten für den Versand-Arbeitsplatz und den Ausgangskorb (Stationen Stufe 4), nur lesend. Ordo ist lose gekoppelt: Vectura liest
- * die Tabellen `ld_ordo_position` und `ld_ordo_stage_translation` per SQL (Status „Versandbereit“ = `ready_to_ship`, Stand, Ziel),
- * ohne Klassen oder Fremdschlüssel von Ordo. Ist Ordo nicht installiert, ist die Liste leer (`ordo = false`) und es gibt keine Sperre.
+ * Positionen, Status („Versandbereit“ = `ready_to_ship`), Stand und Ziel über Ordos Lesedienst `ordo.order_read` (Vertrag 5.31, seit
+ * 22.12.2026; keine fremden Tabellen mehr), ohne Fremdschlüssel von Ordo. Ist Ordo nicht installiert, ist die Liste leer (`ordo = false`) und es gibt keine Sperre.
  */
 class DispatchLoader
 {
@@ -26,11 +26,13 @@ class DispatchLoader
 
     /**
      * @param object|null $ordoOverview Ordos Dienst `ordo.shipping_overview` (`forOrders(array $orderIds): array`), null ohne Ordo 1.24
+     * @param object|null $orderRead Ordos Lesedienst `ordo.order_read` (Vertrag 1.48, 5.31): Positionen je Bestellung; null ohne Ordo
      */
     public function __construct(
         private readonly Connection $connection,
         private readonly ?object $ordoOverview = null,
         private readonly ?LoggerInterface $logger = null,
+        private readonly ?object $orderRead = null,
     ) {
     }
 
@@ -41,11 +43,7 @@ class DispatchLoader
 
     public function hasOrdo(): bool
     {
-        try {
-            return $this->connection->createSchemaManager()->tablesExist(['ld_ordo_position']);
-        } catch (\Throwable) {
-            return false;
-        }
+        return $this->orderRead !== null && method_exists($this->orderRead, 'positionsForOrders');
     }
 
     /**
@@ -205,11 +203,13 @@ class DispatchLoader
             return false;
         }
 
-        return (bool) $this->connection->fetchOne(
-            'SELECT 1 FROM ld_ordo_position op INNER JOIN order_line_item oli ON oli.id = op.order_line_item_id AND oli.version_id = :live
-             WHERE oli.order_id = :orderId AND oli.order_version_id = :live LIMIT 1',
-            ['orderId' => Uuid::fromHexToBytes(strtolower($orderId)), 'live' => Uuid::fromHexToBytes(Defaults::LIVE_VERSION)]
-        );
+        try {
+            return (bool) $this->orderRead->hasPositions(strtolower($orderId));
+        } catch (\Throwable $e) {
+            $this->logger?->warning('LdVectura: ordo.order_read nicht lesbar: ' . $e->getMessage());
+
+            return false;
+        }
     }
 
     /**
@@ -267,30 +267,37 @@ class DispatchLoader
 
     /**
      * Alle Warenpositionen der Bestellungen, die mindestens eine versandbereite Position haben (bzw. nur der einen Bestellung),
-     * mit Ordo-Status, Stand und Ziel.
+     * mit Ordo-Status, Stand und Ziel. Positionen und Stand kommen aus Ordos Lesedienst `ordo.order_read` (Vertrag 5.31), die
+     * Bestelldaten aus Shopware.
      *
      * @return list<array<string, mixed>>
      */
     private function outboxRows(?string $orderId, ?string $languageId): array
     {
-        $params = [
-            'ready' => self::READY_STATE,
-            'live' => Uuid::fromHexToBytes(Defaults::LIVE_VERSION),
-            'lang' => Uuid::fromHexToBytes($languageId !== null && Uuid::isValid($languageId) ? $languageId : Defaults::LANGUAGE_SYSTEM),
-            'system' => Uuid::fromHexToBytes(Defaults::LANGUAGE_SYSTEM),
-        ];
-        $filter = 'op.ordo_order_id IN (SELECT op2.ordo_order_id FROM ld_ordo_position op2
-                INNER JOIN state_machine_state s2 ON s2.id = op2.state_id AND s2.technical_name = :ready)';
-        if ($orderId !== null) {
-            $filter = 'o.id = :orderId';
-            $params['orderId'] = Uuid::fromHexToBytes($orderId);
+        if ($this->orderRead === null) {
+            return [];
+        }
+        try {
+            $orderIds = $orderId !== null ? [$orderId] : $this->orderRead->orderIdsWithPositionsInStates([self::READY_STATE], 500);
+            $positions = $orderIds === [] ? [] : $this->orderRead->positionsForOrders($orderIds, null, ['internal' => true, 'languageId' => $languageId]);
+        } catch (\Throwable $e) {
+            $this->logger?->warning('LdVectura: ordo.order_read nicht lesbar: ' . $e->getMessage());
+
+            return [];
+        }
+        $byLineItem = [];
+        foreach ($positions as $list) {
+            foreach (\is_array($list) ? $list : [] as $position) {
+                if (\is_array($position) && \is_string($position['orderLineItemId'] ?? null)) {
+                    $byLineItem[strtolower($position['orderLineItemId'])] = $position;
+                }
+            }
+        }
+        if ($byLineItem === []) {
+            return [];
         }
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT LOWER(HEX(op.id)) AS ordoPositionId, LOWER(HEX(op.ordo_order_id)) AS ordoOrderId,
-                    sms.technical_name AS state, op.target, op.hold_reason AS holdReason, op.goods_in IS NOT NULL AS goodsIn,
-                    (SELECT st.name FROM ld_ordo_stage_translation st WHERE st.ld_ordo_stage_id = op.stage_id AND st.name IS NOT NULL
-                        ORDER BY st.language_id = :lang DESC, st.language_id = :system DESC LIMIT 1) AS stage,
-                    LOWER(HEX(oli.id)) AS orderLineItemId, oli.label, oli.quantity, oli.position,
+            "SELECT LOWER(HEX(oli.id)) AS orderLineItemId, oli.label, oli.quantity, oli.position,
                     JSON_UNQUOTE(JSON_EXTRACT(oli.payload, '$.ldDeliveryDate')) AS deliveryDate,
                     LOWER(HEX(o.id)) AS orderId, o.order_number AS orderNumber, o.custom_fields AS customFields,
                     LOWER(HEX(od.shipping_method_id)) AS shippingMethodId,
@@ -299,9 +306,7 @@ class DispatchLoader
                     TRIM(CONCAT_WS(' ', oc.first_name, oc.last_name)) AS customerName, oc.company AS customerCompany,
                     LOWER(HEX(oc.customer_id)) AS customerId,
                     oa.zipcode, oa.city, c.iso AS country
-             FROM ld_ordo_position op
-             INNER JOIN state_machine_state sms ON sms.id = op.state_id
-             INNER JOIN order_line_item oli ON oli.id = op.order_line_item_id AND oli.version_id = :live
+             FROM order_line_item oli
              INNER JOIN `order` o ON o.id = oli.order_id AND o.version_id = oli.order_version_id
              LEFT JOIN order_customer oc ON oc.order_id = o.id AND oc.order_version_id = o.version_id AND oc.version_id = :live
              LEFT JOIN order_delivery od ON od.version_id = :live AND od.id = (
@@ -309,10 +314,25 @@ class DispatchLoader
                  ORDER BY od2.created_at LIMIT 1)
              LEFT JOIN order_address oa ON oa.id = od.shipping_order_address_id AND oa.version_id = od.version_id
              LEFT JOIN country c ON c.id = oa.country_id
-             WHERE oli.good = 1 AND " . $filter . '
-             ORDER BY o.order_number, oli.position',
-            $params
+             WHERE oli.good = 1 AND oli.version_id = :live AND oli.id IN (:ids)
+             ORDER BY o.order_number, oli.position",
+            ['live' => Uuid::fromHexToBytes(Defaults::LIVE_VERSION), 'ids' => array_map(Uuid::fromHexToBytes(...), array_keys($byLineItem))],
+            ['ids' => ArrayParameterType::BINARY]
         );
+        foreach ($rows as &$row) {
+            $position = $byLineItem[$row['orderLineItemId']] ?? [];
+            $stage = \is_array($position['stage'] ?? null) ? $position['stage'] : [];
+            $row += [
+                'ordoPositionId' => (string) ($position['positionId'] ?? ''),
+                'ordoOrderId' => (string) ($position['ordoOrderId'] ?? ''),
+                'state' => (string) ($position['state'] ?? ''),
+                'target' => $position['target'] ?? null,
+                'holdReason' => $position['holdReason'] ?? null,
+                'goodsIn' => !empty($position['goodsIn']) ? 1 : 0,
+                'stage' => isset($stage['label']) ? (string) $stage['label'] : null,
+            ];
+        }
+        unset($row);
 
         $result = [];
         foreach ($rows as $row) {

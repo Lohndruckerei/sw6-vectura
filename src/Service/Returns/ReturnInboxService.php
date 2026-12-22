@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Vectura\Service\Returns;
 
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Lohndruckerei\Vectura\Event\ReturnEvent;
@@ -15,8 +14,8 @@ use Shopware\Core\Framework\Uuid\Uuid;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
- * Station „Retouren-Eingang“ (Vertrag sendungen.md 10.2): liest Ordos Retouren nur lesend per SQL (`ld_ordo_return`, lose, ohne
- * Klassen und Fremdschlüssel), bucht den Eingang ins eigene Protokoll `ld_vectura_return_receipt` und löst `vectura.return.received`
+ * Station „Retouren-Eingang“ (Vertrag sendungen.md 10.2): liest Ordos Retouren nur lesend über Ordos Lesedienst `ordo.order_read`
+ * (Vertrag 5.31, seit 22.12.2026; lose, keine fremden Tabellen), bucht den Eingang ins eigene Protokoll `ld_vectura_return_receipt` und löst `vectura.return.received`
  * aus. Ordo hört auf den Namen und setzt die Retoure auf `received`. Ohne Ordo bleibt die Liste leer.
  */
 class ReturnInboxService
@@ -26,16 +25,13 @@ class ReturnInboxService
     public function __construct(
         private readonly Connection $connection,
         private readonly EventDispatcherInterface $dispatcher,
+        private readonly ?object $orderRead = null,
     ) {
     }
 
     public function hasOrdo(): bool
     {
-        try {
-            return $this->connection->createSchemaManager()->tablesExist(['ld_ordo_return']);
-        } catch (\Throwable) {
-            return false;
-        }
+        return $this->orderRead !== null && method_exists($this->orderRead, 'returnsInStates');
     }
 
     /**
@@ -47,7 +43,7 @@ class ReturnInboxService
         if (!$this->hasOrdo()) {
             return ['ordo' => false, 'expected' => [], 'received' => $received, 'counts' => ['expected' => 0, 'receivedToday' => \count($received)]];
         }
-        $expected = array_map(ReturnRules::item(...), $this->rows('r.`state` IN (:states)', ['states' => ReturnRules::EXPECTED_STATES]));
+        $expected = array_map(ReturnRules::item(...), $this->expectedRows());
         $all = \count($expected);
         $expected = array_values(array_filter($expected, static fn (array $item): bool => ReturnRules::matches($item, $term)));
         $received = array_values(array_filter($received, static fn (array $item): bool => ReturnRules::matches($item, $term)));
@@ -62,11 +58,11 @@ class ReturnInboxService
             return 0;
         }
 
-        return (int) $this->connection->fetchOne(
-            'SELECT COUNT(*) FROM `ld_ordo_return` WHERE `state` IN (:states)',
-            ['states' => ReturnRules::EXPECTED_STATES],
-            ['states' => ArrayParameterType::STRING]
-        );
+        try {
+            return (int) $this->orderRead->countReturns(ReturnRules::EXPECTED_STATES);
+        } catch (\Throwable) {
+            return 0;
+        }
     }
 
     /**
@@ -86,11 +82,11 @@ class ReturnInboxService
         if (!Uuid::isValid($returnId) || !$this->hasOrdo()) {
             throw ReturnInboxException::notFound();
         }
-        $rows = $this->rows('r.`id` = :id', ['id' => Uuid::fromHexToBytes($returnId)]);
-        if ($rows === []) {
+        $row = $this->rowById($returnId);
+        if ($row === null) {
             throw ReturnInboxException::notFound();
         }
-        $item = ReturnRules::item($rows[0]);
+        $item = ReturnRules::item($row);
         if (!ReturnRules::isExpected($item['state']) || $this->isBooked($returnId)) {
             throw ReturnInboxException::notExpected($item['number']);
         }
@@ -120,7 +116,8 @@ class ReturnInboxService
         $payload = ReturnRules::receivedPayload($item, $condition, $note, $now, $actor, $eventId);
         $this->dispatcher->dispatch(new ReturnEvent(ReturnEvent::RECEIVED, $payload, $context), ReturnEvent::RECEIVED);
 
-        $state = $this->connection->fetchOne('SELECT `state` FROM `ld_ordo_return` WHERE `id` = :id', ['id' => Uuid::fromHexToBytes($returnId)]);
+        // Ordo setzt die Retoure auf den Namen des Ereignisses hin auf `received`; der Zustand nach dem Buchen kommt erneut aus dem Lesedienst
+        $state = $this->rowById($returnId)['state'] ?? null;
 
         return ['returnId' => $returnId, 'returnNumber' => $item['number'], 'state' => \is_string($state) ? $state : $item['state'], 'eventId' => $eventId];
     }
@@ -162,27 +159,56 @@ class ReturnInboxService
     }
 
     /**
-     * @param array<string, mixed> $params
+     * Erwartete Retouren, älteste Änderung zuerst (Ordo-Lesedienst `returnsInStates`).
      *
      * @return list<array<string, mixed>>
      */
-    private function rows(string $where, array $params): array
+    private function expectedRows(): array
     {
-        $types = isset($params['states']) ? ['states' => ArrayParameterType::STRING] : [];
+        try {
+            $returns = $this->orderRead->returnsInStates(ReturnRules::EXPECTED_STATES, self::LIMIT);
+        } catch (\Throwable) {
+            return [];
+        }
 
-        return $this->connection->fetchAllAssociative(
-            "SELECT LOWER(HEX(r.`id`)) AS id, r.`number`, LOWER(HEX(r.`order_id`)) AS orderId, r.`positions`, r.`reason`, r.`note`,
-                    r.`state`, r.`label`, r.`created_at` AS createdAt, r.`updated_at` AS updatedAt, o.`order_number` AS orderNumber,
-                    TRIM(CONCAT(COALESCE(oc.`company`, ''), IF(oc.`company` IS NULL OR oc.`company` = '', '', ' · '),
-                         COALESCE(oc.`first_name`, ''), ' ', COALESCE(oc.`last_name`, ''))) AS customerName
-             FROM `ld_ordo_return` r
-             LEFT JOIN `order` o ON o.`id` = r.`order_id` AND o.`version_id` = :live
-             LEFT JOIN `order_customer` oc ON oc.`order_id` = o.`id` AND oc.`order_version_id` = o.`version_id`
-             WHERE " . $where . '
-             ORDER BY COALESCE(r.`updated_at`, r.`created_at`) ASC
-             LIMIT ' . self::LIMIT,
-            $params + ['live' => Uuid::fromHexToBytes(Defaults::LIVE_VERSION)],
-            $types
-        );
+        return array_values(array_map(self::rowFromRead(...), array_filter(\is_array($returns) ? $returns : [], 'is_array')));
+    }
+
+    /** @return array<string, mixed>|null */
+    private function rowById(string $returnId): ?array
+    {
+        try {
+            $returns = $this->orderRead->returnsByIds([$returnId]);
+        } catch (\Throwable) {
+            return null;
+        }
+        $return = \is_array($returns) ? ($returns[$returnId] ?? null) : null;
+
+        return \is_array($return) ? self::rowFromRead($return) : null;
+    }
+
+    /**
+     * Retoure aus `ordo.order_read` (intern) in die Zeile, die ReturnRules::item() kennt.
+     *
+     * @param array<string, mixed> $return
+     *
+     * @return array<string, mixed>
+     */
+    private static function rowFromRead(array $return): array
+    {
+        return [
+            'id' => (string) ($return['id'] ?? ''),
+            'number' => (string) ($return['number'] ?? ''),
+            'orderId' => $return['orderId'] ?? null,
+            'positions' => json_encode($return['positions'] ?? [], \JSON_THROW_ON_ERROR),
+            'reason' => $return['reason'] ?? null,
+            'note' => $return['note'] ?? null,
+            'state' => (string) ($return['state'] ?? ''),
+            'label' => \is_array($return['label'] ?? null) ? json_encode($return['label'], \JSON_THROW_ON_ERROR) : null,
+            'createdAt' => $return['createdAt'] ?? null,
+            'updatedAt' => $return['updatedAt'] ?? null,
+            'orderNumber' => $return['orderNumber'] ?? null,
+            'customerName' => $return['customerName'] ?? null,
+        ];
     }
 }

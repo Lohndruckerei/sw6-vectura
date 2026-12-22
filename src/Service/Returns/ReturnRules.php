@@ -7,7 +7,7 @@ namespace Lohndruckerei\Vectura\Service\Returns;
 use Lohndruckerei\Vectura\Event\ReturnEvent;
 
 /**
- * Retouren-Eingang (Vertrag sendungen.md 10.2/10.3), rein funktional: erwartete Retouren aus Ordos `ld_ordo_return` aufbereiten,
+ * Retouren-Eingang (Vertrag sendungen.md 10.2/10.3), rein funktional: erwartete Retouren aus Ordos Lesedienst `ordo.order_read` aufbereiten,
  * Suche, Prüfung der Buchung und Inhalt von `vectura.return.received`.
  */
 final class ReturnRules
@@ -46,7 +46,7 @@ final class ReturnRules
     }
 
     /**
-     * SQL-Zeile (ld_ordo_return mit order/order_customer) → Eintrag der Liste „erwartet“.
+     * Zeile (aus `ordo.order_read`, siehe ReturnInboxService::rowFromRead) → Eintrag der Liste „erwartet“.
      *
      * @param array<string, mixed> $row
      *
