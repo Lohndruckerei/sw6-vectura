@@ -7,6 +7,10 @@ namespace Lohndruckerei\Vectura;
 use Doctrine\DBAL\Connection;
 use Lohndruckerei\Vectura\Migration\Migration1796688000PickupOrderConfirmationMail;
 use Shopware\Core\Framework\Plugin;
+use Lohndruckerei\Vectura\Service\Rights\SetupViewPrivileges;
+use Shopware\Core\Framework\Plugin\Context\ActivateContext;
+use Shopware\Core\Framework\Plugin\Context\InstallContext;
+use Shopware\Core\Framework\Plugin\Context\UpdateContext;
 use Shopware\Core\Framework\Plugin\Context\UninstallContext;
 
 /**
@@ -34,6 +38,38 @@ class LdVectura extends Plugin
         'ld_vectura_carrier',
         'ld_vectura_zone',
     ];
+
+    public function install(InstallContext $installContext): void
+    {
+        parent::install($installContext);
+        $this->refreshSetupView();
+    }
+
+    public function postUpdate(UpdateContext $updateContext): void
+    {
+        parent::postUpdate($updateContext);
+        $this->refreshSetupView();
+    }
+
+    public function activate(ActivateContext $activateContext): void
+    {
+        parent::activate($activateContext);
+        $this->refreshSetupView();
+    }
+
+    /**
+     * Leserechte „Einrichtung ansehen“ in allen Rollen nachziehen (Ordo-Vertrag 5.29.2 Punkt 7); Fehler werden je Rolle
+     * geloggt, der Plugin-Vorgang bricht nie ab.
+     */
+    private function refreshSetupView(): void
+    {
+        try {
+            $logger = $this->container->has('logger') ? $this->container->get('logger') : null;
+            SetupViewPrivileges::complete($this->container->get(Connection::class), null, $logger);
+        } catch (\Throwable) {
+            // nie den Plugin-Vorgang abbrechen
+        }
+    }
 
     /**
      * Beim Deinstallieren ohne „Daten behalten“ werden alle Vectura-Tabellen und der markierte Abholungs-Block der

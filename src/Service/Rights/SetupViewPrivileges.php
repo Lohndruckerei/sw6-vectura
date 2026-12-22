@@ -51,7 +51,7 @@ final class SetupViewPrivileges
      *
      * @param list<string>|null $roleIds Hex-IDs; null = alle Rollen
      */
-    public static function complete(Connection $connection, ?array $roleIds = null): int
+    public static function complete(Connection $connection, ?array $roleIds = null, ?\Psr\Log\LoggerInterface $logger = null): int
     {
         $sql = 'SELECT LOWER(HEX(`id`)), `privileges` FROM `acl_role` WHERE JSON_CONTAINS(`privileges`, :key)';
         $params = ['key' => json_encode(self::KEY, \JSON_THROW_ON_ERROR)];
@@ -68,19 +68,24 @@ final class SetupViewPrivileges
 
         $changed = 0;
         foreach ($connection->fetchAllKeyValue($sql, $params, $types) as $id => $json) {
-            $current = json_decode((string) $json, true, 512, \JSON_THROW_ON_ERROR);
-            if (!\is_array($current)) {
-                continue;
+            try {
+                $current = json_decode((string) $json, true, 512, \JSON_THROW_ON_ERROR);
+                if (!\is_array($current)) {
+                    continue;
+                }
+                $missing = self::missing(array_values($current));
+                if ($missing === []) {
+                    continue;
+                }
+                $connection->executeStatement(
+                    'UPDATE `acl_role` SET `privileges` = :privileges, `updated_at` = NOW(3) WHERE `id` = :id',
+                    ['privileges' => json_encode([...array_values($current), ...$missing], \JSON_THROW_ON_ERROR), 'id' => hex2bin((string) $id)],
+                );
+                ++$changed;
+            } catch (\Throwable $e) {
+                // Ordo-Vertrag 5.29.2 Punkt 7: Fehler je Rolle abfangen und loggen, nie den Vorgang abbrechen
+                $logger?->error('LdVectura: Leserechte der Rolle ' . $id . ' nicht ergänzt: ' . $e->getMessage());
             }
-            $missing = self::missing(array_values($current));
-            if ($missing === []) {
-                continue;
-            }
-            $connection->executeStatement(
-                'UPDATE `acl_role` SET `privileges` = :privileges, `updated_at` = NOW(3) WHERE `id` = :id',
-                ['privileges' => json_encode([...array_values($current), ...$missing], \JSON_THROW_ON_ERROR), 'id' => hex2bin((string) $id)],
-            );
-            ++$changed;
         }
 
         return $changed;
