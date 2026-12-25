@@ -70,6 +70,11 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
         flex: 0 0 auto;
     }
 
+    // Kennzeichen „von … : Grund“ bei einer an uns zurückgegebenen Position (DESIGN 7.51)
+    &__pos-move {
+        grid-column: 1 / -1;
+    }
+
     // Mehrfachauswahl: markierte Positionen gemeinsam verschieben
     &__bulkmove {
         display: flex;
