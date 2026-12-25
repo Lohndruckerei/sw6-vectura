@@ -235,7 +235,7 @@ export default {
         <!-- Mehrfachauswahl: markierte Positionen gemeinsam verschieben (DESIGN 7.51) -->
         <div v-if="checkedMoveIds.length" class="lv-dispatch__bulkmove">
             <span>{{ $tc('ld-vectura.dispatch.move.picked', checkedMoveIds.length, { count: checkedMoveIds.length }) }}</span>
-            <ldd-move :position-ids="checkedMoveIds" :labels="checkedMoveLabels" />
+            <ldd-position-tools :move="{ positionIds: checkedMoveIds, labels: checkedMoveLabels }" @moved="load" />
         </div>
 
         <section v-for="order in orders" :key="order.orderId" class="lv-dispatch__order" :class="['lv-dispatch__order--' + order.urgency, { 'lv-dispatch__order--incomplete': !order.complete }]">
@@ -358,7 +358,18 @@ export default {
                     </span>
                     <span class="lv-dispatch__pos-due">{{ position.status === 'shipped' ? '' : formatDate(position.deliveryDate) }}</span>
                     <ldd-urgency-chip v-if="position.status !== 'shipped' && position.deliveryDate" :due="position.deliveryDate" />
-                    <!-- Kennzeichen „von <Arbeitsplatz>, <Name>: <Grund>“ mit „Zurück an Absender“ (DESIGN 7.51) -->
+                    <!-- Werkzeugkasten „Position bewegen“ an der Position, vorletzte Stelle (DESIGN 7.53) -->
+                    <ldd-position-tools
+                        v-if="canShip && position.ordoPositionId && position.status !== 'shipped'"
+                        compact
+                        class="lv-dispatch__pos-tools"
+                        :move="positionMove(position)"
+                        :move-button="position.moveButton"
+                        :return-button="position.returnButton"
+                        :move-in="position.moveIn"
+                        @moved="load"
+                    />
+                    <!-- Kennzeichen „von <Arbeitsplatz>, <Name>: <Grund>“ (DESIGN 7.51); nur noch „Rückgängig“ -->
                     <ldd-move-note v-if="position.moveIn && !isMovedAway(position) && position.status !== 'shipped'" class="lv-dispatch__pos-move" :move-in="position.moveIn" @changed="load" />
                 </li>
             </ul>
@@ -1052,6 +1063,18 @@ export default {
          */
         isMovable(position) {
             return !!position.ordoPositionId && position.canMove !== false && !this.isMovedAway(position) && (position.status === 'ready' || position.status === 'missing');
+        },
+
+        /** Props für `ldd-position-tools` an einer Position; null, wenn sie nicht verschiebbar ist (der Kasten zeigt dann den Grund grau) */
+        positionMove(position) {
+            if (!this.isMovable(position)) {
+                return null;
+            }
+
+            return {
+                positionIds: [position.ordoPositionId],
+                labels: { [position.ordoPositionId]: position.positionNumber || position.label },
+            };
         },
 
         /**

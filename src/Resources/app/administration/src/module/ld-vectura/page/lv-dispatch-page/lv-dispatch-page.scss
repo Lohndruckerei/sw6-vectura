@@ -94,7 +94,7 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
     &__position {
         display: grid;
-        grid-template-columns: 18px 110px minmax(0, 1fr) minmax(120px, 280px) 96px;
+        grid-template-columns: 18px 110px minmax(0, 1fr) minmax(120px, 280px) 96px auto auto;
         align-items: center;
         gap: 12px;
         padding: 6px 0;

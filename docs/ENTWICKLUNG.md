@@ -92,6 +92,10 @@ Die Rechenbausteine müssen sie ohne Shop exakt treffen (PHPUnit), das Frontend 
   sperrt so nicht die Ziele der übrigen Positionen, Browser-Prüfung 25.12.); `moveIn` ohne Halt = an uns zurückgegeben (Ordo erlaubt die Rückgabe an die
   Ursprungsstation immer, Umgebung 25.12.): Karte zeigt „von <Arbeitsplatz>, <Name>: <Grund>“ mit „Zurück an Absender“. Sauberer wäre ein Richtungsfeld
   in `moveIn` (Wunsch an Ordo).
+- **Werkzeugkasten (ab Admin-Design 4.25, DESIGN 7.53):** Positionszeile und Sammelleiste benutzen `ldd-position-tools` (Platz 2 „Verschieben“/„Zu mir holen“,
+  Platz 3 „Zurückgeben“, Platz 1 „Weiter“ bleibt grau: bei Vectura ist der nächste Schritt der Paketschein). `DispatchLoader` reicht `moveButton` und
+  `returnButton` aus `ordo.move_info` (Ordo 1.53.7) unverändert als `positions[].moveButton|returnButton` durch; ohne die Felder greift der Rückfall des Bausteins.
+  Der Karten-Knopf (`ldd-station-actions`, alle Positionen) bleibt.
 - **Paketschein und Verschieben:** Ein erstellter Paketschein ist in Vectura eine Sendung mit Status `shipped` und macht die Position für Ordo „versendet“;
   Ordo lässt sie dann nicht mehr verschieben („Schon versendet“, Sicherung `shipped`). Wer eine Position zurückgeben will, storniert zuerst den Paketschein
   (Storno am Versandtag, F7); danach ist sie wieder verschiebbar. Ein gedrucktes Label bleibt so nie unbemerkt liegen.

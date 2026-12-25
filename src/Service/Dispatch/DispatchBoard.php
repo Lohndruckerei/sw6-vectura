@@ -282,6 +282,8 @@ final class DispatchBoard
                 // Kennzeichen „von <Arbeitsplatz>, <Name>: <Grund>“ aus Ordos Verschieben (ordo.move_info), sonst null
                 'moveIn' => \is_array($row['moveIn'] ?? null) ? $row['moveIn'] : null,
                 'canMove' => isset($row['canMove']) ? (bool) $row['canMove'] : null,
+                'moveButton' => \is_array($row['moveButton'] ?? null) ? $row['moveButton'] : null,
+                'returnButton' => \is_array($row['returnButton'] ?? null) ? $row['returnButton'] : null,
                 'deliveryDate' => $date,
                 'urgency' => self::urgency($date, $today),
                 // Abholung: schon als abholbereit gemeldet (Merker ohne Positionsliste = ganze Bestellung, z. B. aus Opus)

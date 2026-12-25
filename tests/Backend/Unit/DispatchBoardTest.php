@@ -286,6 +286,18 @@ final class DispatchBoardTest extends TestCase
         $this->assertNull($positions[2]['canMove']);
     }
 
+    public function testToolboxFieldsPassThroughWithoutInventingAny(): void
+    {
+        $buttons = ['moveButton' => ['mode' => 'fetch', 'text' => 'Zu mir holen', 'reason' => null], 'returnButton' => ['enabled' => false, 'text' => 'Zurückgeben', 'reason' => 'Nichts zurückzugeben.']];
+        $rows = [self::row('1', 'a', 1, 2, '2026-12-11') + $buttons, self::row('1', 'b', 2, 1, '2026-12-11')];
+        $positions = DispatchBoard::build($rows, [], self::TODAY, DispatchBoard::AREA_SHIP)['orders'][0]['positions'];
+
+        $this->assertSame($buttons['moveButton'], $positions[0]['moveButton']);
+        $this->assertSame($buttons['returnButton'], $positions[0]['returnButton']);
+        $this->assertNull($positions[1]['moveButton']);
+        $this->assertNull($positions[1]['returnButton']);
+    }
+
     public function testPathStep(): void
     {
         $this->assertSame('current', OrdoPathSubscriber::step(['positionId' => 'p', 'state' => 'ready_to_ship'], false, ['s1'])['state']);

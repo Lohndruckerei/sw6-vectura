@@ -287,6 +287,9 @@ class DispatchLoader
                     $result[strtolower((string) $id)] = [
                         'moveIn' => \is_array($info['moveIn'] ?? null) ? $info['moveIn'] : null,
                         'canMove' => \array_key_exists('canMove', $info) ? (bool) $info['canMove'] : null,
+                        // Werkzeugkasten (Ordo 1.53.7, DESIGN 7.53): fertige Texte und Zustände vom Server, ohne sie null
+                        'moveButton' => \is_array($info['moveButton'] ?? null) ? $info['moveButton'] : null,
+                        'returnButton' => \is_array($info['returnButton'] ?? null) ? $info['returnButton'] : null,
                     ];
                 }
             }
@@ -370,6 +373,8 @@ class DispatchLoader
                 'stage' => isset($stage['label']) ? (string) $stage['label'] : null,
                 'moveIn' => $moveIn[strtolower((string) ($position['positionId'] ?? ''))]['moveIn'] ?? null,
                 'canMove' => $moveIn[strtolower((string) ($position['positionId'] ?? ''))]['canMove'] ?? null,
+                'moveButton' => $moveIn[strtolower((string) ($position['positionId'] ?? ''))]['moveButton'] ?? null,
+                'returnButton' => $moveIn[strtolower((string) ($position['positionId'] ?? ''))]['returnButton'] ?? null,
             ];
         }
         unset($row);
