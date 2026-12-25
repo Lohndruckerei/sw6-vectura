@@ -351,7 +351,10 @@ export default {
                             {{ $tc('ld-vectura.dispatch.outbox.missing', 0, { stage: stageLabel(position.stage) || stateLabel(position.state) }) }}
                             <span v-if="position.holdReason" class="lv-dispatch__pos-hint">· {{ position.holdReason }}</span>
                         </template>
-                        <template v-else>{{ $tc('ld-vectura.dispatch.outbox.status.' + position.status) }}</template>
+                        <template v-else>
+                            {{ $tc('ld-vectura.dispatch.outbox.status.' + position.status) }}
+                            <span v-if="position.status === 'shipped' && position.ordoPositionId && canShip" class="lv-dispatch__pos-hint">· {{ $tc('ld-vectura.dispatch.move.shippedHint') }}</span>
+                        </template>
                     </span>
                     <span class="lv-dispatch__pos-due">{{ position.status === 'shipped' ? '' : formatDate(position.deliveryDate) }}</span>
                     <ldd-urgency-chip v-if="position.status !== 'shipped' && position.deliveryDate" :due="position.deliveryDate" />

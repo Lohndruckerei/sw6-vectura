@@ -989,7 +989,8 @@
             "selectPosition": "Position {number} wählen",
             "bulkButton": "Gewählte als versendet melden ({count})",
             "move": {
-                "picked": "{count} Position markiert | {count} Positionen markiert"
+                "picked": "{count} Position markiert | {count} Positionen markiert",
+                "shippedHint": "Schon versendet. Zum Verschieben zuerst den Paketschein stornieren."
             },
             "bulkTitle": "Gewählte Bestellungen als versendet melden",
             "bulkText": "Es wird je Bestellung eine Sendung angelegt: {count} Bestellung mit {positions} Position(en). | Es werden {count} Sendungen angelegt (je Bestellung eine) mit zusammen {positions} Position(en).",

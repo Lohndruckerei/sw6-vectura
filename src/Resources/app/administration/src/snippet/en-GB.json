@@ -989,7 +989,8 @@
             "selectPosition": "Select item {number}",
             "bulkButton": "Mark selected as shipped ({count})",
             "move": {
-                "picked": "{count} position selected | {count} positions selected"
+                "picked": "{count} position selected | {count} positions selected",
+                "shippedHint": "Already shipped. To move it, cancel the shipping label first."
             },
             "bulkTitle": "Mark selected orders as shipped",
             "bulkText": "One shipment is created per order: {count} order with {positions} item(s). | {count} shipments are created (one per order) with {positions} item(s) in total.",
