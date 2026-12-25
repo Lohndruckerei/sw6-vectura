@@ -284,6 +284,7 @@
             <argument type="service" id="ordo.shipping_overview" on-invalid="null"/>
             <argument type="service" id="logger"/>
             <argument type="service" id="ordo.order_read" on-invalid="null"/>
+            <argument type="service" id="ordo.move_info" on-invalid="null"/>
         </service>
         <service id="Lohndruckerei\Vectura\Controller\DispatchController" public="true">
             <argument type="service" id="Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader"/>

@@ -988,6 +988,9 @@
             "selectOrder": "Alle Positionen von Bestellung {number} wählen",
             "selectPosition": "Position {number} wählen",
             "bulkButton": "Gewählte als versendet melden ({count})",
+            "move": {
+                "picked": "{count} Position markiert | {count} Positionen markiert"
+            },
             "bulkTitle": "Gewählte Bestellungen als versendet melden",
             "bulkText": "Es wird je Bestellung eine Sendung angelegt: {count} Bestellung mit {positions} Position(en). | Es werden {count} Sendungen angelegt (je Bestellung eine) mit zusammen {positions} Position(en).",
             "bulkNoTracking": "Bei einer Bestellung fehlt die Sendungsnummer. Sie wird ohne Nummer gemeldet. | Bei {count} Bestellungen fehlt die Sendungsnummer. Sie werden ohne Nummer gemeldet.",

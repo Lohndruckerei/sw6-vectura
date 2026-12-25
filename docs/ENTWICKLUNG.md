@@ -80,3 +80,15 @@ Die Rechenbausteine müssen sie ohne Shop exakt treffen (PHPUnit), das Frontend 
 - **V2:** `Migration1798070400ShipmentMailFlows`: Standard-Flows „Shipment enters status (partially) shipped“ aus, Vectura-Versandmail-Flow an.
 - **V3:** Zähler der Leiste = Standardansicht „Heute fällig“ (Abholung eigene Abfrage); leerer Zustand nennt den aktiven Filter, Knopf „Alle anzeigen“.
 - **V4:** Standstexte der Ordo-Stufen deutsch (`stageName`), Dialoge in eigenem Behälter (`insertBefore`).
+
+## „Verschieben“ in den Versandkarten (25.12.2026, Ordo-Vertrag 1.52 / 5.34, DESIGN 7.51)
+- **Wo:** Karte in „Zu versenden“ und „Abholung“ (Fußleiste, `ldd-station-actions :move`, Reihenfolge Hauptschritt, Verschieben, „…“) und Mehrfachauswahl
+  (Leiste „N Positionen markiert“ mit `ldd-move`). Verschoben werden alle noch nicht versendeten Positionen mit Ordo-Position (Status bereit oder fehlt noch).
+  Eine eigene Akte hat Vectura nicht; die Ordo-Akte bringt ihren Knopf selbst mit.
+- **Server:** Ziele, Sperren, Warnungen, Gründe und Rechte (`ld_ordo.move`) kommen von Ordo; in Vectura steht keine Station fest im Code. Ohne Ordo
+  oder ohne Recht erscheint kein Knopf. `DispatchLoader` liest das Kennzeichen „von <Arbeitsplatz>, <Name>: <Grund>“ über den Lesedienst
+  `ordo.move_info` (lose, `on-invalid="null"`) als `positions[].moveIn`; die Karte zeigt es als `ldd-move-note` mit „Zurück an Absender“.
+- **Paketschein und Verschieben:** Ein erstellter Paketschein ist in Vectura eine Sendung mit Status `shipped` und macht die Position für Ordo „versendet“;
+  Ordo lässt sie dann nicht mehr verschieben („Schon versendet“, Sicherung `shipped`). Wer eine Position zurückgeben will, storniert zuerst den Paketschein
+  (Storno am Versandtag, F7); danach ist sie wieder verschiebbar. Ein gedrucktes Label bleibt so nie unbemerkt liegen.
+- **Ziel innerhalb von Vectura** bleibt abgemeldet (`acceptsMove` nicht gesetzt); Logistik-Arbeit kommt weiter über Opus' Verpackungs-Stationen.

@@ -266,6 +266,16 @@ final class DispatchBoardTest extends TestCase
         $this->assertSame([$rows, []], DispatchLoader::mergeOverview($rows, []));
     }
 
+    public function testMoveInMarkerPassesThroughToPosition(): void
+    {
+        $moveIn = ['moveId' => 'm1', 'fromWorkspaceName' => 'Produktion', 'userName' => 'Sepp', 'reason' => 'Material fehlt', 'canReturn' => true];
+        $rows = [self::row('1', 'a', 1, 2, '2026-12-11') + ['moveIn' => $moveIn], self::row('1', 'b', 2, 1, '2026-12-11')];
+        $board = DispatchBoard::build($rows, [], self::TODAY, DispatchBoard::AREA_SHIP);
+
+        $this->assertSame($moveIn, $board['orders'][0]['positions'][0]['moveIn']);
+        $this->assertNull($board['orders'][0]['positions'][1]['moveIn']);
+    }
+
     public function testPathStep(): void
     {
         $this->assertSame('current', OrdoPathSubscriber::step(['positionId' => 'p', 'state' => 'ready_to_ship'], false, ['s1'])['state']);

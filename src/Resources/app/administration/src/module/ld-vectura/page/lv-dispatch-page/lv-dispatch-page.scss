@@ -70,6 +70,22 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
         flex: 0 0 auto;
     }
 
+    // Kennzeichen „von … : Grund“ (Verschieben, DESIGN 7.51) unter der Positionszeile
+    &__pos-move {
+        grid-column: 1 / -1;
+    }
+
+    // Mehrfachauswahl: markierte Positionen gemeinsam verschieben
+    &__bulkmove {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 12px;
+        padding: 8px 14px;
+        border: 1px solid $lv-border;
+        border-radius: 4px;
+    }
+
     &__positions {
         list-style: none;
         margin: 0;

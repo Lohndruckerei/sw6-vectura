@@ -33,6 +33,7 @@ class DispatchLoader
         private readonly ?object $ordoOverview = null,
         private readonly ?LoggerInterface $logger = null,
         private readonly ?object $orderRead = null,
+        private readonly ?object $moveInfo = null,
     ) {
     }
 
@@ -266,6 +267,35 @@ class DispatchLoader
     }
 
     /**
+     * Kennzeichen „von <Arbeitsplatz>, <Name>: <Grund>“ aus Ordos Lesedienst `ordo.move_info` (Vertrag 5.34.9), je Ordo-Position;
+     * ohne Dienst oder bei einem Fehler gibt es keine Kennzeichen.
+     *
+     * @param list<string> $positionIds
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function moveInOf(array $positionIds): array
+    {
+        if ($this->moveInfo === null || $positionIds === [] || !method_exists($this->moveInfo, 'forPositions')) {
+            return [];
+        }
+        try {
+            $result = [];
+            foreach ((array) $this->moveInfo->forPositions($positionIds) as $id => $info) {
+                if (\is_array($info) && \is_array($info['moveIn'] ?? null)) {
+                    $result[strtolower((string) $id)] = $info['moveIn'];
+                }
+            }
+
+            return $result;
+        } catch (\Throwable $e) {
+            $this->logger?->warning('LdVectura: ordo.move_info nicht lesbar: ' . $e->getMessage());
+
+            return [];
+        }
+    }
+
+    /**
      * Alle Warenpositionen der Bestellungen, die mindestens eine versandbereite Position haben (bzw. nur der einen Bestellung),
      * mit Ordo-Status, Stand und Ziel. Positionen und Stand kommen aus Ordos Lesedienst `ordo.order_read` (Vertrag 5.31), die
      * Bestelldaten aus Shopware.
@@ -319,6 +349,10 @@ class DispatchLoader
             ['live' => Uuid::fromHexToBytes(Defaults::LIVE_VERSION), 'ids' => array_map(Uuid::fromHexToBytes(...), array_keys($byLineItem))],
             ['ids' => ArrayParameterType::BINARY]
         );
+        $moveIn = $this->moveInOf(array_values(array_filter(array_map(
+            static fn (array $position): string => (string) ($position['positionId'] ?? ''),
+            $byLineItem,
+        ))));
         foreach ($rows as &$row) {
             $position = $byLineItem[$row['orderLineItemId']] ?? [];
             $stage = \is_array($position['stage'] ?? null) ? $position['stage'] : [];
@@ -330,6 +364,7 @@ class DispatchLoader
                 'holdReason' => $position['holdReason'] ?? null,
                 'goodsIn' => !empty($position['goodsIn']) ? 1 : 0,
                 'stage' => isset($stage['label']) ? (string) $stage['label'] : null,
+                'moveIn' => $moveIn[strtolower((string) ($position['positionId'] ?? ''))] ?? null,
             ];
         }
         unset($row);

@@ -6,6 +6,7 @@ import {
 } from '../../dispatch';
 import { formatDate, formatDateTime, formatTime } from '../../../../ld-admin-design/format';
 import { notifyError } from '../../../../ld-admin-design/api';
+import { onMoved } from '../../../../ld-admin-design/move';
 
 const CARRIER_STORAGE = 'lv.dispatch.labelCarrier';
 const FILTER_STORAGE = 'lv.dispatch.filters';
@@ -231,6 +232,12 @@ export default {
             @button-click="onEmptyButton"
         />
 
+        <!-- Mehrfachauswahl: markierte Positionen gemeinsam verschieben (DESIGN 7.51) -->
+        <div v-if="checkedMoveIds.length" class="lv-dispatch__bulkmove">
+            <span>{{ $tc('ld-vectura.dispatch.move.picked', checkedMoveIds.length, { count: checkedMoveIds.length }) }}</span>
+            <ldd-move :position-ids="checkedMoveIds" :labels="checkedMoveLabels" />
+        </div>
+
         <section v-for="order in orders" :key="order.orderId" class="lv-dispatch__order" :class="['lv-dispatch__order--' + order.urgency, { 'lv-dispatch__order--incomplete': !order.complete }]">
             <header class="lv-dispatch__order-head">
                 <input
@@ -348,6 +355,8 @@ export default {
                     </span>
                     <span class="lv-dispatch__pos-due">{{ position.status === 'shipped' ? '' : formatDate(position.deliveryDate) }}</span>
                     <ldd-urgency-chip v-if="position.status !== 'shipped' && position.deliveryDate" :due="position.deliveryDate" />
+                    <!-- Kennzeichen „von <Arbeitsplatz>, <Name>: <Grund>“ mit „Zurück an Absender“ (DESIGN 7.51) -->
+                    <ldd-move-note v-if="position.moveIn && position.status !== 'shipped'" class="lv-dispatch__pos-move" :move-in="position.moveIn" @changed="load" />
                 </li>
             </ul>
 
@@ -356,7 +365,7 @@ export default {
                 <mt-icon name="regular-lock" size="14px" />
                 <span>{{ $tc('ld-vectura.dispatch.outbox.locked.' + activeArea) }}</span>
                 <span class="lv-dispatch__spacer"></span>
-                <ldd-station-actions compact :actions="cardActions(order)" :busy="busy" @action="onCardAction(order, $event)" />
+                <ldd-station-actions compact :actions="cardActions(order)" :move="moveOf(order)" :busy="busy" @action="onCardAction(order, $event)" />
             </footer>
 
             <!-- Zu versenden: Sendungsnummer und Mail, Hauptschritt Melden bzw. Paketschein (Aktionsleiste, DESIGN 7.20) -->
@@ -378,7 +387,7 @@ export default {
                     @update:model-value="entry(order).notify = $event"
                 />
                 <span class="lv-dispatch__spacer"></span>
-                <ldd-station-actions compact :actions="cardActions(order)" :busy="busy" @action="onCardAction(order, $event)" />
+                <ldd-station-actions compact :actions="cardActions(order)" :move="moveOf(order)" :busy="busy" @action="onCardAction(order, $event)" />
             </footer>
 
             <!-- Abholung: Abholbereit melden bzw. Abgeholt -->
@@ -396,7 +405,7 @@ export default {
                     {{ $tc('ld-vectura.dispatch.outbox.pickupWaiting') }}
                 </span>
                 <span class="lv-dispatch__spacer"></span>
-                <ldd-station-actions compact :actions="cardActions(order)" :busy="busy" @action="onCardAction(order, $event)" />
+                <ldd-station-actions compact :actions="cardActions(order)" :move="moveOf(order)" :busy="busy" @action="onCardAction(order, $event)" />
             </footer>
 
             <!-- Zusatzinfos eingeklappt (DESIGN 7.31): Ordos Auftragspanel erst beim Öffnen laden -->
@@ -881,6 +890,19 @@ export default {
             return this.orders.filter((order) => this.shippableOf(order).some((position) => this.checked[position.orderLineItemId]));
         },
 
+        /** Ordo-Positionen der markierten Zeilen (nur noch nicht versendete) für „Verschieben“ */
+        checkedMovePositions() {
+            return this.orders.flatMap((order) => order.positions.filter((position) => this.checked[position.orderLineItemId] && this.isMovable(position)));
+        },
+
+        checkedMoveIds() {
+            return this.checkedMovePositions.map((position) => position.ordoPositionId);
+        },
+
+        checkedMoveLabels() {
+            return Object.fromEntries(this.checkedMovePositions.map((position) => [position.ordoPositionId, position.positionNumber || position.label]));
+        },
+
         checkedCount() {
             return this.checkedOrders.reduce(
                 (sum, order) => sum + this.shippableOf(order).filter((position) => this.checked[position.orderLineItemId]).length,
@@ -916,10 +938,13 @@ export default {
     created() {
         this.load();
         this.loadLabelCarriers();
+        // auch nach „Rückgängig“ und „Zurück an Absender“ neu laden (DESIGN 7.51)
+        this.offMoved = onMoved(() => this.load());
     },
 
     beforeUnmount() {
         window.clearTimeout(this.termTimer);
+        this.offMoved?.();
     },
 
     methods: {
@@ -998,6 +1023,28 @@ export default {
             }
 
             return actions;
+        },
+
+        /** Eine Position kann nur verschoben werden, wenn sie eine Ordo-Position hat und noch nicht versendet ist (Ordo sperrt den Rest) */
+        isMovable(position) {
+            return !!position.ordoPositionId && (position.status === 'ready' || position.status === 'missing');
+        },
+
+        /**
+         * Props für `ldd-move` an der Karte (DESIGN 7.51): alle noch nicht versendeten Positionen der Bestellung. Ziele, Sperren und
+         * Rechte liefert Ordo; ohne Ordo oder ohne Recht `ld_ordo.move` erscheint kein Knopf. Ein Paketschein macht die Position für
+         * Ordo „versendet“: erst stornieren, dann lässt sie sich verschieben.
+         */
+        moveOf(order) {
+            const positions = order.positions.filter((position) => this.isMovable(position));
+            if (!this.canShip || positions.length === 0) {
+                return null;
+            }
+
+            return {
+                positionIds: positions.map((position) => position.ordoPositionId),
+                labels: Object.fromEntries(positions.map((position) => [position.ordoPositionId, position.positionNumber || position.label])),
+            };
         },
 
         onCardAction(order, { key }) {

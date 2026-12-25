@@ -988,6 +988,9 @@
             "selectOrder": "Select all items of order {number}",
             "selectPosition": "Select item {number}",
             "bulkButton": "Mark selected as shipped ({count})",
+            "move": {
+                "picked": "{count} position selected | {count} positions selected"
+            },
             "bulkTitle": "Mark selected orders as shipped",
             "bulkText": "One shipment is created per order: {count} order with {positions} item(s). | {count} shipments are created (one per order) with {positions} item(s) in total.",
             "bulkNoTracking": "One order has no tracking number. It is reported without a number. | {count} orders have no tracking number. They are reported without a number.",
