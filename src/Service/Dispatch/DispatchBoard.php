@@ -281,6 +281,7 @@ final class DispatchBoard
                 'holdReason' => \is_string($row['holdReason'] ?? null) && $row['holdReason'] !== '' ? $row['holdReason'] : null,
                 // Kennzeichen „von <Arbeitsplatz>, <Name>: <Grund>“ aus Ordos Verschieben (ordo.move_info), sonst null
                 'moveIn' => \is_array($row['moveIn'] ?? null) ? $row['moveIn'] : null,
+                'canMove' => isset($row['canMove']) ? (bool) $row['canMove'] : null,
                 'deliveryDate' => $date,
                 'urgency' => self::urgency($date, $today),
                 // Abholung: schon als abholbereit gemeldet (Merker ohne Positionsliste = ganze Bestellung, z. B. aus Opus)

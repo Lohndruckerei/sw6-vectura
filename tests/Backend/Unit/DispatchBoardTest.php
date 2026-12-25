@@ -276,6 +276,16 @@ final class DispatchBoardTest extends TestCase
         $this->assertNull($board['orders'][0]['positions'][1]['moveIn']);
     }
 
+    public function testCanMoveFlagPassesThroughTriState(): void
+    {
+        $rows = [self::row('1', 'a', 1, 2, '2026-12-11') + ['canMove' => false], self::row('1', 'b', 2, 1, '2026-12-11') + ['canMove' => true], self::row('1', 'c', 3, 1, '2026-12-11')];
+        $positions = DispatchBoard::build($rows, [], self::TODAY, DispatchBoard::AREA_SHIP)['orders'][0]['positions'];
+
+        $this->assertFalse($positions[0]['canMove']);
+        $this->assertTrue($positions[1]['canMove']);
+        $this->assertNull($positions[2]['canMove']);
+    }
+
     public function testPathStep(): void
     {
         $this->assertSame('current', OrdoPathSubscriber::step(['positionId' => 'p', 'state' => 'ready_to_ship'], false, ['s1'])['state']);

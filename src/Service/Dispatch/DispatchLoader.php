@@ -282,8 +282,12 @@ class DispatchLoader
         try {
             $result = [];
             foreach ((array) $this->moveInfo->forPositions($positionIds) as $id => $info) {
-                if (\is_array($info) && \is_array($info['moveIn'] ?? null)) {
-                    $result[strtolower((string) $id)] = $info['moveIn'];
+                if (\is_array($info)) {
+                    // `canMove` (Ordo 1.53.6, gleiche Regel wie Ordos Akte): fehlt bei älterem Ordo, dann null = nicht entschieden
+                    $result[strtolower((string) $id)] = [
+                        'moveIn' => \is_array($info['moveIn'] ?? null) ? $info['moveIn'] : null,
+                        'canMove' => \array_key_exists('canMove', $info) ? (bool) $info['canMove'] : null,
+                    ];
                 }
             }
 
@@ -364,7 +368,8 @@ class DispatchLoader
                 'holdReason' => $position['holdReason'] ?? null,
                 'goodsIn' => !empty($position['goodsIn']) ? 1 : 0,
                 'stage' => isset($stage['label']) ? (string) $stage['label'] : null,
-                'moveIn' => $moveIn[strtolower((string) ($position['positionId'] ?? ''))] ?? null,
+                'moveIn' => $moveIn[strtolower((string) ($position['positionId'] ?? ''))]['moveIn'] ?? null,
+                'canMove' => $moveIn[strtolower((string) ($position['positionId'] ?? ''))]['canMove'] ?? null,
             ];
         }
         unset($row);

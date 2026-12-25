@@ -48,10 +48,10 @@ class StationCountsSubscriber implements EventSubscriberInterface
                     $areas[(string) $station['id']] = $area;
                 }
             }
-            $language = $event->getContext()->getLanguageId();
+            $home = null;
             $cache = [];
             foreach ($areas as $id => $area) {
-                $cache[$area] ??= $this->count($area, $language);
+                $cache[$area] ??= $this->count($area, $home);
                 [$todo, $info, $warn] = $cache[$area];
                 $event->setCount($id, $todo, $info, $warn);
             }
@@ -74,7 +74,7 @@ class StationCountsSubscriber implements EventSubscriberInterface
     /**
      * @return array{0: ?int, 1: int, 2: int} zu tun, Info, davon dringend
      */
-    private function count(string $area, string $language): array
+    private function count(string $area, ?array &$home): array
     {
         if ($area === 'done') {
             return [0, (int) ($this->loader->shippedToday()['count'] ?? 0), 0];
@@ -82,7 +82,9 @@ class StationCountsSubscriber implements EventSubscriberInterface
         if ($area === 'returns') {
             return [(int) ($this->returns->inbox('')['counts']['expected'] ?? 0), 0, 0];
         }
-        $orders = $this->loader->list($area, '', false, $language, $this->outbox->isActive())['orders'] ?? [];
+        // „Zu versenden“ und „Abholung“ aus einer Abfrage (Ordo-Aufruf und Zahlungsprüfung je Bestellung nur einmal, nicht je Bereich)
+        $home ??= $this->loader->homeData(DispatchLoader::today(), $this->outbox->isActive());
+        $orders = $home[$area] ?? [];
         $overdue = $area === 'ship' ? \count(array_filter($orders, static fn (array $order): bool => ($order['urgency'] ?? null) === 'overdue')) : 0;
 
         return [\count($orders), 0, $overdue];

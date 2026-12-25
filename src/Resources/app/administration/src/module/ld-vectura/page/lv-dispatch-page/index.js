@@ -1034,7 +1034,16 @@ export default {
          * hat ein offenes `moveIn` ohne Halt und trägt das Kennzeichen „von …: Grund“ (Ordo erlaubt die Rückgabe an die Ursprungsstation).
          */
         isMovedAway(position) {
-            return !!position.moveIn && !!position.holdReason;
+            const moveIn = position.moveIn;
+            if (!moveIn) {
+                return false;
+            }
+            if (moveIn.returnOfMoveId) {
+                return false;
+            }
+
+            // Ordo 1.53.6: `toStationId` benennt das Ziel; ohne dieses Feld (älteres Ordo) entscheidet der Halt
+            return 'toStationId' in moveIn ? true : !!position.holdReason;
         },
 
         /**
@@ -1042,7 +1051,7 @@ export default {
          * und nicht schon weggeschickt wurde (sie bliebe grau auf der Karte und sperrte sonst alle Ziele).
          */
         isMovable(position) {
-            return !!position.ordoPositionId && !this.isMovedAway(position) && (position.status === 'ready' || position.status === 'missing');
+            return !!position.ordoPositionId && position.canMove !== false && !this.isMovedAway(position) && (position.status === 'ready' || position.status === 'missing');
         },
 
         /**
