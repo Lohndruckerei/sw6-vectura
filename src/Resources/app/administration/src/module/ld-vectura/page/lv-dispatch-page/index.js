@@ -359,7 +359,6 @@ export default {
                     <span class="lv-dispatch__pos-due">{{ position.status === 'shipped' ? '' : formatDate(position.deliveryDate) }}</span>
                     <ldd-urgency-chip v-if="position.status !== 'shipped' && position.deliveryDate" :due="position.deliveryDate" />
                     <!-- Kennzeichen „von <Arbeitsplatz>, <Name>: <Grund>“ mit „Zurück an Absender“ (DESIGN 7.51) -->
-                    <ldd-move-note v-if="position.moveIn && position.status !== 'shipped'" class="lv-dispatch__pos-move" :move-in="position.moveIn" @changed="load" />
                 </li>
             </ul>
 
@@ -1028,9 +1027,13 @@ export default {
             return actions;
         },
 
-        /** Eine Position kann nur verschoben werden, wenn sie eine Ordo-Position hat und noch nicht versendet ist (Ordo sperrt den Rest) */
+        /**
+         * Eine Position kann nur verschoben werden, wenn sie eine Ordo-Position hat, noch nicht versendet ist (Ordo sperrt den Rest)
+         * und nicht schon verschoben wurde: In Vectura landet nichts per Verschieben (Stationen abgemeldet), ein offenes `moveIn`
+         * heißt hier also immer „von uns weggeschickt“. Sie bleibt grau mit dem Ordo-Hinweis und sperrt sonst alle Ziele der Karte.
+         */
         isMovable(position) {
-            return !!position.ordoPositionId && (position.status === 'ready' || position.status === 'missing');
+            return !!position.ordoPositionId && !position.moveIn && (position.status === 'ready' || position.status === 'missing');
         },
 
         /**

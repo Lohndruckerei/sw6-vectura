@@ -87,7 +87,9 @@ Die Rechenbausteine müssen sie ohne Shop exakt treffen (PHPUnit), das Frontend 
   Eine eigene Akte hat Vectura nicht; die Ordo-Akte bringt ihren Knopf selbst mit.
 - **Server:** Ziele, Sperren, Warnungen, Gründe und Rechte (`ld_ordo.move`) kommen von Ordo; in Vectura steht keine Station fest im Code. Ohne Ordo
   oder ohne Recht erscheint kein Knopf. `DispatchLoader` liest das Kennzeichen „von <Arbeitsplatz>, <Name>: <Grund>“ über den Lesedienst
-  `ordo.move_info` (lose, `on-invalid="null"`) als `positions[].moveIn`; die Karte zeigt es als `ldd-move-note` mit „Zurück an Absender“.
+  `ordo.move_info` (lose, `on-invalid="null"`) als `positions[].moveIn`. Da in Vectura nichts per Verschieben ankommt (Stationen abgemeldet), heißt ein offenes
+  `moveIn` hier „von uns weggeschickt“: Die Position bleibt grau mit dem Ordo-Hinweis „Verschoben an …“, zählt nicht mehr zu den verschiebbaren und sperrt so
+  nicht die Ziele der übrigen Positionen (Browser-Prüfung 25.12.). Das Kennzeichen „von …: Grund“ mit „Zurück an Absender“ zeigt der Empfänger (Ordo, Opus).
 - **Paketschein und Verschieben:** Ein erstellter Paketschein ist in Vectura eine Sendung mit Status `shipped` und macht die Position für Ordo „versendet“;
   Ordo lässt sie dann nicht mehr verschieben („Schon versendet“, Sicherung `shipped`). Wer eine Position zurückgeben will, storniert zuerst den Paketschein
   (Storno am Versandtag, F7); danach ist sie wieder verschiebbar. Ein gedrucktes Label bleibt so nie unbemerkt liegen.
