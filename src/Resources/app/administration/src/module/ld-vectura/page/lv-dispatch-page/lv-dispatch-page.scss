@@ -212,6 +212,12 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
         gap: 12px 24px;
         padding: 10px 14px 14px;
         border-top: 1px solid $lv-border;
+
+        // G15: Felder bringen einen unteren Abstand mit; ohne ihn sitzt der Knopf auf einer Linie mit Feld und Schalter
+        .mt-field,
+        .mt-switch {
+            margin-bottom: 0;
+        }
     }
 
     &__tracking {
@@ -244,6 +250,18 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
     }
 }
 
+// G22: bei schmaler Arbeitsfläche (1024 px mit Seitenleiste) bekommt der Artikelname Platz, der Werkzeugkasten rückt in eine eigene Zeile
+@media (max-width: 1380px) {
+    .lv-dispatch__position {
+        grid-template-columns: 18px 90px minmax(0, 1fr) minmax(90px, 200px) 80px auto;
+
+        .lv-dispatch__pos-tools {
+            grid-column: 3 / -1;
+            justify-self: start;
+        }
+    }
+}
+
 @media (max-width: 1000px) {
     .lv-dispatch__position {
         grid-template-columns: auto 90px minmax(0, 1fr);
@@ -267,14 +285,13 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
 // Stationsleiste (DESIGN 7.30): Filtergruppen im aufgeklappten Bereich, Paketdienst rechts
 .lv-dispatch__filter-group {
-    display: flex;
+    // G15: Gruppen nebeneinander, solange Platz ist (vorher je eine Zeile mit Leerraum rechts)
+    display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 12px;
-
-    & + & {
-        margin-top: 8px;
-    }
+    margin: 0 24px 8px 0;
+    vertical-align: top;
 }
 
 .lv-dispatch__filter-label {

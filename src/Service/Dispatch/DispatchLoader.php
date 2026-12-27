@@ -50,12 +50,12 @@ class DispatchLoader
     /**
      * @return array<string, mixed>
      */
-    public function list(string $area, string $term, bool $untilTomorrow, ?string $languageId = null, bool $lock = true): array
+    public function list(string $area, string $term, bool $untilTomorrow, ?string $languageId = null, bool $lock = true, ?Context $context = null): array
     {
         $area = \in_array($area, DispatchBoard::AREAS, true) ? $area : DispatchBoard::AREA_SHIP;
         $today = self::today();
         $ordo = $this->hasOrdo();
-        $rows = $ordo ? $this->outboxRows(null, $languageId) : [];
+        $rows = $ordo ? $this->outboxRows(null, $languageId, $context) : [];
         $orderIds = array_values(array_unique(array_column($rows, 'orderId')));
         $shipments = $orderIds === [] ? [] : $this->shipmentsOf($orderIds);
         [$rows, $releases] = $this->withOverview($rows, $orderIds);
@@ -157,12 +157,12 @@ class DispatchLoader
      *
      * @return array{ordo: bool, order: array<string, mixed>|null}
      */
-    public function outboxOrder(string $orderId, ?string $languageId = null): array
+    public function outboxOrder(string $orderId, ?string $languageId = null, ?Context $context = null): array
     {
         if (!$this->hasOrdo() || !Uuid::isValid($orderId)) {
             return ['ordo' => false, 'order' => null];
         }
-        $rows = $this->outboxRows(strtolower($orderId), $languageId);
+        $rows = $this->outboxRows(strtolower($orderId), $languageId, $context);
         if ($rows === []) {
             return ['ordo' => true, 'order' => null];
         }
@@ -274,14 +274,14 @@ class DispatchLoader
      *
      * @return array<string, array<string, mixed>>
      */
-    private function moveInOf(array $positionIds): array
+    private function moveInOf(array $positionIds, ?Context $context = null): array
     {
         if ($this->moveInfo === null || $positionIds === [] || !method_exists($this->moveInfo, 'forPositions')) {
             return [];
         }
         try {
             $result = [];
-            foreach ((array) $this->moveInfo->forPositions($positionIds) as $id => $info) {
+            foreach ((array) $this->moveInfo->forPositions($positionIds, $context) as $id => $info) {
                 if (\is_array($info)) {
                     // `canMove` (Ordo 1.53.6, gleiche Regel wie Ordos Akte): fehlt bei älterem Ordo, dann null = nicht entschieden
                     $result[strtolower((string) $id)] = [
@@ -309,7 +309,7 @@ class DispatchLoader
      *
      * @return list<array<string, mixed>>
      */
-    private function outboxRows(?string $orderId, ?string $languageId): array
+    private function outboxRows(?string $orderId, ?string $languageId, ?Context $context = null): array
     {
         if ($this->orderRead === null) {
             return [];
@@ -359,7 +359,7 @@ class DispatchLoader
         $moveIn = $this->moveInOf(array_values(array_filter(array_map(
             static fn (array $position): string => (string) ($position['positionId'] ?? ''),
             $byLineItem,
-        ))));
+        ))), $context);
         foreach ($rows as &$row) {
             $position = $byLineItem[$row['orderLineItemId']] ?? [];
             $stage = \is_array($position['stage'] ?? null) ? $position['stage'] : [];
