@@ -253,7 +253,7 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 // G22: bei schmaler Arbeitsfläche (1024 px mit Seitenleiste) bekommt der Artikelname Platz, der Werkzeugkasten rückt in eine eigene Zeile
 @media (max-width: 1380px) {
     .lv-dispatch__position {
-        grid-template-columns: 18px 90px minmax(0, 1fr) minmax(90px, 200px) 80px auto;
+        grid-template-columns: 18px 70px minmax(150px, 1fr) minmax(80px, 140px) 76px auto;
 
         .lv-dispatch__pos-tools {
             grid-column: 3 / -1;
