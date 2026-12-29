@@ -608,6 +608,24 @@ class LabelService
         ];
     }
 
+    /**
+     * Schon vorhandener Schein zur Referenz für dieselbe Bestellung (nicht storniert), als Ergebnis wie `createLabel` mit
+     * `created = false`; sonst null. Für die Nachfrage der Administration nach einer Zeitüberschreitung (N24).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function existingResult(string $reference, string $orderId, Context $context): ?array
+    {
+        $reference = trim($reference);
+        $shipment = $reference !== '' ? $this->findByReference($reference, $context) : null;
+        if ($shipment === null || $shipment->getStatus() === ShipmentDefinition::STATUS_CANCELLED
+            || strtolower($shipment->getOrderId()) !== strtolower($orderId)) {
+            return null;
+        }
+
+        return $this->result($shipment, false, $context);
+    }
+
     private function findByReference(string $reference, Context $context): ?ShipmentEntity
     {
         return $this->shipmentRepository->search(

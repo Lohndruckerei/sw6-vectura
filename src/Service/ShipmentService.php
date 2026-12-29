@@ -663,6 +663,17 @@ class ShipmentService
         return $this->orderRepository->search($criteria, $context)->getEntities()->first();
     }
 
+    /**
+     * Id der Sendung zum Schlüssel `externalId` für diese Bestellung, sonst null (Nachfrage nach Zeitüberschreitung, N24).
+     */
+    public function existingShipmentId(string $externalId, string $orderId, Context $context): ?string
+    {
+        $externalId = trim($externalId);
+        $shipment = $externalId !== '' ? $this->findByExternalId($externalId, $context) : null;
+
+        return $shipment !== null && strtolower($shipment->getOrderId()) === strtolower($orderId) ? $shipment->getId() : null;
+    }
+
     private function findByExternalId(string $externalId, Context $context): ?ShipmentEntity
     {
         $criteria = (new Criteria())->addFilter(new EqualsFilter('externalId', $externalId))->setLimit(1);

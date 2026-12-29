@@ -10,6 +10,7 @@ use Lohndruckerei\Vectura\Service\Label\LabelMediaStore;
 use Lohndruckerei\Vectura\Service\LabelService;
 use Lohndruckerei\Vectura\Service\Sandbox\SandboxConfig;
 use Lohndruckerei\Vectura\Service\Sandbox\SandboxSimulator;
+use Lohndruckerei\Vectura\Service\Dispatch\ReplayGate;
 use Lohndruckerei\Vectura\Service\ShipmentException;
 use Shopware\Core\Framework\Api\Context\AdminApiSource;
 use Shopware\Core\Framework\Context;
@@ -70,15 +71,22 @@ class LabelController
     public function create(string $orderId, Request $request, Context $context): JsonResponse
     {
         $body = $request->request->all();
-        // Sperre des Ausgangskorbs (V-21): ohne versandbereite Position (oder Freigabe der Teillieferung) kein Paketschein
-        try {
-            $this->outbox->guard($orderId, $body['lineItems'] ?? [], $context->getLanguageId());
-        } catch (ShipmentException $e) {
+        $reference = \is_string($body['reference'] ?? null) && trim($body['reference']) !== '' ? trim($body['reference']) : 'vectura:' . Uuid::randomHex();
+        // Nachfrage nach Zeitüberschreitung (N24): Gibt es zur Referenz schon einen Schein, kommt er zurück (created=false), ohne die
+        // Sperre des Ausgangskorbs: nach dem ersten Erfolg sind die Positionen nicht mehr versandbereit. Sonst Sperre wie bisher
+        // (V-21): ohne versandbereite Position (oder Freigabe der Teillieferung) kein Paketschein.
+        [$existing, $denied] = ReplayGate::run(
+            fn (): ?array => $this->labelService->existingResult($reference, $orderId, $context),
+            fn (): mixed => $this->outbox->guard($orderId, $body['lineItems'] ?? [], $context->getLanguageId()),
+        );
+        if ($existing !== null) {
+            return self::answer($existing);
+        }
+        if ($denied !== null) {
             return self::answer(['success' => false, 'shipmentId' => null, 'reference' => null, 'carrierKey' => null, 'trackingCodes' => [],
                 'trackingUrls' => [], 'labelMediaId' => null, 'created' => false,
-                'errors' => [['code' => 'not_ready', 'detail' => $e->getMessage()]]]);
+                'errors' => [['code' => 'not_ready', 'detail' => $denied->getMessage()]]]);
         }
-        $reference = \is_string($body['reference'] ?? null) && trim($body['reference']) !== '' ? trim($body['reference']) : 'vectura:' . Uuid::randomHex();
         $result = $this->labelService->createLabel([
             'orderId' => $orderId,
             'orderDeliveryId' => $body['orderDeliveryId'] ?? null,

@@ -7,6 +7,7 @@ namespace Lohndruckerei\Vectura\Controller;
 use Lohndruckerei\Vectura\Service\Dispatch\DispatchBoard;
 use Lohndruckerei\Vectura\Service\Dispatch\DispatchLoader;
 use Lohndruckerei\Vectura\Service\Dispatch\OutboxService;
+use Lohndruckerei\Vectura\Service\Dispatch\ReplayGate;
 use Lohndruckerei\Vectura\Service\LabelService;
 use Lohndruckerei\Vectura\Service\Pickup\PickupReadySubscriber;
 use Lohndruckerei\Vectura\Service\ShipmentException;
@@ -98,10 +99,22 @@ class DispatchController
                 if (!\is_array($order)) {
                     throw ShipmentException::invalidInput('Eintrag ist keine Bestellung.');
                 }
-                $this->guard($orderId, $order['lineItems'] ?? [], $context);
                 $externalId = \is_string($order['externalId'] ?? null) && trim($order['externalId']) !== ''
                     ? trim($order['externalId'])
                     : 'manual:' . Uuid::randomHex();
+                // Nachfrage nach Zeitüberschreitung (N24): Gibt es zum externalId schon eine Sendung, kommt sie zurück (created=false),
+                // ohne die Sperre des Ausgangskorbs (die Positionen sind nach dem ersten Erfolg nicht mehr versandbereit)
+                [$existingId, $denied] = ReplayGate::run(
+                    fn (): ?array => ($id = $this->shipmentService->existingShipmentId($externalId, $orderId, $context)) !== null ? ['shipmentId' => $id] : null,
+                    fn (): mixed => $this->guard($orderId, $order['lineItems'] ?? [], $context),
+                );
+                if ($denied !== null) {
+                    throw $denied;
+                }
+                if ($existingId !== null) {
+                    $results[] = ['orderId' => $orderId, 'ok' => true, 'created' => false, 'shipmentId' => $existingId['shipmentId'], 'warnings' => []];
+                    continue;
+                }
                 // Das Recht `ld_vectura.ship` prüft die Route; geschrieben wird im Systembereich, damit „Melden“
                 // kein `order:update` braucht (Logistik hat es nicht, Welle 2 V1)
                 $result = $context->scope(Context::SYSTEM_SCOPE, fn (Context $system): array => $this->shipmentService->registerExternal([
@@ -140,6 +153,11 @@ class DispatchController
     public function shipReplacement(Request $request, Context $context): JsonResponse
     {
         $body = $request->request->all();
+        // Nachfrage nach Zeitüberschreitung (N24): schon versendet mit demselben Schlüssel → dieselbe Sendung, nicht „nicht bereit“
+        $replay = fn (): ?JsonResponse => $this->replayedReplacement($body, $context);
+        if (($again = $replay()) !== null) {
+            return $again;
+        }
         $entry = null;
         foreach ($this->loader->readyReplacements() as $candidate) {
             if ($candidate['complaintId'] === ($body['complaintId'] ?? null) && $candidate['orderId'] === ($body['orderId'] ?? null)
@@ -149,6 +167,10 @@ class DispatchController
             }
         }
         if ($entry === null) {
+            if (($again = $replay()) !== null) {
+                return $again;
+            }
+
             return self::error(409, 'LD_VECTURA__REPLACEMENT_NOT_READY', 'Dieser Ersatz ist nicht (mehr) als versandbereit gemeldet.');
         }
         $quantity = is_numeric($body['quantity'] ?? null) ? (int) $body['quantity'] : $entry['quantity'];
@@ -233,6 +255,28 @@ class DispatchController
      *
      * @return array<string, mixed>|null
      */
+    /**
+     * Ersatzsendung zum Schlüssel (Referenz mit Paketschein, sonst externalId) schon vorhanden: Antwort wie beim ersten Aufruf mit
+     * `created = false`; sonst null.
+     *
+     * @param array<string, mixed> $body
+     */
+    private function replayedReplacement(array $body, Context $context): ?JsonResponse
+    {
+        $orderId = \is_string($body['orderId'] ?? null) ? $body['orderId'] : '';
+        if ($orderId === '') {
+            return null;
+        }
+        if (filter_var($body['createLabel'] ?? false, \FILTER_VALIDATE_BOOLEAN) && \is_string($body['reference'] ?? null)) {
+            $existing = $this->labelService->existingResult($body['reference'], $orderId, $context);
+
+            return $existing === null ? null : new JsonResponse(['data' => ['created' => false, 'shipmentId' => $existing['shipmentId'], 'warnings' => [], 'trackingCodes' => $existing['trackingCodes'] ?? []]]);
+        }
+        $id = \is_string($body['externalId'] ?? null) ? $this->shipmentService->existingShipmentId($body['externalId'], $orderId, $context) : null;
+
+        return $id === null ? null : new JsonResponse(['data' => ['created' => false, 'shipmentId' => $id, 'warnings' => []]]);
+    }
+
     private function guard(string $orderId, mixed $lineItems, Context $context): ?array
     {
         return $this->outbox->guard($orderId, $lineItems, $context->getLanguageId());
