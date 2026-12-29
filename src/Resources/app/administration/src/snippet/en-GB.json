@@ -554,6 +554,7 @@
                 "LINE_ITEM_NOT_FOUND": "A line item no longer belongs to this order. Reload the page and select the line items again.",
                 "DELIVERY_NOT_FOUND": "The order has no delivery. Create a delivery in the order, then record the shipment.",
                 "SHIPMENT_NOT_FOUND": "The shipment was not found. Reload the page.",
+                "PENDING": "The server did not answer in time. The action is probably still running and will finish even if nothing shows here. Please wait a moment and reload the page before trying again.",
                 "INVALID_INPUT": "The input is incomplete:",
                 "FORBIDDEN": "Only staff with the right “Change shipping method” (e.g. logistics) can do this.",
                 "UNKNOWN": "Shipments could not be loaded or saved (HTTP {status}). Please try again later.",

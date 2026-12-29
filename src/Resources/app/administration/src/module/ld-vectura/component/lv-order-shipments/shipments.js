@@ -47,11 +47,51 @@ export async function deliveryNoteUrl(orderId) {
     return URL.createObjectURL(new Blob([data], { type }));
 }
 
+/** Zeitüberschreitung der Verbindung (axios `ECONNABORTED`/`ETIMEDOUT` ohne Antwort): der Server arbeitet womöglich noch. */
+export function isTimeout(error) {
+    if (!error || error.response) {
+        return false;
+    }
+
+    return error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT' || /timeout/i.test(String(error.message ?? ''));
+}
+
+/**
+ * Schreibende Anfrage mit stabilem Schlüssel (Referenz bzw. externalId) nach einer Zeitüberschreitung mit demselben Schlüssel
+ * wiederholen, begrenzt (Vorgabe 4 Versuche, 5 s Pause). Der Server liefert beim selben Schlüssel dieselbe Sendung (`created = false`),
+ * es entsteht nie ein zweiter Schein und keine zweite Mail. Bleibt es bei Zeitüberschreitungen, geht der letzte Fehler weiter;
+ * `apiErrorMessage` sagt dann ehrlich, dass es noch läuft. Andere Fehler gehen sofort weiter.
+ *
+ * @param {() => Promise<any>} call Aufruf mit unverändertem Schlüssel
+ * @param {{tries?: number, waitMs?: number, sleep?: (ms: number) => Promise<void>}} [options]
+ * @returns {Promise<{data: any, retried: boolean}>}
+ */
+export async function withTimeoutRetry(call, options = {}) {
+    const tries = options.tries ?? 4;
+    const waitMs = options.waitMs ?? 5000;
+    const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+    let retried = false;
+    for (let attempt = 1; ; attempt += 1) {
+        try {
+            return { data: await call(), retried };
+        } catch (error) {
+            if (!isTimeout(error) || attempt >= tries) {
+                throw error;
+            }
+            retried = true;
+            await sleep(waitMs);
+        }
+    }
+}
+
 /**
  * Fehler der API als lesbaren Satz: bekannter Vectura-Code → Snippet (mit Grund der API dahinter), sonst Text nach `apiErrorText`
  * der Vorlage (403, offline, Grund vom Server) bzw. HTTP-Status.
  */
 export function apiErrorMessage(error, tc) {
+    if (isTimeout(error)) {
+        return tc('ld-vectura.shipments.errors.PENDING');
+    }
     const failure = apiError(error);
     const code = String(failure.code ?? '').replace(/^LD_VECTURA__/, '');
 

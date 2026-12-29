@@ -41,6 +41,8 @@ class LabelService
 {
     /** Erlaubte Länge von `reference` */
     public const REFERENCE_MAX_LENGTH = 200;
+    /** Sekunden, die ein zweiter Aufruf mit derselben Referenz auf den ersten wartet (danach „läuft noch“) */
+    public const LOCK_WAIT_SECONDS = 100;
 
     /**
      * @param EntityRepository<OrderCollection> $orderRepository
@@ -100,6 +102,58 @@ class LabelService
     public function createLabel(array $request, Context $context): array
     {
         $reference = \is_string($request['reference'] ?? null) ? trim($request['reference']) : '';
+        // Zeitüberschreitung in der Administration: sie fragt mit derselben Referenz nach. Gespeichert wird die Referenz erst nach PDF
+        // und Adapter; ohne Sperre würden zwei gleichzeitige Aufrufe zwei Scheine und zwei Mails erzeugen. Der zweite wartet hier und
+        // findet dann den fertigen Schein (`created = false`).
+        $result = $this->withReferenceLock($reference, fn (): array => $this->createLabelLocked($request, $reference, $context));
+
+        return $result ?? self::failure($reference, ['code' => 'in_progress', 'detail' => 'Der Paketschein zu dieser Referenz wird noch erstellt. Bitte kurz warten und die Seite neu laden, bevor ein neuer Versuch gestartet wird.']);
+    }
+
+    /**
+     * Führt `$run` unter einer Sperre je Referenz aus (MySQL `GET_LOCK`, gilt je Verbindung und fällt bei Abbruch von selbst).
+     * `null`, wenn die Sperre nach `LOCK_WAIT_SECONDS` nicht frei wurde; ohne Referenz keine Sperre.
+     *
+     * @template T
+     *
+     * @param callable(): T $run
+     *
+     * @return T|null
+     */
+    private function withReferenceLock(string $reference, callable $run): mixed
+    {
+        if ($reference === '') {
+            return $run();
+        }
+        $name = 'ld_vectura_label_' . md5($reference);
+        try {
+            $got = (int) $this->connection->fetchOne('SELECT GET_LOCK(:name, :wait)', ['name' => $name, 'wait' => self::LOCK_WAIT_SECONDS]) === 1;
+        } catch (\Throwable $e) {
+            $this->logger->warning('LdVectura: Sperre je Referenz nicht möglich: ' . $e->getMessage());
+            $got = false;
+            // ohne Sperrdienst wie bisher arbeiten, statt den Versand zu blockieren
+            return $run();
+        }
+        if (!$got) {
+            return null;
+        }
+        try {
+            return $run();
+        } finally {
+            try {
+                $this->connection->fetchOne('SELECT RELEASE_LOCK(:name)', ['name' => $name]);
+            } catch (\Throwable) {
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $request
+     *
+     * @return array<string, mixed>
+     */
+    private function createLabelLocked(array $request, string $reference, Context $context): array
+    {
         try {
             if ($reference === '' || mb_strlen($reference) > self::REFERENCE_MAX_LENGTH) {
                 throw new CarrierAdapterException(CarrierAdapterException::INVALID_INPUT, \sprintf('reference fehlt oder ist länger als %d Zeichen.', self::REFERENCE_MAX_LENGTH));
@@ -207,6 +261,21 @@ class LabelService
     public function cancelLabel(string $reference, Context $context, array $options = []): array
     {
         $reference = trim($reference);
+        $result = $this->withReferenceLock($reference, fn (): array => $this->cancelLabelLocked($reference, $context, $options));
+
+        return $result ?? ['success' => false, 'shipmentId' => null, 'reference' => $reference, 'cancelled' => false, 'errors' => [[
+            'code' => 'in_progress',
+            'detail' => 'Zu diesem Paketschein läuft gerade noch ein Vorgang. Bitte kurz warten und die Seite neu laden.',
+        ]]];
+    }
+
+    /**
+     * @param array{actor?: array<string, mixed>, reason?: string} $options
+     *
+     * @return array{success: bool, shipmentId: ?string, reference: string, cancelled: bool, errors: list<array{code: string, detail: string}>}
+     */
+    private function cancelLabelLocked(string $reference, Context $context, array $options): array
+    {
         $shipment = $reference !== '' ? $this->findByReference($reference, $context) : null;
         try {
             if ($shipment === null) {

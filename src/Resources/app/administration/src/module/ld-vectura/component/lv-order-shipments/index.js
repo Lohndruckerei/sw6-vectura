@@ -1,6 +1,6 @@
 import template from './lv-order-shipments.html.twig';
 import './lv-order-shipments.scss';
-import { request, apiErrorMessage, labelPdfUrl, warningMessages, splitTrackingCodes, openQuantities, positionNumber } from './shipments';
+import { request, withTimeoutRetry, apiErrorMessage, labelPdfUrl, warningMessages, splitTrackingCodes, openQuantities, positionNumber } from './shipments';
 import { formatDate, formatDateTime } from '../../../../ld-admin-design/format';
 import { pickupNote } from '../lv-order-shipping-method/shipping-method';
 
@@ -381,13 +381,13 @@ export default {
 
             this.isSaving = true;
             try {
-                this.result = await request('post', `/_action/ld-vectura/order/${this.orderId}/shipments`, {
+                this.result = (await withTimeoutRetry(() => request('post', `/_action/ld-vectura/order/${this.orderId}/shipments`, {
                     lineItems,
                     trackingCodes: splitTrackingCodes(form.trackingText),
                     ...(form.carrierKey ? { carrierKey: form.carrierKey } : {}),
                     notifyCustomer: !!form.notifyCustomer,
                     externalId: form.externalId,
-                });
+                }))).data;
                 this.createForm = null;
                 this.createNotificationSuccess({
                     message: this.$tc(this.result.created
@@ -508,13 +508,14 @@ export default {
             this.labelErrors = [];
             try {
                 const weight = Number(form.weightKg);
-                const data = await request('post', `/_action/ld-vectura/order/${this.orderId}/label`, {
+                // Zeitüberschreitung: mit derselben Referenz nachfragen (der Server sperrt je Referenz, es gibt nie einen zweiten Schein)
+                const { data } = await withTimeoutRetry(() => request('post', `/_action/ld-vectura/order/${this.orderId}/label`, {
                     reference: form.reference,
                     carrierKey: form.carrierKey,
                     notifyCustomer: !!form.notifyCustomer,
                     lineItems: form.rows.filter((row) => row.selected).map((row) => ({ orderLineItemId: row.id, quantity: Number(row.quantity) })),
                     packages: [{ weightKg: weight > 0 ? weight : null }],
-                });
+                }));
                 this.labelForm = null;
                 this.createNotificationSuccess({
                     message: this.$tc('ld-vectura.shipments.label.success', { code: (data?.trackingCodes ?? []).join(', ') }, 0),
@@ -532,7 +533,10 @@ export default {
 
         async cancelLabel(shipment) {
             try {
-                await request('post', '/_action/ld-vectura/label/cancel', { reference: shipment.labelReference });
+                const { data, retried } = await withTimeoutRetry(() => request('post', '/_action/ld-vectura/label/cancel', { reference: shipment.labelReference }));
+                if (data?.success === false && !(retried && data.errors?.[0]?.code === 'already_cancelled')) {
+                    throw new Error(data.errors?.[0]?.detail ?? 'cancel failed');
+                }
                 this.createNotificationSuccess({ message: this.$tc('ld-vectura.shipments.label.successCancelled') });
                 await this.load();
             } catch (error) {

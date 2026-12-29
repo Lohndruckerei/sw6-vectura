@@ -554,6 +554,7 @@
                 "LINE_ITEM_NOT_FOUND": "Eine Position gehört nicht (mehr) zu dieser Bestellung. Seite neu laden und Positionen neu wählen.",
                 "DELIVERY_NOT_FOUND": "Die Bestellung hat keine Lieferung. Lieferung in der Bestellung anlegen, dann die Sendung erfassen.",
                 "SHIPMENT_NOT_FOUND": "Die Sendung wurde nicht gefunden. Seite neu laden.",
+                "PENDING": "Die Antwort des Servers kam nicht rechtzeitig. Der Vorgang läuft vermutlich noch und wird fertig, auch wenn hier nichts erscheint. Bitte kurz warten und die Seite neu laden, bevor ein neuer Versuch gestartet wird.",
                 "INVALID_INPUT": "Die Eingabe ist unvollständig:",
                 "FORBIDDEN": "Nur Mitarbeitende mit dem Recht „Versandart umstellen“ (z. B. Logistik) können das.",
                 "UNKNOWN": "Die Sendungen konnten nicht geladen bzw. gespeichert werden (HTTP {status}). Später erneut versuchen.",

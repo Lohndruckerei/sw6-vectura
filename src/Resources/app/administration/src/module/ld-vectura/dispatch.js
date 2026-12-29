@@ -1,7 +1,7 @@
 /**
  * Hilfsfunktionen des Versand-Arbeitsplatzes bzw. Ausgangskorbs (V1, Stationen Stufe 4), ohne Vue.
  */
-import { request, splitTrackingCodes } from './component/lv-order-shipments/shipments';
+import { request, splitTrackingCodes, withTimeoutRetry } from './component/lv-order-shipments/shipments';
 
 export const DISPATCH_ROUTE = 'ld.vectura.dispatch';
 // `returns` = Station „Retouren-Eingang“ (Stufe 6, eigener Baustein lv-return-inbox)
@@ -35,7 +35,12 @@ export function fetchShippedToday() {
  *
  * @param {Array<{orderId: string, lineItemIds: string[], trackingText: string, notifyCustomer: boolean, externalId: string}>} entries
  */
-export function shipOrders(entries) {
+export async function shipOrders(entries) {
+    // Zeitüberschreitung: mit denselben externalId nachfragen, der Server meldet keine Sendung doppelt
+    return (await withTimeoutRetry(() => shipOrdersOnce(entries))).data;
+}
+
+function shipOrdersOnce(entries) {
     return request('post', `${BASE}/ship`, {
         orders: entries.map((entry) => ({
             orderId: entry.orderId,
@@ -57,12 +62,17 @@ export function fetchLabelCarriers() {
  * Paketschein über `LabelService::createLabel` (sendungen.md 11.2, Recht `ld_vectura.ship`): `{ reference, carrierKey, lineItems,
  * notifyCustomer }`. Antwort `{ shipmentId, trackingCodes[], labelMediaId, carrierKey, created }`; im Testversand Nummern `TEST-…`.
  */
-export function createLabel(orderId, body) {
-    return request('post', `/_action/ld-vectura/order/${orderId}/label`, body);
+export async function createLabel(orderId, body) {
+    // Zeitüberschreitung: mit derselben Referenz nachfragen, bis der Schein da ist (der Server sperrt je Referenz)
+    return (await withTimeoutRetry(() => request('post', `/_action/ld-vectura/order/${orderId}/label`, body))).data;
 }
 
 /** Ersatz versenden (R-1, Ordo-Vertrag 1.38.2): Ersatzsendung der Reklamation ohne Position im Korb. */
-export function shipReplacement(entry) {
+export async function shipReplacement(entry) {
+    return (await withTimeoutRetry(() => shipReplacementOnce(entry))).data;
+}
+
+function shipReplacementOnce(entry) {
     return request('post', `${BASE}/ship-replacement`, {
         orderId: entry.orderId,
         complaintId: entry.complaintId,
@@ -76,8 +86,14 @@ export function shipReplacement(entry) {
 }
 
 /** Paketschein stornieren (11.2): `reference` des Scheins; der Dienstleister lehnt nach der Übergabe ab (Antwort mit `errors`). */
-export function cancelLabel(reference) {
-    return request('post', '/_action/ld-vectura/label/cancel', { reference });
+export async function cancelLabel(reference) {
+    const { data, retried } = await withTimeoutRetry(() => request('post', '/_action/ld-vectura/label/cancel', { reference }));
+    // Nach einer Zeitüberschreitung: „schon storniert“ heißt, der erste Aufruf hat es erledigt
+    if (retried && data?.success === false && data.errors?.[0]?.code === 'already_cancelled') {
+        return { ...data, success: true, cancelled: true, errors: [] };
+    }
+
+    return data;
 }
 
 /** Idempotenz-Schlüssel der Administration für einen Paketschein (`vectura:<uuid>`, 11.2) */
