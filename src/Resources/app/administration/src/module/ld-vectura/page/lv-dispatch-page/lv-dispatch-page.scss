@@ -362,3 +362,15 @@ $lv-sunken: var(--color-background-tertiary-default, #f0f2f5);
 .lv-dispatch__change-method {
     font-size: 12px;
 }
+
+// Stationsleiste: das Suchfeld bringt unten den Abstand der Shopware-Felder mit; ohne ihn sitzen Suche und „Filter“ auf einer
+// Mittellinie, und Paketdienst/Paketscheine/Werkzeuge rutschen nicht in eine zweite Reihe
+.lv-dispatch__search,
+.ldd-station-bar__search .mt-field {
+    margin-bottom: 0;
+}
+
+.lv-dispatch__search .mt-field__label,
+.lv-dispatch__search .mt-field__help-text {
+    display: none;
+}
